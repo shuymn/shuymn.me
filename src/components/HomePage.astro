@@ -73,7 +73,7 @@ const publicText = getPublicText(locale);
           sortedPosts.map((post) => (
             <article class="post-link">
               <p class="post-date">{formatDate(post.data.publishedAt)}</p>
-              <a href={getPostPath(post.data.slug, locale)}>{post.data.title}</a>
+              <a class="post-title" href={getPostPath(post.data.slug, locale)}>{post.data.title}</a>
             </article>
           ))
         )}

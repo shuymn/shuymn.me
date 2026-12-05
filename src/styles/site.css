@@ -88,6 +88,11 @@ body {
   --tw-prose-td-borders: var(--color-border);
 }
 
+:where(.site-shell) .prose h2 {
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
 .site-shell {
   max-width: 48rem;
   margin-inline: auto;
@@ -164,20 +169,21 @@ body {
   height: 1.25rem;
 }
 
-.site-rule {
-  border-top: 1px solid var(--color-border);
-}
-
-.page-rule {
-  margin: 2rem 0;
-}
-
 .about {
   margin: 2rem 0;
 }
 
+.home-section-heading {
+  margin: 0 0 1rem;
+  color: var(--color-foreground);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
 .about p {
   margin: 0;
+  color: var(--color-prose-body);
 }
 
 .about p + p {
@@ -207,7 +213,23 @@ body {
   font-size: 0.875rem;
 }
 
-.post-link > a {
+.post-header {
+  text-align: center;
+}
+
+.post-title {
+  word-break: auto-phrase;
+}
+
+.post-header > .post-title {
+  margin-bottom: 0.5rem;
+}
+
+.post-detail-date {
+  display: block;
+}
+
+.post-link > .post-title {
   font-size: 1.125rem;
 }
 

@@ -11,8 +11,8 @@ export const LOCALE_LABELS: Record<Locale, string> = {
 
 export const PUBLIC_TEXT_BY_LOCALE = {
   ja: {
-    aboutLabel: "プロフィールとサイトについて",
-    postsLabel: "投稿一覧",
+    profileHeading: "プロフィール",
+    postsHeading: "記事一覧",
     emptyPosts: "投稿はまだありません。",
     navLabel: "サイトナビゲーション",
     languageLabel: "言語切替",
@@ -23,10 +23,12 @@ export const PUBLIC_TEXT_BY_LOCALE = {
     translationNoteLabel: "翻訳注釈",
     translationNoteText: "この英語版は日本語の原文から自動翻訳されています。正本は日本語の記事です。",
     translationNoteSourceLink: "日本語の原文を読む",
+    publishedDatePrefix: "",
+    publishedDateSuffix: "に公開",
   },
   en: {
-    aboutLabel: "Profile and site information",
-    postsLabel: "Posts",
+    profileHeading: "Profile",
+    postsHeading: "Posts",
     emptyPosts: "No posts yet.",
     navLabel: "Site navigation",
     languageLabel: "Language",
@@ -38,6 +40,8 @@ export const PUBLIC_TEXT_BY_LOCALE = {
     translationNoteText:
       "This English version was generated automatically from the Japanese original. The Japanese post is the canonical source.",
     translationNoteSourceLink: "Read the Japanese original",
+    publishedDatePrefix: "Published on ",
+    publishedDateSuffix: "",
   },
 } as const;
 

@@ -11,8 +11,6 @@ export const LOCALE_LABELS: Record<Locale, string> = {
 
 export const PUBLIC_TEXT_BY_LOCALE = {
   ja: {
-    aboutLabel: "プロフィールとサイトについて",
-    postsLabel: "投稿一覧",
     profileHeading: "プロフィール",
     postsHeading: "記事一覧",
     emptyPosts: "投稿はまだありません。",
@@ -29,8 +27,6 @@ export const PUBLIC_TEXT_BY_LOCALE = {
     publishedDateSuffix: "に公開",
   },
   en: {
-    aboutLabel: "Profile and site information",
-    postsLabel: "Posts",
     profileHeading: "Profile",
     postsHeading: "Posts",
     emptyPosts: "No posts yet.",

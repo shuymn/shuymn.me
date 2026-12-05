@@ -169,14 +169,6 @@ body {
   height: 1.25rem;
 }
 
-.site-rule {
-  border-top: 1px solid var(--color-border);
-}
-
-.page-rule {
-  margin: 2rem 0;
-}
-
 .about {
   margin: 2rem 0;
 }

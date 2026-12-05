@@ -29,7 +29,8 @@ const publicText = getPublicText(locale);
 
 <Base title={SITE_TITLE} path={getHomePath(locale)}>
     <main>
-        <section class="about" aria-label={publicText.aboutLabel}>
+        <section class="about" aria-labelledby="profile-heading">
+            <h3 id="profile-heading" class="home-section-heading">{publicText.profileHeading}</h3>
             {locale === DEFAULT_LOCALE ? (
           <>
             <p>
@@ -65,8 +66,8 @@ const publicText = getPublicText(locale);
         ))}
             </ul>
         </section>
-        <hr class="site-rule page-rule">
-        <section aria-label={publicText.postsLabel}>
+        <section aria-labelledby="posts-heading">
+            <h3 id="posts-heading" class="home-section-heading">{publicText.postsHeading}</h3>
             {sortedPosts.length === 0 ? (
           <p class="empty-posts">{publicText.emptyPosts}</p>
         ) : (

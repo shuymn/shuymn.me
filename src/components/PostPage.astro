@@ -15,6 +15,7 @@ const publicText = getPublicText(locale);
 const postPath = getPostPath(post.data.slug, locale);
 const publishedIso = post.data.publishedAt.toISOString();
 const seoDescription = post.data.seo.description ?? null;
+const publishedDateText = `${publicText.publishedDatePrefix}${formatDate(post.data.publishedAt)}${publicText.publishedDateSuffix}`;
 const showTranslationNote =
     locale !== DEFAULT_LOCALE && !post.data.translation.disabled && Boolean(post.data.translation.sourceSlug);
 const translationSourceSlug = post.data.translation.sourceSlug ?? "";
@@ -23,9 +24,9 @@ const translationSourceSlug = post.data.translation.sourceSlug ?? "";
 <Base title={post.data.title} description={seoDescription} type="article" publishedTime={publishedIso} path={postPath}>
     <main>
         <article class="prose prose-li:my-0.5 prose-ul:my-0.5 max-w-full mx-auto mt-8 mb-32">
-            <header>
-                <small>{formatDate(post.data.publishedAt)}</small>
+            <header class="post-header">
                 <h1 class="post-title">{post.data.title}</h1>
+                <small class="post-date post-detail-date">{publishedDateText}</small>
             </header>
             {showTranslationNote && (
           <aside class="translation-note" aria-label={publicText.translationNoteLabel}>

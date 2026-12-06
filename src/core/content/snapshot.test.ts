@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { FileContentSource } from "./file-source.ts";
 import { loadSnapshot, validateSnapshot } from "./snapshot.ts";
@@ -74,5 +76,45 @@ describe("CLAIM-03 snapshot validation", () => {
     const base = post({ slug: "2024-01-02-a" });
     await assert.rejects(memory(Object.assign({}, base, { locale: "fr" })), /locale/);
     await assert.rejects(memory(Object.assign({}, base, { section: "drafts" })), /section/);
+  });
+});
+
+describe("CLAIM-03 XML-safe source text", () => {
+  for (const field of ["title", "description", "statusNote", "markdown"] as const) {
+    for (const value of ["one\u0001two", "tab\u000Bvertical", "end￾", "lone\uD800surrogate"]) {
+      it(`rejects the XML-illegal character in ${field} (${JSON.stringify(value)})`, async () => {
+        await assert.rejects(
+          memory(post({ slug: "2024-01-02-a", sourcePath: "memory:xml", [field]: value })),
+          new RegExp(`memory:xml: ${field} contains a character that XML 1\\.0 forbids`),
+        );
+      });
+    }
+  }
+
+  it("keeps tabs, newlines, and astral characters valid", async () => {
+    const snapshot = await memory(post({ slug: "2024-01-02-a", markdown: "\nTab\there 𝕏 😀\n" }));
+    assert.equal(snapshot.posts.length, 1);
+  });
+
+  it("rejects a control character that arrives through the file adapter", async () => {
+    await assert.rejects(
+      withPostsDir({ "2024-01-02-a.md": '---\ntitle: "one\\u0001two"\n---\n\nBody.\n' }, (postsDir) =>
+        loadSnapshot(new FileContentSource({ postsDir })),
+      ),
+      /2024-01-02-a\.md: title contains a character that XML 1\.0 forbids/,
+    );
+  });
+
+  it("rejects malformed UTF-8 with the file path instead of decoding it to U+FFFD", async () => {
+    await assert.rejects(
+      withPostsDir({}, async (postsDir) => {
+        await writeFile(
+          join(postsDir, "2024-01-02-a.md"),
+          Buffer.concat([Buffer.from("---\ntitle: Bad\n---\n\nBroken "), Buffer.from([0xff]), Buffer.from("\n")]),
+        );
+        return new FileContentSource({ postsDir }).load();
+      }),
+      /2024-01-02-a\.md: must be valid UTF-8/,
+    );
   });
 });

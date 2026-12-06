@@ -9,6 +9,16 @@ export type FileContentSourceOptions = {
   readonly repoRoot?: string;
 };
 
+const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+function decodeUtf8(bytes: Uint8Array, sourcePath: string): string {
+  try {
+    return utf8.decode(bytes);
+  } catch (error) {
+    throw new ContentError(`${sourcePath}: must be valid UTF-8`, { cause: error });
+  }
+}
+
 const localeDirs: readonly (readonly [Locale, string])[] = [
   ["ja", ""],
   ["en", "en"],
@@ -45,7 +55,7 @@ export class FileContentSource implements ContentSource {
         const sourcePath = relative(process.cwd(), path).split(sep).join("/");
         try {
           const { slug, publishedOn } = parsePostFileName(name);
-          const { frontmatter, body } = parsePostSource(await readFile(path, "utf8"), sourcePath);
+          const { frontmatter, body } = parsePostSource(decodeUtf8(await readFile(path), sourcePath), sourcePath);
           const repoPath =
             this.#repoRoot === undefined ? undefined : relative(this.#repoRoot, path).split(sep).join("/");
           posts.push({

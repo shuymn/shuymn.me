@@ -8,5 +8,15 @@
   "options": {
     "typeAware": true
   },
+  "rules": {
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          { "from": "package", "name": ["describe", "it", "suite", "test"], "package": "node:test" }
+        ]
+      }
+    ]
+  },
   "ignorePatterns": ["dist/**"]
 }

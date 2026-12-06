@@ -1,79 +1,40 @@
-<!-- Do not restructure or delete sections. Update inline when behavior changes. -->
+# shuymn.me
 
-## Core Principles
+A personal blog published as fully static files. A custom Vite 8 + `hono/jsx` builder (`scripts/build.ts`) renders `posts/` into `dist/`, and Cloudflare Workers Static Assets serves it (`wrangler.jsonc`, assets only). `docs/design.md` is the single design source: contracts, decisions (§3.3), and the claim-to-test plan (§7). `docs/design/shuymn-me.pen` is the visual source; read it through the Pencil MCP tools.
 
-- Execute only what is explicitly requested. No unrequested features, no "while we're at it" work.
-- If requirements are ambiguous, ask before proceeding. Never guess.
-- Do NOT maintain backward compatibility unless explicitly requested. Break things boldly.
-- When implementation changes approved scope or design decisions, update the related Design Doc and ADR in the same task.
-- Confirm interpretation in the current response language.
-- Never hardcode values. Use configuration, environment variables, or constants.
-- Use `uv run` for Python execution by default, including one-off scripts and tooling.
-- Never compromise code quality to bypass errors. Fix root causes instead of relaxing conditions, skipping tests, suppressing errors, or adding temporary fixes.
-- For non-trivial changes, ask "Would a staff engineer accept this?" and document rationale, impact scope, and verification evidence before marking done.
-- Prefer the most elegant solution that stays in scope. For non-trivial changes with material trade-offs, compare up to 2 alternatives and choose the lowest-risk option.
-- If new findings invalidate the current plan, stop execution, update the plan, then continue.
-- Do not expand scope to adjacent features without explicit approval.
-- For long-running sub-agent work, silence alone is not evidence of a stall. If activity indicates progress, keep waiting unless requirements changed or a real blocker is evident.
-- Requirement Notation: Uses EARS instead of BDD Given/When/Then for acceptance criteria.
+## Working rules
 
-## Development Style
+- Execute the requested scope; ask when a requirement is ambiguous, and confirm your interpretation in the response language.
+- When a change alters an approved decision or public contract, update `docs/design.md` in the same change. Decisions live in its §3.3 table; the repository keeps no ADRs.
+- Work test-first: see the test go red, make it green, then refactor. Write acceptance criteria in EARS.
+- Fix root causes and keep assertions, tests, and lint rules at full strength.
+- Use pnpm and Node.js 24 (`packageManager`, `.node-version`); run Python with `uv run`.
+- Stop at `pnpm run build` and `pnpm run deploy:dry-run`. Production deploys (`wrangler deploy`, `pnpm run deploy`) need the owner's explicit authorization in the current turn.
 
-- Develop with TDD: exploration -> Red -> Green -> Refactoring.
-- When KPI or coverage targets are given, keep iterating until they are met.
-- Use `pnpm` for Node.js package commands. This repository declares `packageManager: pnpm@10.33.3`.
-- Use Node.js 24 from `.node-version`.
-- Before marking non-trivial code changes done, run the narrowest relevant verification first, then widen only when the blast radius justifies it.
-- CI runs `pnpm run lint`, `pnpm run fmt`, `pnpm run typecheck`, and `pnpm run build`.
+## Content
 
-## Code Design
+- Posts are `posts/YYYY-MM-DD-<slug>.md`; English translations are `posts/en/` files with the same slug. The filename alone carries the slug and date.
+- Frontmatter accepts `title` (required), `description`, `section` (`writing` or `archive`, default `writing`), and `statusNote`; any other key fails the build.
+- Bodies are CommonMark + GFM. Write hard breaks as a trailing `\`. The build rejects raw HTML, URL schemes other than `http`, `https`, `mailto`, relative paths, and `#fragment`, trailing whitespace outside code, and a backslash that ends a paragraph or heading.
+- Heading IDs come from the heading text, so renaming a heading breaks existing fragment links.
 
-- Maintain separation of concerns.
-- Separate state from logic.
-- Prioritize readability and maintainability.
-- Define the contract layer strictly, and keep the implementation layer regenerable.
-- This is an Astro site built from Markdown author source, not a Next.js app.
-- The target content contract keeps blog author source as title/body Markdown under root `posts/*.md`; derive slug from the extensionless filename and do not store slug in source frontmatter.
-- Keep `src/content/posts/` as the Astro build projection only. Generated projection frontmatter may contain derived metadata needed by Astro/public rendering, but it is not the authoring contract.
-- Public posts project into Astro content collections under `src/content/posts/`; preserve `/posts/<slug>`. `/en/posts/<slug>` is reserved for future generated translations but is not required for the current cutover.
-- Static home/profile copy is component-owned locale content, not an Astro content collection.
-- Public content routes should prerender from repository files and must not query a CMS at render time.
-- Do not treat a branch that needs CMS runtime/admin surfaces as deployable for the current cutover.
-- Historical CMS export/deploy/bootstrap/seed code has been removed from the deployable target; use git history, not live CMS state, for migration evidence.
-- Agents must not run production deployment commands such as `wrangler deploy` or `pnpm run deploy`. Stop at build or dry-run validation unless the owner explicitly authorizes deployment in the current turn.
+## Code
 
-## Project Commands
+- `src/core/` and `src/design/` are pure erasable TypeScript with explicit `.ts` specifiers and `import type`, free of Vite, Hono, and the DOM, so `node --test` runs them directly. `.tsx` loads only through Vite: `scripts/build.ts` imports `src/render.ts` with the Vite module runner.
+- `src/design/tokens.ts` is the single source for colors, type, and spacing; the CSS custom properties and Shiki themes derive from it.
+- Express invariants with strict types, Valibot schemas, and tests instead of comments. Comments are reserved for mechanically checked directives and one- or two-line warnings about external traps (browsers, Cloudflare, Satori, Shiki).
+- Builds never touch the network. Rebuild the committed OGP font subsets with `uv run scripts/subset-fonts.py` and the avatar with `uv run scripts/build-avatar.py`.
+
+## Commands
 
 ```bash
-pnpm install
-pnpm run dev
-pnpm run build
-pnpm run preview
-pnpm run deploy:dry-run
-pnpm run lint
-pnpm run lint:fix
-pnpm run fmt
-pnpm run fmt:fix
-pnpm run typecheck
-pnpm run project:content -- --check
-pnpm run project:content -- --apply
-pnpm run test:local-content
+pnpm run dev        # Vite dev server rendering every route through src/render.ts
+pnpm run build      # clean dist/ build
+pnpm test           # unit tests (src/**/*.test.ts)
+pnpm run test:dist  # dist/ contract tests; run after build. Starts wrangler dev and runs extra clean builds
+pnpm run lint       # oxlint --type-aware --deny-warnings
+pnpm run fmt        # oxfmt --check
+pnpm run typecheck  # tsc --noEmit
 ```
 
-## Environment Variables
-
-- No environment variables are required for the current author source deploy target.
-- `.envrc` may still load a local `.env`; keep real values out of git.
-
-## Skills
-
-- No project-specific skill is required for normal Markdown author source work.
-- Use Cloudflare-related skills when changing Worker deployment behavior.
-
-## Critical Recap
-
-- Execute only what is explicitly requested.
-- If requirements are ambiguous, ask before proceeding.
-- Check applicable skills before responding.
-
-<!-- Maintenance: Review this file when adding/removing skills or changing core workflow. Keep each line high-density — if it can be inferred from code or linters, remove it. -->
+CI runs lint, fmt, typecheck, test, build, test:dist, and a Wrangler deploy dry run.

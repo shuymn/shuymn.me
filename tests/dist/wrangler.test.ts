@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { distDir, listFiles, repoRoot } from "./helpers.ts";
+import { distDir, listFiles, repoRoot, signalProcessGroup, stopProcessGroup } from "./helpers.ts";
 
 const STARTUP_TIMEOUT_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -14,7 +14,8 @@ const baseline: { slugs: string[] } = JSON.parse(
   readFileSync(join(repoRoot, "tests/fixtures/legacy-baseline.json"), "utf8"),
 );
 
-let child: ChildProcess | undefined;
+let pgid: number | undefined;
+let exitReason: string | undefined;
 let origin = "";
 let log = "";
 
@@ -30,39 +31,15 @@ function freePort(): Promise<number> {
   });
 }
 
-function stopChild(signal: NodeJS.Signals = "SIGTERM"): void {
-  if (child?.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-  try {
-    process.kill(-child.pid, signal);
-  } catch {
-    child.kill(signal);
-  }
-}
-
-async function waitForExit(): Promise<void> {
-  const running = child;
-  if (!running || running.exitCode !== null || running.signalCode !== null) return;
-  await new Promise<void>((resolve) => {
-    const timer = setTimeout(() => {
-      stopChild("SIGKILL");
-      resolve();
-    }, SHUTDOWN_TIMEOUT_MS);
-    running.once("exit", () => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
-}
-
 function onSignal(signal: NodeJS.Signals): void {
-  stopChild("SIGKILL");
+  if (pgid !== undefined) signalProcessGroup(pgid, "SIGKILL");
   process.kill(process.pid, signal);
 }
 
 async function waitUntilReady(): Promise<void> {
   const deadline = Date.now() + STARTUP_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    if (child?.exitCode !== null) throw new Error(`wrangler dev exited early:\n${log}`);
+    if (exitReason !== undefined) throw new Error(`wrangler dev stopped early (${exitReason}):\n${log}`);
     try {
       const response = await fetch(`${origin}/robots.txt`, { signal: AbortSignal.timeout(1_000) });
       await response.arrayBuffer();
@@ -88,7 +65,7 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     process.once("SIGTERM", onSignal);
     const port = await freePort();
     origin = `http://127.0.0.1:${port}`;
-    child = spawn(
+    const child = spawn(
       process.execPath,
       [
         join(repoRoot, "node_modules/wrangler/bin/wrangler.js"),
@@ -112,16 +89,21 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
         env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" },
       },
     );
-    child.stdout?.on("data", (chunk: Buffer) => (log += chunk.toString()));
-    child.stderr?.on("data", (chunk: Buffer) => (log += chunk.toString()));
+    pgid = child.pid;
+    child.once("error", (error) => (exitReason ??= `error: ${error.message}`));
+    child.once("exit", (code, signal) => (exitReason ??= `exit code ${code}, signal ${signal}`));
+    child.stdout.on("data", (chunk: Buffer) => (log += chunk.toString()));
+    child.stderr.on("data", (chunk: Buffer) => (log += chunk.toString()));
     await waitUntilReady();
   });
 
   after(async () => {
-    stopChild();
-    await waitForExit();
-    process.removeListener("SIGINT", onSignal);
-    process.removeListener("SIGTERM", onSignal);
+    try {
+      if (pgid !== undefined) await stopProcessGroup(pgid, SHUTDOWN_TIMEOUT_MS);
+    } finally {
+      process.removeListener("SIGINT", onSignal);
+      process.removeListener("SIGTERM", onSignal);
+    }
   });
 
   it("serves all 23 legacy article URLs as 200 HTML and redirects their aliases on the first hop", async () => {
@@ -175,7 +157,7 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
       assert.equal(response.status, 404, path);
       assert.match(response.headers.get("content-type") ?? "", /^text\/html/, path);
       assert.equal(response.headers.get("link"), null, path);
-      assert.notEqual(response.headers.get("cache-control"), IMMUTABLE, path);
+      assert.ok(!(response.headers.get("cache-control") ?? "").toLowerCase().includes("immutable"), path);
       assert.equal(response.body, notFound, path);
       assert.ok(response.body.includes('<meta name="robots" content="noindex, nofollow"/>'));
     }

@@ -85,27 +85,73 @@ export function pngSize(bytes: Buffer): { width: number; height: number } {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
+function errorCode(error: unknown): unknown {
+  return error instanceof Error && "code" in error ? error.code : undefined;
+}
+
+export function isProcessGroupAlive(pgid: number): boolean {
+  try {
+    process.kill(-pgid, 0);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === "ESRCH") return false;
+    throw error;
+  }
+}
+
+export function signalProcessGroup(pgid: number, signal: NodeJS.Signals): void {
+  try {
+    process.kill(-pgid, signal);
+  } catch (error) {
+    if (errorCode(error) !== "ESRCH") throw error;
+  }
+}
+
+async function waitForGroupExit(pgid: number, timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (isProcessGroupAlive(pgid)) {
+    if (Date.now() >= deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return true;
+}
+
+export async function stopProcessGroup(pgid: number, graceMs: number, killMs = 5_000): Promise<void> {
+  signalProcessGroup(pgid, "SIGTERM");
+  if (await waitForGroupExit(pgid, graceMs)) return;
+  signalProcessGroup(pgid, "SIGKILL");
+  if (!(await waitForGroupExit(pgid, killMs))) throw new Error(`process group ${pgid} survived SIGKILL`);
+}
+
 export function runBuild(postsPath: string, outDir: string, timeoutMs = 120_000): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [join(repoRoot, "scripts/build.ts"), "--posts", postsPath, "--out", outDir], {
       cwd: repoRoot,
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
+    const pgid = child.pid;
     let output = "";
+    let timedOut = false;
     child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
     child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
     const timer = setTimeout(() => {
-      child.kill("SIGKILL");
-      reject(new Error(`build timed out after ${timeoutMs}ms\n${output}`));
+      timedOut = true;
+      if (pgid === undefined) return;
+      stopProcessGroup(pgid, 1_000).then(
+        () => reject(new Error(`build timed out after ${timeoutMs}ms; process group ${pgid} stopped\n${output}`)),
+        (error: unknown) => reject(new Error(`build timed out after ${timeoutMs}ms\n${output}`, { cause: error })),
+      );
     }, timeoutMs);
     child.on("error", (error) => {
       clearTimeout(timer);
       reject(error);
     });
-    child.on("exit", (code) => {
+    child.on("exit", (code, signal) => {
+      if (timedOut) return;
       clearTimeout(timer);
       if (code === 0) resolve();
-      else reject(new Error(`build exited with ${code}\n${output}`));
+      else reject(new Error(`build exited with ${code ?? signal}\n${output}`));
     });
   });
 }

@@ -1,5 +1,6 @@
 ---
 title: "アニメ『魔女の旅々』を観た"
+section: archive
 ---
 
 dアニメで『[魔女の旅々](https://majotabi.jp/)』を観た。

@@ -1,51 +1,29 @@
 # shuymn.me
 
-Personal website and blog built with Astro Markdown author source and a generated
-Astro content projection.
+Personal blog at <https://shuymn.me>, published as static files. A custom Vite 8 + `hono/jsx` builder renders the Markdown posts in `posts/` into HTML, raw Markdown, RSS, a sitemap, `llms.txt`, and PNG OGP images, and Cloudflare Workers Static Assets serves the result.
 
 ## Setup
 
-Use Node.js 24 and pnpm 10.33.3.
+Use Node.js 24 (`.node-version`) and pnpm (`packageManager` in `package.json`).
 
 ```bash
 pnpm install
 pnpm run dev
 ```
 
-## Content
+## Writing
 
-Canonical Japanese post source lives in root `posts/*.md`. Each source file has
-title-only frontmatter; slug and publication date are derived from the filename.
-
-Astro reads generated projection files under `src/content/posts/ja/*.md`.
-Regenerate or verify the projection with:
-
-```bash
-pnpm run project:content -- --apply
-pnpm run project:content -- --check
-```
-
-`pnpm run build` runs the projection check before building.
+Add `posts/YYYY-MM-DD-<slug>.md` with a `title` in the frontmatter. The filename provides the URL (`/posts/<slug>`) and the publication date. Optional keys are `description`, `section` (`writing` or `archive`), and `statusNote`. English translations go in `posts/en/` under the same filename.
 
 ## Validation
 
-Run the narrowest relevant command first:
-
 ```bash
-pnpm run fmt
 pnpm run lint
-pnpm run test:local-content
+pnpm run fmt
 pnpm run typecheck
+pnpm test
 pnpm run build
+pnpm run test:dist
 ```
 
-Validate the Cloudflare Worker output without deploying with:
-
-```bash
-pnpm run deploy:dry-run
-```
-
-## Environment
-
-No environment variables are required for the current author source deploy
-target. `.envrc` may still load a local `.env`; keep real values out of git.
+`docs/design.md` describes the contracts these checks enforce.

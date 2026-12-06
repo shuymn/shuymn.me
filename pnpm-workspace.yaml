@@ -1,0 +1,8 @@
+# Wait three days (in minutes), matching the minimumReleaseAge of the shared Renovate preset.
+minimumReleaseAge: 4320
+
+allowBuilds:
+  esbuild: false
+  lefthook: false
+  sharp: false
+  workerd: false

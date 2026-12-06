@@ -1,5 +1,6 @@
 ---
 title: "Docker for Macの代替を試した結果"
+description: "Docker for Macの代替としてminikubeをVirtualBoxとHyperKitで試したが、ネットワークやマウントの問題が出たので、おとなしくDocker for Macを使うのがよいという結論になった。"
 ---
 
 ## TL;DR

@@ -1,5 +1,6 @@
 ---
 title: "買ってよかったもの 2020"
+description: "2020年に買ってよかったものとして、YAMAHAのスタジオモニタースピーカーHS5とその設置の工夫、マスクをしていてもTouch IDでロック解除できるiPhone SE(第二世代)を紹介する。"
 section: notes
 ---
 

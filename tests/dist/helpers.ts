@@ -1,0 +1,109 @@
+import { spawn } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Element, Root } from "hast";
+import { fromHtml } from "hast-util-from-html";
+import { select, selectAll } from "hast-util-select";
+
+export const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+export const distDir = join(repoRoot, "dist");
+export const postsDir = join(repoRoot, "posts");
+export const SITE = "https://shuymn.me";
+
+export function listFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .toSorted();
+}
+
+export function htmlFiles(dir = distDir): string[] {
+  return listFiles(dir).filter((file) => file.endsWith(".html"));
+}
+
+export function urlPathForHtml(file: string): string {
+  if (file === "index.html") return "/";
+  return `/${file.slice(0, -".html".length)}`;
+}
+
+export function parseHtml(file: string, dir = distDir): Root {
+  return fromHtml(readFileSync(join(dir, file), "utf8"));
+}
+
+export function attr(node: Element | undefined, name: string): string | undefined {
+  const value = node?.properties[name];
+  if (value === undefined || value === null || value === false) return undefined;
+  return Array.isArray(value) ? value.join(" ") : String(value);
+}
+
+export function meta(tree: Root, key: string): string | undefined {
+  return attr(select(`meta[property="${key}"], meta[name="${key}"]`, tree), "content");
+}
+
+export function linkHrefs(tree: Root, selector: string): string[] {
+  return selectAll(selector, tree).map((node) => attr(node, "href") ?? "");
+}
+
+export type SourcePost = {
+  readonly slug: string;
+  readonly title: string;
+  readonly archive: boolean;
+  readonly raw: Buffer;
+  readonly body: Buffer;
+};
+
+export function readSourcePosts(dir = postsDir): SourcePost[] {
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(".md"))
+    .toSorted()
+    .map((name) => {
+      const raw = readFileSync(join(dir, name));
+      const text = raw.toString("utf8");
+      const close = raw.indexOf("\n---\n", 3);
+      const frontmatter = text.slice(4, close);
+      const title = /^title: "(.*)"$/m.exec(frontmatter)?.[1] ?? /^title: (.*)$/m.exec(frontmatter)?.[1] ?? "";
+      return {
+        slug: name.slice(0, -3),
+        title: title.replaceAll('\\"', '"'),
+        archive: /^section: archive$/m.test(frontmatter),
+        raw,
+        body: raw.subarray(close + "\n---\n".length),
+      };
+    });
+}
+
+export function newestFirst(posts: readonly SourcePost[]): SourcePost[] {
+  return posts.toSorted((a, b) => (a.slug < b.slug ? 1 : a.slug > b.slug ? -1 : 0));
+}
+
+export function pngSize(bytes: Buffer): { width: number; height: number } {
+  if (bytes.toString("latin1", 1, 4) !== "PNG") throw new Error("not a PNG");
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+export function runBuild(postsPath: string, outDir: string, timeoutMs = 120_000): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [join(repoRoot, "scripts/build.ts"), "--posts", postsPath, "--out", outDir], {
+      cwd: repoRoot,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let output = "";
+    child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      reject(new Error(`build timed out after ${timeoutMs}ms\n${output}`));
+    }, timeoutMs);
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error(`build exited with ${code}\n${output}`));
+    });
+  });
+}

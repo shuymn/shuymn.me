@@ -12,6 +12,10 @@ describe("CLAIM-25 contrast", () => {
     assert.equal(contrastRatio("#000000", "#FFFFFF"), 21);
   });
 
+  it("includes article body text in the contrast matrix", () => {
+    assert.ok(new Set<string>(textTokens).has("text-body"));
+  });
+
   for (const mode of modes) {
     it(`keeps every text token at >= 4.5:1 on every background (${mode})`, () => {
       for (const text of textTokens) {

@@ -187,6 +187,7 @@ A future Nostr source would read a signed, owner-exported NIP-23 snapshot commit
 | Backslash-only hard breaks; trailing whitespace and block-final `\` fail the build | Settled | The corpus already uses `\`; the rule removes invisible markup and stray literal backslashes |
 | Two render variants (`page`, `feed`) | Settled | Feed readers drop CSS variables and need absolute URLs |
 | Custom Shiki light/dark themes built from `tokens.ts` | Settled | Built-in `github-light`/`github-dark` comment color reaches only 4.28:1 and 3.85:1 on `bg-code` |
+| B-Center article typography at 720px | Settled | Centered desktop titles and metadata, start-aligned mobile headers, and clearer separation between headings and prose |
 | Content-hashed OGP paths `/og/default-<hash8>.png` and `/og/<locale>/<slug>-<hash8>.png` | Settled | A changed card gets a new URL, permitting a fresh fetch once consumers re-read page metadata |
 | `.md` regenerated from the `Post` model | Settled | Gives the same output for any `ContentSource`; expands public frontmatter (`description`, `published`, `lang`, `canonical`) while preserving exact body bytes |
 | Exact generated `dist/_headers` rules for `.md` and hashed assets (budget <= 100) | Settled | Wrangler's asset worker applies wildcard `_headers` rules to 404 fallback responses too; exact rules prevent Markdown MIME/Link or immutable cache on missing URLs |
@@ -222,7 +223,7 @@ HTML files are written as `dist/<route>.html` (`dist/index.html` for `/`). Raw M
 
 ## 4. Visual and Accessibility Contract
 
-Values come from the `.pen` variables and are mirrored in `src/design/tokens.ts`.
+The `.pen` file is the visual reference. Web tokens are defined in `src/design/tokens.ts`.
 
 **Color tokens.** Text and accent tokens meet ≥4.5:1 on `bg-page`, `bg-subtle`, and `bg-code` (minimum: light `text-muted` 4.77:1). `border-strong` meets ≥3:1 for non-text UI.
 
@@ -231,6 +232,7 @@ Values come from the `.pen` variables and are mirrored in `src/design/tokens.ts`
 | `bg-page` / `bg-subtle` / `bg-code` | `#FBFCFC` / `#EFF5F4` / `#ECF3F2` | `#071012` / `#0D1B1E` / `#0A1518` |
 | `border-subtle` / `border-strong` | `#D6E3E0` / `#758F8A` | `#1A2F33` / `#527370` |
 | `text-primary` / `text-secondary` / `text-muted` | `#0B1716` / `#3B524E` / `#55706B` | `#E6F2F0` / `#8EABA7` / `#73918D` |
+| `text-body` | `#263B38` | `#C6D9D6` |
 | `accent` / `accent-hover` / `focus-ring` | `#087560` / `#065C4B` / `#087560` | `#3FD0BA` / `#7FE6D6` / `#64EBD8` |
 
 **Signal bar.** A 3px hard-stop gradient of `#063B59`, `#0A5C4B`, `#00A87E`, `#64EBD8`, and `#B4FBF4`, with stop positions responsive to width.
@@ -240,6 +242,8 @@ Values come from the `.pen` variables and are mirrored in `src/design/tokens.ts`
 - Web pages use the system font stack only. The TTFs in `assets/fonts/` are used only to build OGP images.
 - Sizes are rem equivalents of 12, 13, 14, 16, 20, 24, 28, and 32px. Line heights are 1.35, 1.5, 1.7 (code), and 1.85 (body).
 - Content is at most 720px wide with a 20px gutter, an 80px date column, and main padding of 56px top and 80px bottom.
+- Article paragraphs and list items use `text-body`, while headings use `text-primary`. At a 16px root, H2/H3/H4 are 24/20/16px and the H2 permalink is 20px. H2 has −0.01em tracking and 52px above versus 29px below, including the divider. An H2 that starts the prose has an 8px top margin.
+- The article title and metadata are centered at widths of 40rem and above, with a muted `·` between the date/badge and link groups. Below 40rem, the title is start-aligned and metadata groups sit at opposite edges without the separator.
 
 **Theme.**
 
@@ -259,7 +263,7 @@ Values come from the `.pen` variables and are mirrored in `src/design/tokens.ts`
 - **Sizing.**
   - Header, footer, and code header bars take their height from padding, never from a fixed `height`/`block-size`.
   - The theme toggle and Copy button are at least 24×24 CSS px.
-- **Text wrapping.** `text-wrap: balance` on headings and the intro; `text-wrap: pretty` on prose.
+- **Text wrapping.** Headings and the intro use `text-wrap: balance`. Prose paragraphs and list items use `text-wrap: pretty`. H1–H4 use `text-spacing-trim: trim-start` for leading full-width punctuation where supported.
 - **Code blocks.** They scroll horizontally (`overflow-x: auto`).
 - **Copy button.** The visible label stays `Copy`, and visually hidden text completes a stable name per block (`Copy bash code`, numbered `Copy bash code 1`, `Copy bash code 2` when a language repeats). The result (`Copied` / `Failed`) goes into a sibling `role="status"` element that exists in the HTML before any click and sits outside the button, so the button's name never changes. Each click cancels the previous announcement and reset. The 2-second reset starts when the animation frame writes the latest result, and the button is never disabled.
 - **Link placement.**
@@ -383,6 +387,7 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 | CLAIM-28 | Site chrome personal links shall appear only in the Home intro and author row, `RSS`/`llms.txt` only in the footer, and `.md` only in the article meta row (exempting `<head>` discovery and authored article body links), with the locale's own RSS link on EN pages. | §4 | dist `links.test.ts`; `i18n.test.ts` | Duplicated chrome |
 | CLAIM-29 | Walking emitted HTML, every internal `href`, `src`, and discovery link resolved from the document's canonical URL shall match an independently enumerated emitted file or its configured HTML alias (`<path>.html`, `<path>/index.html`). When the link includes a fragment, the literal or percent-decoded fragment shall match an element ID, in that order. | §2.1 | dist `links.test.ts`; `i18n.test.ts` | Broken navigation, images, or TOC anchors |
 | CLAIM-30 | Two independently clean builds on the same platform shall produce identical sorted `(path, sha256)` manifests, and removing an input shall remove its stale outputs. | §3.4 | dist `determinism.test.ts` & CI step | Non-deterministic output or stale artifacts |
+| CLAIM-31 | When the viewport is at least 40rem wide, the article header shall center the title and metadata and show a separator between metadata groups. Below 40rem, the header shall align to the start and distribute the groups at opposite edges without the separator. Article prose shall use the body color and heading scale from §4 at either width. | §4 | dist `css.test.ts` | Article hierarchy or responsive alignment regresses |
 
 ## 8. Accepted Scope Boundaries
 

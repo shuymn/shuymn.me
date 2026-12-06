@@ -7,6 +7,7 @@ export const colors = {
   "border-subtle": { light: "#D6E3E0", dark: "#1A2F33" },
   "border-strong": { light: "#758F8A", dark: "#527370" },
   "text-primary": { light: "#0B1716", dark: "#E6F2F0" },
+  "text-body": { light: "#263B38", dark: "#C6D9D6" },
   "text-secondary": { light: "#3B524E", dark: "#8EABA7" },
   "text-muted": { light: "#55706B", dark: "#73918D" },
   accent: { light: "#087560", dark: "#3FD0BA" },
@@ -19,6 +20,7 @@ export type ColorToken = keyof typeof colors;
 export const backgroundTokens = ["bg-page", "bg-subtle", "bg-code"] as const satisfies readonly ColorToken[];
 export const textTokens = [
   "text-primary",
+  "text-body",
   "text-secondary",
   "text-muted",
   "accent",

@@ -12,9 +12,9 @@ const stylesheets = new Set(
 const [href] = stylesheets;
 const css = readFileSync(join(distDir, href ?? ""), "utf8");
 
-function block(selector: string): string {
+function block(selector: string, source = css): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const blocks = [...css.matchAll(new RegExp(`(?:^|[}\\s])${escaped}\\s*\\{([^{}]*)\\}`, "g"))];
+  const blocks = [...source.matchAll(new RegExp(`(?:^|[{}\\s])${escaped}\\s*\\{([^{}]*)\\}`, "g"))];
   return blocks.map((m) => m[1] ?? "").join(";");
 }
 
@@ -50,6 +50,48 @@ describe("CLAIM-26 emitted CSS", () => {
     assert.match(css, /background:\s*var\(--bg-page\)/);
     assert.match(css, /color:\s*var\(--text-primary\)/);
     assert.match(css, /color:\s*light-dark\(var\(--shiki-light\),\s*var\(--shiki-dark\)\)/);
+  });
+
+  it("emits the article body color with light-dark() and light and dark fallbacks", () => {
+    assert.match(css, /--text-body:\s*light-dark\(var\(--text-body-light\),\s*var\(--text-body-dark\)\)/);
+    const fallback = css.split(/@supports\s+not\s*\(color:\s*light-dark\(white,\s*black\)\)\s*\{/)[1] ?? "";
+    assert.match(block(":root", fallback), /--text-body:\s*var\(--text-body-light\)/);
+    assert.match(block(":root:not([data-theme=light])", fallback), /--text-body:\s*var\(--text-body-dark\)/);
+    assert.match(block(":root[data-theme=dark]", fallback), /--text-body:\s*var\(--text-body-dark\)/);
+  });
+
+  it("styles article prose and preserves the heading hierarchy in the 45rem column", () => {
+    assert.match(block(":root"), /--layout-content:\s*45rem/);
+    assert.match(css, /\.prose p,\s*\.prose li\s*\{[^}]*color:\s*var\(--text-body\)/);
+    assert.match(css, /h1,\s*h2,\s*h3,\s*h4\s*\{[^}]*text-spacing-trim:\s*trim-start/);
+    assert.match(block(".heading h2"), /font-size:\s*var\(--text-xl\)/);
+    assert.match(block(".heading h2"), /letter-spacing:\s*-0?\.01em/);
+    assert.match(block(".heading h3"), /font-size:\s*var\(--text-lg\)/);
+    assert.match(block(".heading h4"), /font-size:\s*var\(--text-base\)/);
+    assert.match(block(".prose .heading-h2 .heading-anchor"), /font-size:\s*var\(--text-lg\)/);
+    assert.match(block(".heading-h2"), /margin-block-start:\s*var\(--space-8\)/);
+    assert.match(block(".heading-h2"), /padding-block:\s*0 var\(--space-2\)/);
+    assert.match(css, /\.prose\s*>\s*\.heading-h2:first-child\s*\{[^}]*margin-block-start:\s*var\(--space-2\)/);
+  });
+
+  it("centers the article title and metadata on desktop and start-aligns them on mobile", () => {
+    const [desktop = "", mobile = ""] = css.split(/(?=@media\s*\(width\s*<\s*40rem\))/);
+    const header = block(".article-header", desktop);
+    const metaRow = block(".meta-row", desktop);
+    const separator = block(".meta-end:before", desktop) + block(".meta-end::before", desktop);
+    assert.match(header, /align-items:\s*center/);
+    assert.match(header, /text-align:\s*center/);
+    assert.match(header, /gap:\s*var\(--space-4\)/);
+    assert.match(header, /padding-block:\s*var\(--space-4\) var\(--space-2\)/);
+    assert.match(metaRow, /justify-content:\s*center/);
+    assert.match(metaRow, /gap:\s*var\(--space-3\)/);
+    assert.match(separator, /content:\s*["']·["']/);
+    assert.match(separator, /color:\s*var\(--text-muted\)/);
+    assert.match(block(".article-header", mobile), /align-items:\s*stretch/);
+    assert.match(block(".article-header", mobile), /text-align:\s*start/);
+    assert.match(block(".article-header", mobile), /padding-block:\s*0/);
+    assert.match(block(".meta-row", mobile), /justify-content:\s*space-between/);
+    assert.match(block(".meta-end:before", mobile) + block(".meta-end::before", mobile), /display:\s*none/);
   });
 
   it("keeps light-dark() unlowered so the cascade follows color-scheme", () => {

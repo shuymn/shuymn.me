@@ -51,6 +51,7 @@ h2,
 h3,
 h4 {
   text-wrap: balance;
+  text-spacing-trim: trim-start;
 }
 
 .container {
@@ -420,7 +421,10 @@ main {
 .article-header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-4) var(--space-2);
+  text-align: center;
 }
 
 .article-header h1 {
@@ -432,8 +436,8 @@ main {
 .meta-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
+  justify-content: center;
+  gap: var(--space-3);
   font-family: var(--font-mono);
   line-height: var(--leading-snug);
 }
@@ -452,6 +456,11 @@ main {
 
 .meta-end a {
   font-size: var(--text-xs);
+}
+
+.meta-end::before {
+  content: "·";
+  color: var(--text-muted);
 }
 
 .badge {
@@ -517,6 +526,7 @@ main {
 
 .prose p,
 .prose li {
+  color: var(--text-body);
   text-wrap: pretty;
 }
 
@@ -531,28 +541,35 @@ main {
 }
 
 .heading-h2 {
-  padding-block: var(--space-3) var(--space-2);
+  margin-block-start: var(--space-8);
+  padding-block: 0 var(--space-2);
   border-block-end: 1px solid var(--border-subtle);
+}
+
+.prose > .heading-h2:first-child {
+  margin-block-start: var(--space-2);
 }
 
 .heading h2,
 .heading h3,
 .heading h4 {
   margin: 0;
+  color: var(--text-primary);
   line-height: var(--leading-snug);
   scroll-margin-block-start: var(--space-6);
 }
 
 .heading h2 {
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
 }
 
 .heading h3 {
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
 }
 
 .heading h4 {
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 
 .prose .heading-anchor {
@@ -828,8 +845,22 @@ main {
     padding-block: var(--space-6);
   }
 
+  .article-header {
+    align-items: stretch;
+    padding-block: 0;
+    text-align: start;
+  }
+
   .article-header h1 {
     font-size: var(--text-2xl);
+  }
+
+  .meta-row {
+    justify-content: space-between;
+  }
+
+  .meta-end::before {
+    display: none;
   }
 
   .post-nav-adjacent {

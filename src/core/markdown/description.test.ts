@@ -44,6 +44,10 @@ describe("CLAIM-11 description extraction", () => {
     assert.equal(extractDescription({ markdown, title: "T" }), "First real paragraph with link and code.");
   });
 
+  it("turns a backslash hard break into a space", () => {
+    assert.equal(extractDescription({ markdown: "\none\\\ntwo\n", title: "T" }), "one two");
+  });
+
   it("cuts after 120 graphemes to 119 plus an ellipsis without splitting clusters", () => {
     const family = "👨‍👩‍👧";
     const exact = `${"あ".repeat(119)}${family}`;

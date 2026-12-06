@@ -1,4 +1,5 @@
 import { toString } from "mdast-util-to-string";
+import { visit } from "unist-util-visit";
 import { parseMarkdown } from "./parse.ts";
 
 export const DESCRIPTION_MAX_GRAPHEMES = 120;
@@ -20,6 +21,9 @@ export function extractDescription(source: DescriptionSource): string {
   if (source.description !== undefined) return source.description;
   for (const node of parseMarkdown(source.markdown).children) {
     if (node.type !== "paragraph") continue;
+    visit(node, "break", (_, index, parent) => {
+      if (parent && index !== undefined) parent.children[index] = { type: "text", value: " " };
+    });
     const text = toString(node, { includeImageAlt: false, includeHtml: false }).replace(/\s+/g, " ").trim();
     if (text.length > 0) return truncateGraphemes(text, DESCRIPTION_MAX_GRAPHEMES);
   }

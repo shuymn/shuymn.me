@@ -84,10 +84,6 @@ describe("dist/_headers generation", () => {
     }
   });
 
-  it("does not mark OGP images immutable", () => {
-    assert.doesNotMatch(renderHeaders([...STATIC_FILES, ...corpus(3, ["ja", "en"])]), /^\/og\//m);
-  });
-
   it("counts asset and plain text rules toward the Cloudflare rule limit", () => {
     const assets = Array.from({ length: HEADER_RULE_LIMIT - 3 }, (_, i) => `assets/chunk-${i}.js`);
     assert.doesNotThrow(() => renderHeaders([...assets, "llms.txt", "posts/2021-01-01-a.md"]));

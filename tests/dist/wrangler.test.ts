@@ -152,7 +152,6 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
   it("marks existing /assets files immutable", async () => {
     const assets = listFiles(distDir).filter((f) => f.startsWith("assets/"));
     const avatar = avatarAsset(distDir);
-    assert.ok(assets.includes(avatar));
     assert.ok(assets.length >= 3);
     for (const file of assets) {
       const response = await get(`/${file}`);

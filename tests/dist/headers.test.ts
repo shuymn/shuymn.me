@@ -13,9 +13,7 @@ describe("CLAIM-38 corpus-independent dist/_headers", { timeout: 300_000 }, () =
   before(async () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < POST_COUNT; i++) {
-      const day = String((i % 28) + 1).padStart(2, "0");
-      const month = String(Math.floor(i / 28) + 1).padStart(2, "0");
-      files[`2024-${month}-${day}-post-${i}.md`] = `---\ntitle: "Post ${i}"\n---\n\nBody ${i}.\n`;
+      files[`2024-01-01-post-${i}.md`] = `---\ntitle: "Post ${i}"\n---\n\nBody ${i}.\n`;
     }
     fixture = await buildFixture("headers", files);
   });

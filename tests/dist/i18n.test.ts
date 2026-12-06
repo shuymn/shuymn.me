@@ -26,7 +26,7 @@ const MD_RULES = {
 
 function markdownRules(dir: string): [string, string[]][] {
   return [...parseHeaderRules(readFileSync(join(dir, "_headers"), "utf8"))].filter(
-    ([path, headers]) => path.endsWith(".md") || headers.some((h) => h.startsWith("Link:")),
+    ([path, headers]) => path.endsWith(".md") || headers.some((h) => /^link:/i.test(h)),
   );
 }
 
@@ -245,6 +245,11 @@ describe("CLAIM-18 EN fixture build", () => {
     );
     assert.equal(existsSync(join(out, "en")), false);
     assert.deepEqual(markdownRules(out), [MD_RULES.ja]);
+    const headerPaths = [...parseHeaderRules(readFileSync(join(out, "_headers"), "utf8")).keys()];
+    assert.deepEqual(
+      headerPaths.filter((path) => path.startsWith("/en/")),
+      [],
+    );
     for (const file of files.filter((f) => f.endsWith(".html"))) {
       assert.equal(selectAll("[hreflang]", parseHtml(file, out)).length, 0, file);
     }

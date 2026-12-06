@@ -192,5 +192,8 @@ export function parseHeaderRules(text: string): Map<string, string[]> {
       throw new Error(`_headers line ${index + 1}: unexpected ${JSON.stringify(line)}`);
     }
   }
+  for (const [path, headers] of rules) {
+    if (headers.length === 0) throw new Error(`_headers rule ${path} has no headers`);
+  }
   return rules;
 }

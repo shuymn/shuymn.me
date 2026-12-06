@@ -14,7 +14,7 @@ A personal blog published as fully static files. A custom Vite 8 + `hono/jsx` bu
 ## Content
 
 - Posts are `posts/YYYY-MM-DD-<slug>.md`; English translations are `posts/en/` files with the same slug. The filename alone carries the slug and date.
-- Frontmatter accepts `title` (required), `description`, `section` (`writing` or `archive`, default `writing`), and `statusNote`; any other key fails the build.
+- Frontmatter accepts `title` (required), `description`, `section` (`articles` or `notes`, default `articles`), and `statusNote`; any other key fails the build.
 - Bodies are CommonMark + GFM. Write hard breaks as a trailing `\`. The build rejects raw HTML, URL schemes other than `http`, `https`, `mailto`, relative paths, and `#fragment`, trailing whitespace outside code, and a backslash that ends a paragraph or heading.
 - Heading IDs come from the heading text, so renaming a heading breaks existing fragment links.
 

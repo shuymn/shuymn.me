@@ -31,7 +31,7 @@ The site uses `trailingSlash: "never"`. Every path below is a file in `dist/`, s
 | `/og/default-<hash8>.png`, `/og/<locale>/<slug>-<hash8>.png` | 1200×630 PNG | `<hash8>` is the first 8 hex digits of the SHA-256 of the PNG bytes |
 | `/sitemap.xml` | XML sitemap | Every generated public HTML page; excludes 404 and ungenerated `/en` routes |
 | `/robots.txt` | Robots | `User-agent: *`, `Allow: /`, `Sitemap: https://shuymn.me/sitemap.xml` |
-| `/llms.txt` | Machine index | Site overview, then Main posts and any EN posts as links to their `.md` URLs with descriptions. Titles escape Markdown link-label syntax, and titles and descriptions collapse whitespace to one line |
+| `/llms.txt` | Machine index | Site overview, then Main posts and any EN posts as links to their `.md` URLs with descriptions. Titles and descriptions collapse whitespace to one line and escape inline Markdown syntax so their text survives parsing |
 | `404.html` (fallback artifact) | Not found | Served by `not_found_handling: "404-page"` with status 404 on missing paths (direct `/404.html` redirects to `/404` under `drop-trailing-slash`). Has `noindex, nofollow` and no canonical |
 | `/en`, `/en/posts/<slug>`, `/en/posts/<slug>.md`, `/en/rss.xml` | English | Generated only when `posts/en/` contains at least one post. `/en` lists EN Main posts and, when EN archive posts exist, an `Archive` section (`id="archive"`) |
 | `_redirects` | 301 rules | Permanent redirects from legacy `/sitemap-index.xml` and `/sitemap-0.xml` to `/sitemap.xml`; all 23 legacy `/posts/<slug>` URLs are preserved directly |
@@ -46,7 +46,7 @@ Static response headers (generated into `dist/_headers` by the build; fails expl
 
 - **Paths.** JA posts live in `posts/YYYY-MM-DD-<slug>.md` and EN posts in `posts/en/YYYY-MM-DD-<slug>.md`.
 - **Slug and date.** The slug is the whole extensionless filename, so the date prefix is part of the URL. The slug must match `^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$`, and the prefix must be a real calendar date. `publishedOn` (`YYYY-MM-DD`) comes from that prefix. Neither the slug nor the date is ever stored in frontmatter.
-- **Frontmatter.** Valibot `v.strictObject` rejects unknown keys (and YAML parser rejects duplicate keys):
+- **Frontmatter.** Valibot `v.strictObject` rejects unknown keys (and the YAML parser rejects duplicate keys). The loader rejects characters forbidden by XML 1.0 before trimming frontmatter text.
   - `title`: required trimmed non-empty string.
   - `description`: optional trimmed non-empty string.
   - `section`: optional `"writing" | "archive"`, default `"writing"`.
@@ -67,9 +67,10 @@ Bodies are CommonMark + GFM only: tables, strikethrough, task lists, autolink li
 - **URL protocol policy.** Every Markdown link and image destination is validated before serialization: allowed schemes are `http:`, `https:`, `mailto:`, relative paths, and `#fragment`. Disallowed schemes (such as `javascript:`, `data:`, `vbscript:`) fail the build.
 - **Hard breaks.** Hard breaks are written only as a trailing unescaped backslash (`\`). Trailing spaces or tabs outside fenced code fail the build, so no invisible break exists. An unescaped backslash that ends a paragraph or heading also fails the build (CommonMark renders it as a literal `\`); an intentionally escaped trailing `\\` (even number of trailing backslashes) remains valid.
 - **No typographic rewriting.** There is no SmartyPants step. Straight quotes and `--` render exactly as written.
-- **Heading IDs.** IDs come from github-slugger, the same algorithm as the legacy site's `rehype-slug`. Japanese text is kept, and duplicates get `-1`, `-2` suffixes. The slugger first reserves the page's own IDs (`main`, `toc-label`) and every ID `remark-rehype` already generated for footnotes, so `## Main` becomes `main-1` and `## footnote-label` becomes `footnote-label-1`. The GFM footnote heading is excluded from the TOC and heading anchors because it sits inside `<section data-footnotes>`. Editing a heading changes its ID.
+- **Heading IDs.** IDs come from github-slugger, the same algorithm as the legacy site's `rehype-slug`. Japanese text is kept, empty slugs use `section`, and duplicates get `-1`, `-2` suffixes. The slugger first reserves the page's own IDs (`main`, `toc-label`) and the footnote IDs, so `## Main` becomes `main-1` and `## footnote-label` becomes `footnote-label-1`. Editing a heading can change its ID.
+- **Footnotes.** Each citation and note has a unique ID, even when citation suffixes collide with another note's name. Each backlink targets the matching citation. The GFM footnote heading is excluded from the TOC and heading anchors.
 
-The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm` → contract checks (raw HTML, URL protocol policy, hard breaks) → `remark-rehype` (`allowDangerousHtml: false`) → heading slugger → variant transforms → `rehype-stringify`. `render(markdown, variant, options)` returns `{ html, toc }` (and `extractDescription` shares the same mdast parser). It has two variants.
+The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm` → contract checks (raw HTML, URL protocol policy, hard breaks) → `remark-rehype` (`allowDangerousHtml: false`) → footnote and heading IDs → variant transforms → `rehype-stringify`. `render(markdown, variant, options)` returns `{ html, toc }` (and `extractDescription` shares the same mdast parser). It has two variants.
 
 **`page` variant**
 
@@ -91,7 +92,7 @@ The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm`
 - **`description`.** Use frontmatter `description` when set. Otherwise take the first top-level mdast `paragraph` with non-empty plain text (images and HTML excluded), collapse whitespace, and if it is longer than 120 grapheme clusters cut it to 119 and append `…`. A post with no paragraph falls back to its `title`. List pages and `/` use fixed component-owned descriptions. Every public page has a non-empty description.
 - **Dates.** `publishedOn` has no time zone. All outputs derive from one publication instant (`00:00:00` in `SITE_TIME_ZONE` = `+09:00`):
   - ISO 8601 (`article:published_time`, JSON-LD `datePublished`): `YYYY-MM-DDT00:00:00+09:00`.
-  - RSS 2.0 `pubDate` (RFC 822): e.g. `Fri, 08 May 2026 00:00:00 +0900` (dedicated serializer).
+  - RSS 2.0 `pubDate` and `lastBuildDate` use the Gregorian weekday, the four-digit source year, and JST midnight, as in `Wed, 29 Feb 0096 00:00:00 +0900`.
   - Visible page and OGP dates: `YYYY.MM.DD`.
 - **Head metadata.** Every HTML page carries `<meta charset="utf-8">`, `<meta name="viewport" content="width=device-width, initial-scale=1">`, `<meta name="color-scheme" content="light dark">`, and `<link rel="icon" href="/favicon.ico">`. Every HTML page except 404 additionally has:
   - `<title>`, `description`, and a self-referencing canonical.
@@ -141,7 +142,7 @@ The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm`
 | `src/pages/` | `hono/jsx` page and layout components; pure functions of route data | `src/core/` types, `src/design/` |
 | `src/render.ts` | Side-effect-free SSR render entry exporting `renderSite()` for both dev middleware and `scripts/build.ts` | `src/core/*`, `src/pages/*`, `src/design/*` |
 | `src/client/` | Theme toggle, Copy button, TOC current-section tracking | DOM only |
-| `scripts/build.ts` | Owns cleaning `dist/`: runs Vite client asset build first (with manifest), loads `src/render.ts` through Vite's SSR module runner, writes HTML/MD/RSS/sitemap/OGP/static files/`dist/_headers`/`dist/_redirects` | everything |
+| `scripts/build.ts` | Rejects output paths that overlap either the default or selected post corpus, including resolved EN directories, before cleaning. Builds Vite client assets, loads `src/render.ts` through Vite's SSR module runner, and writes HTML/MD/RSS/sitemap/OGP/static files/`dist/_headers`/`dist/_redirects` | everything |
 | `vite.config.ts` | Side-effect-free config: dev middleware calling `src/render.ts` per request, and hashed client assets build under `/assets/` | `src/render.ts` via Vite module runner |
 
 `src/core/` and `src/design/` have no dependency on Vite, Hono, or the DOM, and use erasable-syntax `.ts` with explicit `.ts` import specifiers and `import type` so `node:test` runs them directly with Node 24 built-in type stripping. Node cannot strip `.tsx`, so `scripts/build.ts` loads `src/render.ts` (and `src/pages/`) through Vite's SSR module runner. The route registry is the single list of public pages; sitemap, `llms.txt`, and `dist/_headers` derive from it, while `dist/` contract tests also independently walk emitted files.
@@ -198,7 +199,7 @@ A future Nostr source would read a signed, owner-exported NIP-23 snapshot commit
 - **Runtime and packages.**
   - Node.js 24 (`.node-version`) and pnpm (`packageManager` field).
   - `pnpm-workspace.yaml` sets `minimumReleaseAge: 4320` (applied during lockfile resolution/updates, including automated updates; `.npmrc` registry must provide publication timestamps) and explicitly denies package install scripts via `allowBuilds` (`false` for `esbuild`, `lefthook`, `sharp`, `workerd`, replacing legacy `onlyBuiltDependencies`).
-  - Direct dependencies use exact versions. Remove obsolete EmDash rules from `.github/renovate.json`.
+  - Direct dependencies use exact versions.
 - **Pinned versions.** `vite@8.4.1`, `hono@4.13.23`, `valibot@1.5.0`, and `typescript@7.0.2` (`tsc --noEmit`, with `erasableSyntaxOnly` and `jsxImportSource: "hono/jsx"`).
 - **Quality gates.**
   - `oxlint --type-aware --deny-warnings` (with pinned `oxlint-tsgolint` backend) and `oxfmt --check`.
@@ -259,7 +260,7 @@ Values come from the `.pen` variables and are mirrored in `src/design/tokens.ts`
   - The theme toggle and Copy button are at least 24×24 CSS px.
 - **Text wrapping.** `text-wrap: balance` on headings and the intro; `text-wrap: pretty` on prose.
 - **Code blocks.** They scroll horizontally (`overflow-x: auto`).
-- **Copy button.** The visible label stays `Copy`, and visually hidden text completes a stable name per block (`Copy bash code`, numbered `Copy bash code 1`, `Copy bash code 2` when a language repeats). The result (`Copied` / `Failed`) goes into a sibling `role="status"` element that exists in the HTML before any click and sits outside the button, so the button's name never changes. Repeat clicks restart the 2-second reset timer, and the button is never disabled.
+- **Copy button.** The visible label stays `Copy`, and visually hidden text completes a stable name per block (`Copy bash code`, numbered `Copy bash code 1`, `Copy bash code 2` when a language repeats). The result (`Copied` / `Failed`) goes into a sibling `role="status"` element that exists in the HTML before any click and sits outside the button, so the button's name never changes. Each click cancels the previous announcement and reset. The 2-second reset starts when the animation frame writes the latest result, and the button is never disabled.
 - **Link placement.**
   - `GitHub / X / Email` appear only in the Home intro and the article author row.
   - `RSS / llms.txt` appear only in the footer.
@@ -379,7 +380,7 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 | CLAIM-26 | Emitted CSS shall declare `color-scheme: light dark`, use `light-dark()` for semantic tokens, register no `<color>` `@property` for theme tokens, and resolve distinct computed styles in light and dark modes. | §4 | dist `css.test.ts` + browser check | Theme switching breaks |
 | CLAIM-27 | Total client JS (inline scripts + reachable chunks) in `dist/` shall be under 2 KB gzipped, and the inline theme script shall precede the first stylesheet and handle `localStorage` errors safely. | §4 | dist `budget.test.ts` | Flash on first paint, storage crash, or budget creep |
 | CLAIM-28 | Site chrome personal links shall appear only in the Home intro and author row, `RSS`/`llms.txt` only in the footer, and `.md` only in the article meta row (exempting `<head>` discovery and authored article body links), with the locale's own RSS link on EN pages. | §4 | dist `links.test.ts`; `i18n.test.ts` | Duplicated chrome |
-| CLAIM-29 | Walking emitted HTML, every internal `href` (and decoded `#fragment`), `src`, and discovery link resolved from the document's canonical URL shall match an independently enumerated emitted file or its configured HTML alias (`<path>.html`, `<path>/index.html`), never a bare directory, or an element ID. | §2.1 | dist `links.test.ts`; `i18n.test.ts` | Broken navigation, images, or TOC anchors |
+| CLAIM-29 | Walking emitted HTML, every internal `href`, `src`, and discovery link resolved from the document's canonical URL shall match an independently enumerated emitted file or its configured HTML alias (`<path>.html`, `<path>/index.html`). When the link includes a fragment, the literal or percent-decoded fragment shall match an element ID, in that order. | §2.1 | dist `links.test.ts`; `i18n.test.ts` | Broken navigation, images, or TOC anchors |
 | CLAIM-30 | Two independently clean builds on the same platform shall produce identical sorted `(path, sha256)` manifests, and removing an input shall remove its stale outputs. | §3.4 | dist `determinism.test.ts` & CI step | Non-deterministic output or stale artifacts |
 
 ## 8. Accepted Scope Boundaries

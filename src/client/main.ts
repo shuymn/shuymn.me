@@ -40,14 +40,22 @@ if (toggle) {
   });
 }
 
-const timers = new WeakMap<HTMLElement, number>();
 let lastMessage = "";
 
 for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-button")) {
   const status = button.parentElement?.querySelector<HTMLElement>(".code-copy-status");
   if (!status) continue;
+  let frame: number | undefined;
+  let timer: number | undefined;
+  let latestClick = 0;
   button.hidden = false;
   button.addEventListener("click", async () => {
+    const click = ++latestClick;
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    frame = undefined;
+    timer = undefined;
+    status.textContent = "";
     const code = button.closest("figure")?.querySelector("pre code")?.textContent ?? "";
     let message: string;
     try {
@@ -56,20 +64,18 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-button"
     } catch {
       message = "Failed";
     }
+    if (click !== latestClick) return;
     // VoiceOver skips a message identical to the previous one; a trailing no-break space is not read aloud.
     if (message === lastMessage) message += "\u00A0";
     lastMessage = message;
-    clearTimeout(timers.get(status));
-    status.textContent = "";
-    requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
       status.textContent = message;
-    });
-    timers.set(
-      status,
-      window.setTimeout(() => {
+      timer = window.setTimeout(() => {
         status.textContent = "";
-      }, 2000),
-    );
+        timer = undefined;
+      }, 2000);
+    });
   });
 }
 

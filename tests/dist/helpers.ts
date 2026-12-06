@@ -175,3 +175,22 @@ export async function buildFixture(name: string, files: Readonly<Record<string, 
   await runBuild(posts, out);
   return { root, posts, out };
 }
+
+export function parseHeaderRules(text: string): Map<string, string[]> {
+  const rules = new Map<string, string[]>();
+  let current: string[] | undefined;
+  for (const [index, line] of text.split("\n").entries()) {
+    if (line === "") {
+      current = undefined;
+    } else if (/^\/\S*$/.test(line)) {
+      if (rules.has(line)) throw new Error(`_headers line ${index + 1}: duplicate rule ${line}`);
+      current = [];
+      rules.set(line, current);
+    } else if (current !== undefined && /^ {2}[A-Za-z-]+: \S/.test(line)) {
+      current.push(line.trim());
+    } else {
+      throw new Error(`_headers line ${index + 1}: unexpected ${JSON.stringify(line)}`);
+    }
+  }
+  return rules;
+}

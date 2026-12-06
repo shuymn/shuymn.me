@@ -9,7 +9,7 @@ import { select, selectAll } from "hast-util-select";
 import { toString } from "hast-util-to-string";
 import { parse } from "yaml";
 import { assertHeadMetadata } from "./head-checks.ts";
-import { SITE, attr, distDir, htmlFiles, listFiles, meta, parseHtml, runBuild } from "./helpers.ts";
+import { SITE, attr, distDir, htmlFiles, listFiles, meta, parseHeaderRules, parseHtml, runBuild } from "./helpers.ts";
 import {
   assertAvatarSources,
   assertFooterLinkPlacement,
@@ -19,8 +19,16 @@ import {
   loadTrees,
 } from "./link-checks.ts";
 
-const JA_MD_RULE = '/posts/:slug.md\n  Link: <https://shuymn.me/posts/:slug>; rel="canonical"\n';
-const EN_MD_RULE = '/en/posts/:slug.md\n  Link: <https://shuymn.me/en/posts/:slug>; rel="canonical"\n';
+const MD_RULES = {
+  ja: ["/posts/:slug.md", [`Link: <${SITE}/posts/:slug>; rel="canonical"`]],
+  en: ["/en/posts/:slug.md", [`Link: <${SITE}/en/posts/:slug>; rel="canonical"`]],
+};
+
+function markdownRules(dir: string): [string, string[]][] {
+  return [...parseHeaderRules(readFileSync(join(dir, "_headers"), "utf8"))].filter(
+    ([path, headers]) => path.endsWith(".md") || headers.some((h) => h.startsWith("Link:")),
+  );
+}
 
 describe("CLAIM-18 zero EN posts in the real build", () => {
   it("emits no en path, /en link, or hreflang", () => {
@@ -103,9 +111,7 @@ describe("CLAIM-18 EN fixture build", () => {
   });
 
   it("adds the EN Markdown Link rule to _headers", () => {
-    const headers = readFileSync(join(out, "_headers"), "utf8");
-    assert.ok(headers.includes(JA_MD_RULE), headers);
-    assert.ok(headers.includes(EN_MD_RULE), headers);
+    assert.deepEqual(markdownRules(out), [MD_RULES.ja, MD_RULES.en]);
   });
 
   it("lists EN Notes under /en#notes and JA Notes under /notes", () => {
@@ -238,9 +244,7 @@ describe("CLAIM-18 EN fixture build", () => {
       false,
     );
     assert.equal(existsSync(join(out, "en")), false);
-    const headers = readFileSync(join(out, "_headers"), "utf8");
-    assert.ok(headers.includes(JA_MD_RULE), headers);
-    assert.ok(!headers.includes("/en/"), headers);
+    assert.deepEqual(markdownRules(out), [MD_RULES.ja]);
     for (const file of files.filter((f) => f.endsWith(".html"))) {
       assert.equal(selectAll("[hreflang]", parseHtml(file, out)).length, 0, file);
     }

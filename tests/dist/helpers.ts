@@ -89,12 +89,18 @@ function errorCode(error: unknown): unknown {
   return error instanceof Error && "code" in error ? error.code : undefined;
 }
 
+// macOS kill() fails with EPERM when every member of the group is an unreaped zombie.
+function isGroupGone(error: unknown): boolean {
+  const code = errorCode(error);
+  return code === "ESRCH" || (process.platform === "darwin" && code === "EPERM");
+}
+
 export function isProcessGroupAlive(pgid: number): boolean {
   try {
     process.kill(-pgid, 0);
     return true;
   } catch (error) {
-    if (errorCode(error) === "ESRCH") return false;
+    if (isGroupGone(error)) return false;
     throw error;
   }
 }
@@ -103,7 +109,7 @@ export function signalProcessGroup(pgid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pgid, signal);
   } catch (error) {
-    if (errorCode(error) !== "ESRCH") throw error;
+    if (!isGroupGone(error)) throw error;
   }
 }
 

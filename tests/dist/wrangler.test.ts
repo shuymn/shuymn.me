@@ -131,6 +131,14 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     }
   });
 
+  it("serves llms.txt and robots.txt as UTF-8 plain text", async () => {
+    for (const path of ["/llms.txt", "/robots.txt"]) {
+      const response = await get(path);
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8", path);
+    }
+  });
+
   it("marks existing hashed /og and /assets files immutable", async () => {
     const hashed = listFiles(distDir).filter((f) => f.startsWith("og/") || f.startsWith("assets/"));
     assert.ok(hashed.length >= 26);
@@ -142,11 +150,12 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     }
   });
 
-  it("returns the 404 page with status 404 and no Markdown, Link, or immutable headers for missing paths", async () => {
+  it("returns the 404 page as HTML without Link or immutable caching for missing paths", async () => {
     const notFound = readFileSync(join(distDir, "404.html"), "utf8");
     for (const path of [
       "/posts/missing.md",
       "/en/posts/missing.md",
+      "/missing.txt",
       "/og/missing.png",
       "/og/ja/missing-00000000.png",
       "/assets/missing.js",
@@ -155,7 +164,9 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     ]) {
       const response = await get(path);
       assert.equal(response.status, 404, path);
-      assert.match(response.headers.get("content-type") ?? "", /^text\/html/, path);
+      const contentType = response.headers.get("content-type") ?? "";
+      assert.match(contentType, /^text\/html/, path);
+      assert.doesNotMatch(contentType, /text\/plain/i, path);
       assert.equal(response.headers.get("link"), null, path);
       assert.ok(!(response.headers.get("cache-control") ?? "").toLowerCase().includes("immutable"), path);
       assert.equal(response.body, notFound, path);

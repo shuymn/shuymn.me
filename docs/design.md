@@ -39,6 +39,7 @@ The site uses `trailingSlash: "never"`. Every path below is a file in `dist/`, s
 Static response headers (generated into `dist/_headers` by the build; fails explicitly if rule count exceeds Cloudflare's 100-rule limit):
 
 - Exact path rule per emitted `.md` file (`/posts/<slug>.md`, `/en/posts/<slug>.md`): `Content-Type: text/markdown; charset=utf-8` and `Link: <https://shuymn.me/...>; rel="canonical"`. Exact rules prevent Wrangler's asset worker from applying Markdown headers to 404 fallback responses on missing `.md` URLs.
+- Each emitted `.txt` file gets an exact path rule with `Content-Type: text/plain; charset=utf-8`. Missing `.txt` URLs receive the HTML 404 response.
 - Exact path rule per emitted hashed asset (`/assets/<file>`, `/og/<file>`): `Cache-Control: public, max-age=31536000, immutable`. Exact rules prevent immutable caching on 404 responses for missing asset paths.
 - `/*`: `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
 

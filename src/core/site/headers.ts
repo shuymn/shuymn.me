@@ -15,12 +15,15 @@ export function renderHeaders(files: readonly string[]): string {
         `  Link: <${absoluteUrl(path.slice(0, -".md".length))}>; rel="canonical"`,
       ];
     });
-  const hashed = sorted
-    .filter((f) => f.startsWith("assets/") || f.startsWith("og/"))
-    .map((f) => [`/${f}`, `  ${IMMUTABLE}`]);
+  const textAndAssetRules = sorted.flatMap((f) => {
+    const headers: string[] = [];
+    if (f.endsWith(".txt")) headers.push("  Content-Type: text/plain; charset=utf-8");
+    if (f.startsWith("assets/") || f.startsWith("og/")) headers.push(`  ${IMMUTABLE}`);
+    return headers.length === 0 ? [] : [[`/${f}`, ...headers]];
+  });
   const rules = [
     ...markdown,
-    ...hashed,
+    ...textAndAssetRules,
     ["/*", "  X-Content-Type-Options: nosniff", "  Referrer-Policy: strict-origin-when-cross-origin"],
   ];
   if (rules.length > HEADER_RULE_LIMIT) {

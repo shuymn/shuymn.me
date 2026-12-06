@@ -3,14 +3,17 @@ import { describe, it } from "node:test";
 import { HEADER_RULE_LIMIT, renderHeaders } from "./headers.ts";
 
 describe("dist/_headers generation", () => {
-  it("emits exact rules for Markdown and hashed assets plus the global rule", () => {
+  it("emits exact rules for Markdown, plain text, and hashed assets plus the global rule", () => {
     const text = renderHeaders([
       "index.html",
       "posts/2021-02-18-two.html",
       "posts/2021-02-18-two.md",
       "en/posts/2021-02-18-two.md",
+      "robots.txt",
       "assets/main-AbC123.js",
       "og/ja/2021-02-18-two-0123abcd.png",
+      "llms.txt",
+      "assets/notice-EfG456.txt",
       "og/default-89abcdef.png",
       "favicon.ico",
     ]);
@@ -28,11 +31,21 @@ describe("dist/_headers generation", () => {
         "/assets/main-AbC123.js",
         "  Cache-Control: public, max-age=31536000, immutable",
         "",
+        "/assets/notice-EfG456.txt",
+        "  Content-Type: text/plain; charset=utf-8",
+        "  Cache-Control: public, max-age=31536000, immutable",
+        "",
+        "/llms.txt",
+        "  Content-Type: text/plain; charset=utf-8",
+        "",
         "/og/default-89abcdef.png",
         "  Cache-Control: public, max-age=31536000, immutable",
         "",
         "/og/ja/2021-02-18-two-0123abcd.png",
         "  Cache-Control: public, max-age=31536000, immutable",
+        "",
+        "/robots.txt",
+        "  Content-Type: text/plain; charset=utf-8",
         "",
         "/*",
         "  X-Content-Type-Options: nosniff",
@@ -42,9 +55,9 @@ describe("dist/_headers generation", () => {
     );
   });
 
-  it("fails explicitly above the Cloudflare rule limit", () => {
-    const files = Array.from({ length: HEADER_RULE_LIMIT }, (_, i) => `posts/2021-01-01-p${i}.md`);
-    assert.throws(() => renderHeaders(files), /101 rules.*100/);
-    assert.doesNotThrow(() => renderHeaders(files.slice(1)));
+  it("counts plain text rules toward the Cloudflare rule limit", () => {
+    const markdown = Array.from({ length: HEADER_RULE_LIMIT - 2 }, (_, i) => `posts/2021-01-01-p${i}.md`);
+    assert.doesNotThrow(() => renderHeaders([...markdown, "llms.txt"]));
+    assert.throws(() => renderHeaders([...markdown, "llms.txt", "robots.txt"]), /101 rules.*100/);
   });
 });

@@ -16,6 +16,16 @@ describe("CLAIM-02 filename parsing", () => {
     assert.equal(parsePostFileName("2024-02-29-leap.md").publishedOn, "2024-02-29");
   });
 
+  it("keeps years 0000-0099 instead of mapping them to 1900-1999", () => {
+    assert.equal(parsePostFileName("0004-02-29-leap.md").publishedOn, "0004-02-29");
+    assert.throws(() => parsePostFileName("0100-02-29-not-leap.md"), /calendar date/);
+  });
+
+  it("accepts every slug the documented pattern allows, including consecutive hyphens", () => {
+    assert.equal(parsePostFileName("2026-04-24-a--b.md").slug, "2026-04-24-a--b");
+    assert.equal(parsePostFileName("2026-04-24-trailing-.md").slug, "2026-04-24-trailing-");
+  });
+
   for (const name of [
     "2021-02-30-impossible.md",
     "2023-02-29-not-leap.md",

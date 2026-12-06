@@ -1,0 +1,399 @@
+{
+  "source": "Legacy Astro 6 build of origin/main b86bb3c (rehype heading IDs from @astrojs/markdown-remark)",
+  "slugs": [
+    "2020-04-02-hello-world",
+    "2020-12-22-renewal",
+    "2020-12-24-ontology",
+    "2020-12-26-best-buy-this-year",
+    "2020-12-30-good-bye-2020",
+    "2021-01-06-happy-new-year",
+    "2021-01-06-the-journey-of-elaina",
+    "2021-01-06-toy-problem",
+    "2021-01-10-intake-vent-replace",
+    "2021-01-21-okamura-sylphy",
+    "2021-02-01-phoenixwan",
+    "2021-02-18-two",
+    "2021-02-21-anger-management",
+    "2021-04-24-how-i-gather-techinical-information-in-english",
+    "2021-04-28-language-support",
+    "2021-09-29-alt-docker-for-mac",
+    "2021-11-23-m1-pro",
+    "2021-11-27-steam-sale",
+    "2022-01-28-catch-up",
+    "2022-02-03-journal",
+    "2022-02-03-organize-mobile-lines",
+    "2026-04-23-why-interested-in-aituber",
+    "2026-05-08-autonomy-needs-drive"
+  ],
+  "headings": {
+    "2020-04-02-hello-world": [
+      {
+        "depth": 2,
+        "id": "fe"
+      },
+      {
+        "depth": 2,
+        "id": "iidx"
+      },
+      {
+        "depth": 2,
+        "id": "近況"
+      }
+    ],
+    "2020-12-22-renewal": [],
+    "2020-12-24-ontology": [],
+    "2020-12-26-best-buy-this-year": [
+      {
+        "depth": 2,
+        "id": "スピーカー"
+      },
+      {
+        "depth": 2,
+        "id": "iphone-se第二世代"
+      }
+    ],
+    "2020-12-30-good-bye-2020": [
+      {
+        "depth": 2,
+        "id": "家"
+      },
+      {
+        "depth": 2,
+        "id": "beatmania-iidx"
+      },
+      {
+        "depth": 2,
+        "id": "大学"
+      },
+      {
+        "depth": 2,
+        "id": "仕事"
+      }
+    ],
+    "2021-01-06-happy-new-year": [
+      {
+        "depth": 2,
+        "id": "帰省"
+      },
+      {
+        "depth": 2,
+        "id": "抱負とか"
+      }
+    ],
+    "2021-01-06-the-journey-of-elaina": [],
+    "2021-01-06-toy-problem": [],
+    "2021-01-10-intake-vent-replace": [],
+    "2021-01-21-okamura-sylphy": [
+      {
+        "depth": 2,
+        "id": "バウヒュッテ-rs-950rr"
+      },
+      {
+        "depth": 3,
+        "id": "良いポイント"
+      },
+      {
+        "depth": 4,
+        "id": "1-腰が痛くなったりしない"
+      },
+      {
+        "depth": 4,
+        "id": "2-ヘッドレストがあるタイプなので頭まで預けるような姿勢も可能だった"
+      },
+      {
+        "depth": 3,
+        "id": "悪いポイント"
+      },
+      {
+        "depth": 4,
+        "id": "1-キャスターの固定機能を間違えて足で押してしまう"
+      },
+      {
+        "depth": 4,
+        "id": "2-ロッキングがほぼしない"
+      },
+      {
+        "depth": 4,
+        "id": "3-腰回りのサポートが貧弱"
+      },
+      {
+        "depth": 4,
+        "id": "4-座面を一番高くしてやっと丁度いいぐらいになる"
+      },
+      {
+        "depth": 4,
+        "id": "5-アジャストアームの位置が体から離れている"
+      },
+      {
+        "depth": 2,
+        "id": "オカムラ-シルフィー"
+      },
+      {
+        "depth": 3,
+        "id": "良いポイント-1"
+      },
+      {
+        "depth": 4,
+        "id": "品質が高い"
+      },
+      {
+        "depth": 4,
+        "id": "前傾姿勢がとれる"
+      },
+      {
+        "depth": 4,
+        "id": "ロッキングがなめらか"
+      },
+      {
+        "depth": 4,
+        "id": "座面を前に出す機能がある"
+      },
+      {
+        "depth": 3,
+        "id": "悪いポイント-1"
+      },
+      {
+        "depth": 4,
+        "id": "ヘッドレストが固定式のものしか無い"
+      }
+    ],
+    "2021-02-01-phoenixwan": [],
+    "2021-02-18-two": [
+      {
+        "depth": 2,
+        "id": "twitterのogpは存在していないのか"
+      },
+      {
+        "depth": 2,
+        "id": "既知の問題"
+      },
+      {
+        "depth": 2,
+        "id": "今後"
+      }
+    ],
+    "2021-02-21-anger-management": [
+      {
+        "depth": 2,
+        "id": "読んだ本"
+      },
+      {
+        "depth": 2,
+        "id": "第一章"
+      },
+      {
+        "depth": 2,
+        "id": "第二章"
+      },
+      {
+        "depth": 2,
+        "id": "第三章以降"
+      },
+      {
+        "depth": 2,
+        "id": "総括"
+      }
+    ],
+    "2021-04-24-how-i-gather-techinical-information-in-english": [
+      {
+        "depth": 2,
+        "id": "背景"
+      },
+      {
+        "depth": 3,
+        "id": "センター試験"
+      },
+      {
+        "depth": 3,
+        "id": "toeic"
+      },
+      {
+        "depth": 2,
+        "id": "本題"
+      },
+      {
+        "depth": 3,
+        "id": "なぜ翻訳するのか"
+      },
+      {
+        "depth": 3,
+        "id": "なぜ英語の勉強としてやらないのか"
+      },
+      {
+        "depth": 2,
+        "id": "結び"
+      }
+    ],
+    "2021-04-28-language-support": [
+      {
+        "depth": 2,
+        "id": "deepl"
+      },
+      {
+        "depth": 2,
+        "id": "grammarly"
+      },
+      {
+        "depth": 2,
+        "id": "ludwig"
+      }
+    ],
+    "2021-09-29-alt-docker-for-mac": [
+      {
+        "depth": 2,
+        "id": "tldr"
+      },
+      {
+        "depth": 2,
+        "id": "背景"
+      },
+      {
+        "depth": 2,
+        "id": "試したもの"
+      },
+      {
+        "depth": 3,
+        "id": "minikubeの問題"
+      },
+      {
+        "depth": 3,
+        "id": "virtualboxの問題"
+      },
+      {
+        "depth": 3,
+        "id": "hyperkitの問題"
+      },
+      {
+        "depth": 2,
+        "id": "結論"
+      }
+    ],
+    "2021-11-23-m1-pro": [],
+    "2021-11-27-steam-sale": [],
+    "2022-01-28-catch-up": [
+      {
+        "depth": 2,
+        "id": "tldr"
+      },
+      {
+        "depth": 2,
+        "id": "1ヶ月ヒマになった"
+      },
+      {
+        "depth": 2,
+        "id": "規則正しい生活をしている"
+      },
+      {
+        "depth": 2,
+        "id": "掃除と換気"
+      },
+      {
+        "depth": 2,
+        "id": "1日3食食べる"
+      },
+      {
+        "depth": 2,
+        "id": "副業の準備を始めた"
+      },
+      {
+        "depth": 2,
+        "id": "スピーカーを買い換えた"
+      },
+      {
+        "depth": 2,
+        "id": "スマートホーム沼"
+      },
+      {
+        "depth": 2,
+        "id": "atok"
+      },
+      {
+        "depth": 2,
+        "id": "その他"
+      }
+    ],
+    "2022-02-03-journal": [],
+    "2022-02-03-organize-mobile-lines": [
+      {
+        "depth": 2,
+        "id": "iphone"
+      },
+      {
+        "depth": 2,
+        "id": "apple-watch"
+      },
+      {
+        "depth": 2,
+        "id": "ipad"
+      },
+      {
+        "depth": 2,
+        "id": "androidスマホ"
+      },
+      {
+        "depth": 2,
+        "id": "固定回線の冗長化"
+      },
+      {
+        "depth": 2,
+        "id": "まとめ"
+      }
+    ],
+    "2026-04-23-why-interested-in-aituber": [
+      {
+        "depth": 2,
+        "id": "超かぐや姫とインターネット"
+      },
+      {
+        "depth": 2,
+        "id": "openclawに湖畔のコテージの夢を見る"
+      },
+      {
+        "depth": 2,
+        "id": "aiペルソナの理想と現実"
+      },
+      {
+        "depth": 2,
+        "id": "aituberと作り手を観察する"
+      },
+      {
+        "depth": 2,
+        "id": "aituberの未来予想図"
+      },
+      {
+        "depth": 2,
+        "id": "まとめ"
+      }
+    ],
+    "2026-05-08-autonomy-needs-drive": [
+      {
+        "depth": 2,
+        "id": "観測ファーストのループ"
+      },
+      {
+        "depth": 2,
+        "id": "初期ベクトルの不在"
+      },
+      {
+        "depth": 2,
+        "id": "coding-agentが成立している理由"
+      },
+      {
+        "depth": 2,
+        "id": "自律の分解"
+      },
+      {
+        "depth": 2,
+        "id": "長期記憶と縦方向のつながり"
+      },
+      {
+        "depth": 2,
+        "id": "dreamingでも同じことが起きる"
+      },
+      {
+        "depth": 2,
+        "id": "追跡可能かつ評価可能であること"
+      }
+    ]
+  }
+}

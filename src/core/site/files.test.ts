@@ -40,4 +40,11 @@ describe("CLAIM-15 llms.txt entries", () => {
       rest: ": First line. Second line. Third line.",
     });
   });
+
+  it("preserves literal inline Markdown and entities in descriptions", () => {
+    const description = "*text* &copy; [label](https://example.com) ![image](https://example.com/image.png)";
+    const url = "https://shuymn.me/posts/2026-04-24-review-fixture.md";
+    const entry = llmsEntry({ title: "Example", url, description });
+    assert.deepEqual(parseEntry(entry), { label: "Example", url, rest: `: ${description}` });
+  });
 });

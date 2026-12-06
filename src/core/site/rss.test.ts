@@ -25,6 +25,16 @@ const RFC822 =
   /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} 00:00:00 \+0900$/;
 
 describe("CLAIM-13 RSS", () => {
+  it("uses the full four-digit year and its weekday in pubDate and lastBuildDate", () => {
+    const [item] = items;
+    assert.ok(item);
+    const xml = renderRss({ locale: "ja", items: [{ ...item, publishedOn: "0096-02-29" }] });
+    const { channel } = new XMLParser({ parseTagValue: false }).parse(xml).rss;
+    const expected = "Wed, 29 Feb 0096 00:00:00 +0900";
+    assert.equal(channel.item.pubDate, expected);
+    assert.equal(channel.lastBuildDate, expected);
+  });
+
   it("formats pubDate as RFC 822 with +0900 at JST midnight", () => {
     assert.equal(rfc822Date("2026-05-08"), "Fri, 08 May 2026 00:00:00 +0900");
     assert.equal(rfc822Date("2021-01-06"), "Wed, 06 Jan 2021 00:00:00 +0900");

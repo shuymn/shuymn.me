@@ -14,9 +14,11 @@ export function isoDateTime(publishedOn: string): string {
 
 export function rfc822Date(publishedOn: string): string {
   const { year, month, day } = parts(publishedOn);
-  const weekday = DAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  const weekday = DAYS[date.getUTCDay()];
   const offset = SITE_TIME_ZONE_OFFSET.replace(":", "");
-  return `${weekday}, ${String(day).padStart(2, "0")} ${MONTHS[month - 1]} ${year} 00:00:00 ${offset}`;
+  return `${weekday}, ${String(day).padStart(2, "0")} ${MONTHS[month - 1]} ${yearOf(publishedOn)} 00:00:00 ${offset}`;
 }
 
 export function displayDate(publishedOn: string): string {

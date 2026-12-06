@@ -24,11 +24,14 @@ export function renderRobots(): string {
   return `User-agent: *\nAllow: /\n\nSitemap: ${absoluteUrl("/sitemap.xml")}\n`;
 }
 
-const singleLine = (text: string) => text.replace(/\s+/g, " ").trim();
+const inlineText = (text: string) =>
+  text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[\\[\]*_`<&~]/g, "\\$&");
 
 export function llmsEntry(entry: { readonly title: string; readonly url: string; readonly description: string }) {
-  const label = singleLine(entry.title).replace(/[\\[\]*_`<&~]/g, "\\$&");
-  return `- [${label}](${entry.url}): ${singleLine(entry.description)}`;
+  return `- [${inlineText(entry.title)}](${entry.url}): ${inlineText(entry.description)}`;
 }
 
 function llmsPost(view: SiteModel["posts"][number]): string {

@@ -23,8 +23,18 @@ function corpus(count: number, locales: readonly ("ja" | "en")[]): string[] {
   );
 }
 
-const JA_RULE = ["/posts/:slug.md", '  Link: <https://shuymn.me/posts/:slug>; rel="canonical"', ""];
-const EN_RULE = ["/en/posts/:slug.md", '  Link: <https://shuymn.me/en/posts/:slug>; rel="canonical"', ""];
+const JA_RULE = [
+  "/posts/:slug.md",
+  "  Content-Type: text/markdown; charset=utf-8",
+  '  Link: <https://shuymn.me/posts/:slug>; rel="canonical"',
+  "",
+];
+const EN_RULE = [
+  "/en/posts/:slug.md",
+  "  Content-Type: text/markdown; charset=utf-8",
+  '  Link: <https://shuymn.me/en/posts/:slug>; rel="canonical"',
+  "",
+];
 const FIXED_RULES = [
   "/assets/avatar-0123abcd.webp",
   "  Cache-Control: public, max-age=31536000, immutable",

@@ -24,6 +24,7 @@ export function renderHeaders(files: readonly string[]): string {
   const markdownDirs = new Set(files.filter((f) => f.endsWith(".md")).map(markdownDir));
   const markdown = MARKDOWN_DIRS.filter((dir) => markdownDirs.has(dir)).map((dir) => [
     `/${dir}/:slug.md`,
+    "  Content-Type: text/markdown; charset=utf-8",
     `  Link: <${absoluteUrl(`/${dir}/:slug`)}>; rel="canonical"`,
   ]);
   const textAndAssetRules = files.toSorted().flatMap((f) => {

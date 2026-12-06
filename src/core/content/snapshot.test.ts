@@ -101,7 +101,7 @@ describe("CLAIM-03 XML-safe source text", () => {
       withPostsDir({ "2024-01-02-a.md": '---\ntitle: "one\\u0001two"\n---\n\nBody.\n' }, (postsDir) =>
         loadSnapshot(new FileContentSource({ postsDir })),
       ),
-      /2024-01-02-a\.md: title contains a character that XML 1\.0 forbids/,
+      /2024-01-02-a\.md: invalid frontmatter: title: contains a character that XML 1\.0 forbids \(U\+0001\)/,
     );
   });
 

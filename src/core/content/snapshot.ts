@@ -1,19 +1,9 @@
 import { parseSlug } from "./filename.ts";
 import { ContentError, locales, sections, type ContentSnapshot, type ContentSource, type Post } from "./types.ts";
+import { xmlTextIssue } from "./xml-text.ts";
 
 function isTrimmedNonEmpty(value: string): boolean {
   return value.length > 0 && value === value.trim();
-}
-
-function forbiddenXmlCharacter(text: string): string | undefined {
-  for (const char of text) {
-    const code = char.codePointAt(0) ?? 0;
-    const control = code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d;
-    if (control || code === 0xfffe || code === 0xffff || (code >= 0xd800 && code <= 0xdfff)) {
-      return `U+${code.toString(16).toUpperCase().padStart(4, "0")}`;
-    }
-  }
-  return undefined;
 }
 
 function postIssues(post: Post): string[] {
@@ -37,8 +27,8 @@ function postIssues(post: Post): string[] {
   }
   if (post.markdown.trim().length === 0) issues.push("markdown body must not be blank");
   for (const field of ["title", "description", "statusNote", "markdown"] as const) {
-    const forbidden = forbiddenXmlCharacter(post[field] ?? "");
-    if (forbidden) issues.push(`${field} contains a character that XML 1.0 forbids (${forbidden})`);
+    const issue = xmlTextIssue(post[field] ?? "");
+    if (issue) issues.push(`${field} ${issue}`);
   }
   return issues;
 }

@@ -58,6 +58,16 @@ describe("CLAIM-01 frontmatter schema", () => {
     await rejects('---\ntitle: Hello\ndescription: " "\n---\nBody\n', /description/);
   });
 
+  for (const field of ["title", "description", "statusNote"]) {
+    it(`rejects an XML-illegal control before trimming ${field}`, async () => {
+      const title = field === "title" ? "" : "title: Hello\n";
+      await rejects(
+        `---\n${title}${field}: "\\x0BEarly"\n---\nBody\n`,
+        new RegExp(`${field}: .*XML 1\\.0 forbids.*U\\+000B`),
+      );
+    });
+  }
+
   it("rejects duplicate YAML keys", async () => {
     await rejects("---\ntitle: One\ntitle: Two\n---\nBody\n", /unique|duplicate/i);
   });

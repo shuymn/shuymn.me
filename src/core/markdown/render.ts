@@ -1,0 +1,162 @@
+import type { Element, ElementContent, Root as HastRoot } from "hast";
+import { toString } from "hast-util-to-string";
+import rehypeSlug from "rehype-slug";
+import rehypeStringify from "rehype-stringify";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
+import { unified } from "unified";
+import { CONTINUE, SKIP, visit } from "unist-util-visit";
+import type { VFile } from "vfile";
+import type { Root as MdastRoot } from "mdast";
+import type { Locale } from "../content/types.ts";
+import { assertContract } from "./contract.ts";
+import { highlightToHast, PLAIN_TEXT_LANGUAGE } from "./highlight.ts";
+import type { TocEntry } from "./toc.ts";
+
+declare module "vfile" {
+  interface DataMap {
+    toc: TocEntry[];
+  }
+}
+
+export type Variant = "page" | "feed";
+export type PageOptions = { readonly sourcePath?: string; readonly locale?: Locale };
+export type FeedOptions = { readonly canonicalUrl: string; readonly sourcePath?: string };
+export type Rendered = { readonly html: string; readonly toc: readonly TocEntry[] };
+
+const labels = {
+  ja: { anchor: (text: string) => `「${text}」へのリンク`, table: "表", code: (lang: string) => `${lang} code` },
+  en: { anchor: (text: string) => `Link to “${text}”`, table: "Table", code: (lang: string) => `${lang} code` },
+} as const satisfies Record<Locale, unknown>;
+
+const FOOTNOTE_LABEL_ID = "footnote-label";
+
+function element(tagName: string, properties: Element["properties"], children: ElementContent[] = []): Element {
+  return { type: "element", tagName, properties, children };
+}
+
+function contractPlugin(options: { readonly sourcePath: string }) {
+  return (tree: MdastRoot, file: VFile) => {
+    assertContract(tree, String(file.value), options.sourcePath);
+  };
+}
+
+function collectToc() {
+  return (tree: HastRoot, file: VFile) => {
+    const toc: TocEntry[] = [];
+    visit(tree, "element", (node) => {
+      const id = node.properties["id"];
+      if ((node.tagName === "h2" || node.tagName === "h3") && typeof id === "string" && id !== FOOTNOTE_LABEL_ID) {
+        toc.push({ depth: node.tagName === "h2" ? 2 : 3, id, text: toString(node) });
+      }
+    });
+    file.data.toc = toc;
+  };
+}
+
+function codeLanguage(code: Element): string | undefined {
+  const classes = code.properties["className"];
+  if (!Array.isArray(classes)) return undefined;
+  const found = classes.find((c) => typeof c === "string" && c.startsWith("language-"));
+  return typeof found === "string" ? found.slice("language-".length) : undefined;
+}
+
+function pageTransforms(options: { readonly locale: Locale }) {
+  const text = labels[options.locale];
+  return async (tree: HastRoot) => {
+    const blocks: { parent: HastRoot | Element; index: number; pre: Element; code: Element }[] = [];
+    visit(tree, "element", (node, index, parent) => {
+      if (parent === undefined || index === undefined) return CONTINUE;
+      if (node.tagName === "pre") {
+        const [code] = node.children;
+        if (code?.type === "element" && code.tagName === "code") blocks.push({ parent, index, pre: node, code });
+        return SKIP;
+      }
+      if (node.tagName === "table") {
+        parent.children[index] = element(
+          "div",
+          { className: ["table-wrap"], tabIndex: 0, role: "region", ariaLabel: text.table },
+          [node],
+        );
+        return SKIP;
+      }
+      const id = node.properties["id"];
+      if (/^h[2-4]$/.test(node.tagName) && typeof id === "string" && id !== FOOTNOTE_LABEL_ID) {
+        const anchor = element(
+          "a",
+          { className: ["heading-anchor"], href: `#${id}`, ariaLabel: text.anchor(toString(node)) },
+          [{ type: "text", value: "#" }],
+        );
+        parent.children[index] = element("div", { className: ["heading", `heading-${node.tagName}`] }, [anchor, node]);
+        return SKIP;
+      }
+      return CONTINUE;
+    });
+
+    for (const { parent, index, code } of blocks) {
+      const language = codeLanguage(code);
+      const label = language ?? PLAIN_TEXT_LANGUAGE;
+      const highlighted = await highlightToHast(toString(code).replace(/\n$/, ""), language);
+      const [shikiPre] = highlighted.children;
+      if (shikiPre?.type !== "element") throw new Error("Shiki returned no <pre> element");
+      const pre = element(
+        "pre",
+        { className: ["shiki"], tabIndex: 0, role: "region", ariaLabel: text.code(label) },
+        shikiPre.children,
+      );
+      const header = element("div", { className: ["code-header"] }, [
+        element("span", { className: ["code-lang"] }, [{ type: "text", value: label }]),
+        element("button", { type: "button", className: ["copy-button"], hidden: true, ariaLive: "polite" }, [
+          { type: "text", value: "Copy" },
+        ]),
+      ]);
+      parent.children[index] = element("figure", { className: ["code-block"] }, [header, pre]);
+    }
+  };
+}
+
+function feedTransforms(options: { readonly canonicalUrl: string }) {
+  return (tree: HastRoot) => {
+    visit(tree, "element", (node) => {
+      for (const attribute of ["href", "src"] as const) {
+        const value = node.properties[attribute];
+        if (typeof value === "string") node.properties[attribute] = new URL(value, options.canonicalUrl).href;
+      }
+    });
+  };
+}
+
+export function renderMarkdown(markdown: string, variant: "page", options?: PageOptions): Promise<Rendered>;
+export function renderMarkdown(markdown: string, variant: "feed", options: FeedOptions): Promise<Rendered>;
+export function renderMarkdown(
+  markdown: string,
+  variant: Variant,
+  options: PageOptions | FeedOptions,
+): Promise<Rendered>;
+export async function renderMarkdown(
+  markdown: string,
+  variant: Variant,
+  options: PageOptions | FeedOptions = {},
+): Promise<Rendered> {
+  const sourcePath = options.sourcePath ?? "<markdown>";
+  const base = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(contractPlugin, { sourcePath })
+    .use(remarkRehype, { allowDangerousHtml: false })
+    .use(rehypeSlug)
+    .use(collectToc);
+
+  let processor;
+  if (variant === "feed") {
+    const canonicalUrl = "canonicalUrl" in options ? options.canonicalUrl : "";
+    if (!URL.canParse(canonicalUrl))
+      throw new Error(`feed rendering requires an absolute canonical URL: ${canonicalUrl}`);
+    processor = base.use(feedTransforms, { canonicalUrl });
+  } else {
+    processor = base.use(pageTransforms, { locale: "locale" in options && options.locale ? options.locale : "ja" });
+  }
+  const file = await processor.use(rehypeStringify).process(markdown);
+  return { html: String(file), toc: file.data.toc ?? [] };
+}

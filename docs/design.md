@@ -293,7 +293,7 @@ Dates, counts, and year labels use tabular figures.
   - GitHub, Kopje, X, and Email appear in that order in the Home intro and author box. The first three links use `rel="me"`. Each link has an accessible label and a matching tooltip.
   - The footer uses `rel="license"` for the link to CC BY 4.0, followed by a separate group of RSS and llms.txt links. RSS and llms.txt appear only in the footer.
   - The visible raw Markdown action appears only in the article metadata, with a localized accessible name and a `Raw Markdown (.md)` tooltip. Core icons are inline SVGs with `aria-hidden="true"` and `focusable="false"`. They keep their size under flex pressure and use semantic foregrounds that meet at least 3:1 contrast in both color schemes.
-- **Avatar.** `uv run scripts/build-avatar.py` reproducibly derives every committed avatar image from `docs/design/avatar.png` (460×460, 230 KB): `assets/avatar.webp` (112×112 lossy WebP, the page avatar at 20, 36, and 56 CSS px), `assets/avatar.png` (112×112, the OGP card input), and the site icons in `public/`. The page makes no external avatar requests.
+- **Avatar.** `uv run scripts/build-avatar.py` derives every committed avatar image from `docs/design/avatar.png` (460×460, 230 KB): `assets/avatar.webp` (112×112 lossy WebP, the page avatar at 20, 36, and 56 CSS px), `assets/avatar.png` (112×112, the OGP card input), and the site icons in `public/`. It reproduces the committed bytes on macOS arm64 with the pinned Pillow 13.0.0; palette quantization and zlib can produce different bytes on other platforms. The page makes no external avatar requests.
 
 ## 5. Real-Corpus Audit (23 posts in `posts/`)
 

@@ -92,7 +92,7 @@ function errorCode(error: unknown): unknown {
 // macOS kill() fails with EPERM when every member of the group is an unreaped zombie.
 function isGroupGone(error: unknown): boolean {
   const code = errorCode(error);
-  return code === "ESRCH" || code === "EPERM";
+  return code === "ESRCH" || (process.platform === "darwin" && code === "EPERM");
 }
 
 export function isProcessGroupAlive(pgid: number): boolean {

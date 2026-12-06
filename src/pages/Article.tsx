@@ -109,8 +109,12 @@ export function Article(props: { readonly page: PostPage }) {
         </footer>
       </article>
       <nav class="post-nav" aria-label={text.postNavLabel}>
-        {view.previous ? <NavItem item={view.previous} label={text.previous} direction="prev" /> : null}
-        {view.next ? <NavItem item={view.next} label={text.next} direction="next" /> : null}
+        {view.previous || view.next ? (
+          <div class="post-nav-adjacent">
+            {view.previous ? <NavItem item={view.previous} label={text.previous} direction="prev" /> : null}
+            {view.next ? <NavItem item={view.next} label={text.next} direction="next" /> : null}
+          </div>
+        ) : null}
         <a class="back-link" href={view.sectionPath}>{`${sectionLabel} →`}</a>
       </nav>
     </>

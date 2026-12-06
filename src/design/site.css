@@ -313,7 +313,7 @@ main {
 
 .post-row {
   display: grid;
-  grid-template-columns: var(--layout-date-col) 1fr;
+  grid-template-columns: var(--layout-date-col) minmax(0, 1fr);
   gap: var(--space-5);
   padding-block: var(--space-2);
 }
@@ -385,6 +385,12 @@ main {
 
 .year-label {
   font-weight: 600;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
 }
 
 .year-group {
@@ -738,8 +744,13 @@ main {
 
 .post-nav {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.post-nav-adjacent {
+  display: flex;
   flex-wrap: wrap;
-  align-items: end;
   justify-content: space-between;
   gap: var(--space-4) var(--space-5);
 }
@@ -772,7 +783,19 @@ main {
 }
 
 .back-link {
-  margin-inline-start: auto;
+  align-self: flex-end;
+}
+
+.article-header h1,
+.post-row a,
+.post-nav-title {
+  overflow-wrap: anywhere;
+}
+
+.article-header h1:lang(ja),
+.post-row a:lang(ja),
+.post-nav-title:lang(ja) {
+  word-break: auto-phrase;
 }
 
 .not-found {
@@ -809,9 +832,12 @@ main {
     font-size: var(--text-2xl);
   }
 
-  .post-nav {
+  .post-nav-adjacent {
     flex-direction: column;
-    align-items: stretch;
+  }
+
+  .post-nav-item {
+    flex: 0 1 auto;
   }
 
   .post-nav-next {
@@ -819,7 +845,7 @@ main {
   }
 
   .back-link {
-    margin-inline-start: 0;
+    align-self: flex-start;
   }
 
   .author-links {

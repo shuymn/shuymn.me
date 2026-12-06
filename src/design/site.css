@@ -104,6 +104,10 @@ h4 {
   text-decoration: none;
 }
 
+.brand span {
+  text-box: trim-both cap alphabetic;
+}
+
 .brand:hover {
   color: var(--text-primary);
 }
@@ -124,10 +128,18 @@ h4 {
   list-style: none;
 }
 
+.nav-list li {
+  display: flex;
+  align-items: center;
+}
+
 .nav-list a {
+  display: inline-flex;
+  align-items: center;
   color: var(--text-secondary);
   font-size: var(--text-md);
   line-height: var(--leading-snug);
+  text-box: trim-both cap alphabetic;
   text-decoration: none;
 }
 

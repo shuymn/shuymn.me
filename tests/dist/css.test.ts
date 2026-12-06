@@ -169,9 +169,11 @@ describe("CLAIM-26 emitted CSS", () => {
       assert.match(mobileIcons, /margin-inline-start:\s*-0?\.375rem/);
       assert.match(mobileIcons, /margin-inline-end:\s*0/);
     }
+    assert.match(block(".nav-list li"), /display:\s*flex/);
+    assert.match(block(".nav-list li"), /align-items:\s*center/);
     assert.match(block(".footer-meta"), /display:\s*inline-flex/);
     assert.match(block(".footer-meta"), /align-items:\s*center/);
-    for (const selector of [".footer-name", ".footer-license", ".muted-action span"]) {
+    for (const selector of [".brand span", ".nav-list a", ".footer-name", ".footer-license", ".muted-action span"]) {
       assert.match(block(selector), /text-box:\s*trim-both cap alphabetic/, selector);
     }
     assert.match(block(".article-foot-meta"), /justify-content:\s*end/);

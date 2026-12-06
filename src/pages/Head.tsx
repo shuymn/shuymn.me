@@ -46,7 +46,7 @@ export function Head(props: { readonly page: Page; readonly assets: ClientAssets
           <script type="speculationrules" dangerouslySetInnerHTML={{ __html: JSON.stringify(SPECULATION_RULES) }} />
         </>
       )}
-      <link rel="icon" href="/favicon.ico" />
+      <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
       <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       {props.assets.styles.map((href) => (

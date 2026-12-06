@@ -7,6 +7,7 @@
 - assets/avatar.png: 112x112 PNG, the OGP card input.
 - assets/avatar.webp: 112x112 lossy WebP, the page avatar (largest display is 56 CSS px at 2x).
 - public/favicon.ico (16/32/48), public/apple-touch-icon.png (180), public/icon-192.png (192).
+  The two PNG icons use a 256-color palette, about a quarter of the truecolor size.
 """
 
 from pathlib import Path
@@ -35,5 +36,5 @@ icons[-1].save(
     sizes=[(size, size) for size in FAVICON_SIZES],
     append_images=icons[:-1],
 )
-resized(image, 180).save(ROOT / "public" / "apple-touch-icon.png", optimize=True)
-resized(image, 192).save(ROOT / "public" / "icon-192.png", optimize=True)
+for name, size in (("apple-touch-icon.png", 180), ("icon-192.png", 192)):
+    resized(image, size).quantize(256, Image.Quantize.FASTOCTREE).save(ROOT / "public" / name, optimize=True)

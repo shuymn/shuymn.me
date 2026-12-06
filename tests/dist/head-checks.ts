@@ -40,7 +40,7 @@ export function assertIconLinks(tree: Root, file: string): void {
       attr(l, "href"),
     ]),
     [
-      ["icon", undefined, undefined, "/favicon.ico"],
+      ["icon", undefined, "16x16 32x32 48x48", "/favicon.ico"],
       ["icon", "image/png", "192x192", "/icon-192.png"],
       ["apple-touch-icon", undefined, undefined, "/apple-touch-icon.png"],
     ],

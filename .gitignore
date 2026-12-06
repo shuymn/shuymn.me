@@ -5,14 +5,8 @@
 .pnpm-store/
 .pnpm-debug.log*
 
-# Astro build output
-/.astro/
+# Build output
 /dist/
-
-# Historical local CMS runtime artifacts
-/data.db
-/data.db-*
-/uploads/
 
 # Cloudflare local runtime
 /.wrangler/

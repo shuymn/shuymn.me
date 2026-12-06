@@ -1,9 +1,12 @@
 pre-commit:
   commands:
-    biome:
-      glob: "*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,astro,css,json,jsonc}"
-      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true --colors=off {staged_files}
+    oxfmt:
+      glob: "*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,css,json,jsonc,yml,yaml}"
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+    oxlint:
+      glob: "*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"
+      run: pnpm exec oxlint --type-aware --deny-warnings {staged_files}
 
 commit-msg:
   commands:

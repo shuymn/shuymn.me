@@ -122,9 +122,14 @@ function pageTransforms(options: { readonly locale: Locale }) {
       return CONTINUE;
     });
 
-    for (const { parent, index, code } of blocks) {
+    const blockLabels = blocks.map(({ code }) => codeLanguage(code) ?? PLAIN_TEXT_LANGUAGE);
+    const seen = new Map<string, number>();
+    for (const [position, { parent, index, code }] of blocks.entries()) {
       const language = codeLanguage(code);
-      const label = language ?? PLAIN_TEXT_LANGUAGE;
+      const label = blockLabels[position] ?? PLAIN_TEXT_LANGUAGE;
+      const ordinal = (seen.get(label) ?? 0) + 1;
+      seen.set(label, ordinal);
+      const repeated = blockLabels.filter((other) => other === label).length > 1;
       const highlighted = await highlightToHast(toString(code).replace(/\n$/, ""), language);
       const [shikiPre] = highlighted.children;
       if (shikiPre?.type !== "element") throw new Error("Shiki returned no <pre> element");
@@ -135,8 +140,14 @@ function pageTransforms(options: { readonly locale: Locale }) {
       );
       const header = element("div", { className: ["code-header"] }, [
         element("span", { className: ["code-lang"] }, [{ type: "text", value: label }]),
-        element("button", { type: "button", className: ["copy-button"], hidden: true, ariaLive: "polite" }, [
-          { type: "text", value: "Copy" },
+        element("div", { className: ["code-actions"] }, [
+          element("span", { className: ["code-copy-status"], role: "status" }),
+          element("button", { type: "button", className: ["copy-button"], hidden: true }, [
+            { type: "text", value: "Copy" },
+            element("span", { className: ["sr-only"] }, [
+              { type: "text", value: ` ${label} code${repeated ? ` ${ordinal}` : ""}` },
+            ]),
+          ]),
         ]),
       ]);
       parent.children[index] = element("figure", { className: ["code-block"] }, [header, pre]);

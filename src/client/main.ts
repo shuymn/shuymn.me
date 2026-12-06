@@ -41,24 +41,33 @@ if (toggle) {
 }
 
 const timers = new WeakMap<HTMLElement, number>();
+let lastMessage = "";
 
 for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-button")) {
+  const status = button.parentElement?.querySelector<HTMLElement>(".code-copy-status");
+  if (!status) continue;
   button.hidden = false;
   button.addEventListener("click", async () => {
     const code = button.closest("figure")?.querySelector("pre code")?.textContent ?? "";
-    let ok = false;
+    let message: string;
     try {
       await navigator.clipboard.writeText(code);
-      ok = true;
+      message = "Copied";
     } catch {
-      ok = false;
+      message = "Failed";
     }
-    button.textContent = ok ? "Copied" : "Failed";
-    clearTimeout(timers.get(button));
+    // VoiceOver skips a message identical to the previous one; a trailing no-break space is not read aloud.
+    if (message === lastMessage) message += "\u00A0";
+    lastMessage = message;
+    clearTimeout(timers.get(status));
+    status.textContent = "";
+    requestAnimationFrame(() => {
+      status.textContent = message;
+    });
     timers.set(
-      button,
+      status,
       window.setTimeout(() => {
-        button.textContent = "Copy";
+        status.textContent = "";
       }, 2000),
     );
   });

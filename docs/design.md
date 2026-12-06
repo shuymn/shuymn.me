@@ -76,7 +76,7 @@ The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm`
 - **Code blocks.**
   - Shiki highlights with `themes: { light, dark }` and `defaultColor: false`, emitting `--shiki-light`/`--shiki-dark` per token. CSS resolves them with `light-dark()`.
   - Shiki loads only the languages on an allowlist. A fence with an unknown or missing language renders as plain text, and its label shows the info string or `text`.
-  - Each block is wrapped in `<figure>` with a header holding the language label and a Copy button. The `<pre>` has `tabindex="0"`, `role="region"`, and `aria-label="<lang> code"`.
+  - Each block is wrapped in `<figure>` with a header holding the language label, an empty `role="status"` element, and a Copy button. The `<pre>` has `tabindex="0"`, `role="region"`, and `aria-label="<lang> code"`.
 - **Heading anchors.** H2–H4 get a `#` permalink as a sibling link, not a child of the heading, so the heading's accessible name stays clean.
 - **TOC.** H2–H3 entries (`depth`, `id`, `text`) are returned as `toc`. The page shows them as a nested `<ol>` only when there are 3 or more.
 
@@ -259,7 +259,7 @@ Values come from the `.pen` variables and are mirrored in `src/design/tokens.ts`
   - The theme toggle and Copy button are at least 24×24 CSS px.
 - **Text wrapping.** `text-wrap: balance` on headings and the intro; `text-wrap: pretty` on prose.
 - **Code blocks.** They scroll horizontally (`overflow-x: auto`).
-- **Copy button.** One element is both the visible label and the polite live region (`Copy` → `Copied` / `Failed`). It is never disabled.
+- **Copy button.** The visible label stays `Copy`, and visually hidden text completes a stable name per block (`Copy bash code`, numbered `Copy bash code 1`, `Copy bash code 2` when a language repeats). The result (`Copied` / `Failed`) goes into a sibling `role="status"` element that exists in the HTML before any click and sits outside the button, so the button's name never changes. Repeat clicks restart the 2-second reset timer, and the button is never disabled.
 - **Link placement.**
   - `GitHub / X / Email` appear only in the Home intro and the article author row.
   - `RSS / llms.txt` appear only in the footer.
@@ -359,7 +359,7 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 | CLAIM-06 | A mid-paragraph `\` shall render `<br>`, the lone-`\` line (`ontology:6`) shall render a double `<br>`, and corpus GFM structures (`two:16` bold domain + line 18 autolink, `renewal` centered table, 5 exact external image URLs) shall render accurately. | §2.3, §5 | unit `markdown/render.test.ts` | Hard breaks, GFM tables, or autolinks regress |
 | CLAIM-07 | Heading IDs shall match independent legacy github-slugger baselines (`良いポイント-1`, `悪いポイント-1`, `tldr` across posts, H4 permalinks), and every ID in the complete page shall be unique even when authored headings repeat page or footnote IDs. | §2.3 | unit `markdown/render.test.ts`; dist `article.test.ts` | Legacy fragment links break, or a heading steals `#main` or a footnote target |
 | CLAIM-08 | The TOC shall list H2–H3 only (excluding H4), and a page shall render it only when there are at least 3 entries (all 12 eligible posts vs 11 ineligible posts). | §2.3 | unit `markdown/toc.test.ts`; dist `article.test.ts` | Wrong posts show a TOC or H4 leaks in |
-| CLAIM-09 | The `page` variant shall emit Shiki CSS variables, a language label, a Copy button, and `<pre tabindex="0" role="region" aria-label>`, and unknown/missing languages shall render as plain text. | §2.3 | unit `markdown/code.test.ts` | Code is unreadable without JS, or the build fails on an unknown fence |
+| CLAIM-09 | The `page` variant shall emit Shiki CSS variables, a language label, a Copy button with a per-block name and a sibling `role="status"` element, and `<pre tabindex="0" role="region" aria-label>`, and unknown/missing languages shall render as plain text. | §2.3 | unit `markdown/code.test.ts` | Code is unreadable without JS, or the build fails on an unknown fence |
 | CLAIM-10 | The `feed` variant shall preserve substantive body and code text with no `--shiki`, `style=`, `<button`, or heading anchor, and resolve relative URLs and `#fragment` links against the article's canonical URL. | §2.3 | unit `markdown/feed.test.ts` | Feed readers show broken code or root-mangled `#fragment` links |
 | CLAIM-11 | Description shall use frontmatter first, then the first paragraph (retaining `-` like `14-inch`, at most 120 graphemes ending in `…` when cut), then the title (`steam-sale`). | §2.4 | unit `markdown/description.test.ts` | Empty descriptions, grapheme split bug, or `-` stripped |
 | CLAIM-12 | JSON-LD serialization shall replace every `<` with `\u003C`, verified by parsing integrated Hono `<head>` HTML containing a `</script>` sentinel and `JSON.parse`-ing the single script element. | §2.4 | unit `site/jsonld.test.ts` | `</script>` breakout |

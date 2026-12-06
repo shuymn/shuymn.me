@@ -23,8 +23,16 @@ describe("CLAIM-09 page code blocks", () => {
       assert.equal(button.properties["type"], "button");
       assert.equal(button.properties["hidden"], true);
       assert.equal(button.properties["disabled"], undefined);
-      assert.equal(button.properties["ariaLive"], "polite");
-      assert.equal(toString(button), "Copy");
+      assert.equal(button.properties["ariaLive"], undefined);
+      assert.equal(button.properties["ariaLabel"], undefined);
+      assert.equal(toString(button), `Copy bash code ${index + 1}`);
+      assert.equal(button.children[0]?.type === "text" && button.children[0].value, "Copy");
+      assert.equal(selectAll(".copy-button > :not(.sr-only)", figure).length, 0);
+      const status = select(".code-copy-status", figure);
+      assert.ok(status);
+      assert.equal(status.properties["role"], "status");
+      assert.equal(toString(status), "");
+      assert.equal(selectAll("button [role], button [aria-live]", figure).length, 0);
       const pre = select("pre", figure);
       assert.ok(pre);
       assert.equal(pre.properties["tabIndex"], 0);
@@ -49,5 +57,7 @@ describe("CLAIM-09 page code blocks", () => {
     assert.equal(toString(select("code", mermaid) ?? mermaid), "graph TD; A-->B");
     assert.equal(toString(select(".code-lang", plain) ?? plain), "text");
     assert.equal(toString(select("code", plain) ?? plain), "plain <text>");
+    assert.equal(toString(select("button", mermaid) ?? mermaid), "Copy mermaid code");
+    assert.equal(toString(select("button", plain) ?? plain), "Copy text code");
   });
 });

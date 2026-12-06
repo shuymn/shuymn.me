@@ -51,18 +51,20 @@ export function findViolations(tree: Root, source: string): readonly Violation[]
         }
         break;
       case "paragraph":
-      case "heading":
+      case "heading": {
+        const contentEnd = node.children.at(-1)?.position?.end;
         if (
           start.offset !== undefined &&
-          end.offset !== undefined &&
-          endsWithUnescapedBackslash(source.slice(start.offset, end.offset).replace(/[ \t#]+$/, ""))
+          contentEnd?.offset !== undefined &&
+          endsWithUnescapedBackslash(source.slice(start.offset, contentEnd.offset))
         ) {
           violations.push({
-            line: end.line,
+            line: contentEnd.line,
             message: "an unescaped backslash ends the block (renders as a literal \\)",
           });
         }
         break;
+      }
       default:
         break;
     }

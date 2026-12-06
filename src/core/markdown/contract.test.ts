@@ -76,6 +76,16 @@ describe("CLAIM-05 Markdown contract", () => {
     await rejects("odd \\\\\\\n", /backslash/);
   });
 
+  it("rejects a block-final backslash in a setext heading", async () => {
+    await rejects("Heading\\\n-------\n", /line 1: an unescaped backslash/);
+    await rejects("Heading \\\n=======\n", /an unescaped backslash/);
+  });
+
+  it("accepts escaped punctuation at the end of a paragraph or heading", async () => {
+    assert.ok((await accepts("text \\#\n")).includes("<p>text #</p>"));
+    assert.ok((await accepts("## Title \\#\n")).includes(">Title #</h2>"));
+  });
+
   it("keeps HTML-looking text in code, fenced whitespace, and escaped backslashes valid", async () => {
     const html = await accepts(
       [

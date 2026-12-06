@@ -17,6 +17,29 @@ describe("child process teardown", { timeout: 60_000 }, () => {
     assert.equal(isProcessGroupAlive(pgid), false);
   });
 
+  it(
+    "reports a group of only unreaped zombies as stopped",
+    { skip: process.platform !== "darwin" && "only macOS kill() rejects zombie-only groups with EPERM" },
+    async () => {
+      const parent = spawn(
+        "perl",
+        ["-e", '$| = 1; $p = fork; if (!$p) { setpgrp(0, 0); exit 0 } print "$p\\n"; sleep 30'],
+        {
+          stdio: ["ignore", "pipe", "ignore"],
+        },
+      );
+      try {
+        const [chunk]: unknown[] = await once(parent.stdout, "data");
+        const pgid = Number(String(chunk).trim());
+        assert.ok(pgid > 0);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        await stopProcessGroup(pgid, 500, 1_000);
+      } finally {
+        parent.kill("SIGKILL");
+      }
+    },
+  );
+
   it("reaps a timed-out build before rejecting", async () => {
     const error: unknown = await runBuild(postsDir, join(tmpdir(), "shuymn-timeout-unbuilt"), 1).then(
       () => undefined,

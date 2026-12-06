@@ -196,7 +196,7 @@ A future Nostr source would read a signed, owner-exported NIP-23 snapshot commit
 | `.md` regenerated from the `Post` model | Settled | Gives the same output for any `ContentSource`; expands public frontmatter (`description`, `published`, `lang`, `canonical`) while preserving exact body bytes |
 | Exact generated `dist/_headers` rules for `.md` and hashed assets (budget <= 100) | Settled | Wrangler's asset worker applies wildcard `_headers` rules to 404 fallback responses too; exact rules prevent Markdown MIME/Link or immutable cache on missing URLs |
 | Permanent 301 redirects for `/sitemap-index.xml` and `/sitemap-0.xml` to `/sitemap.xml` | Settled | Preserves existing crawler discovery across the Astro sitemap cutover |
-| OGP title size steps 72 → 64 → 56 → 48 → 40 px with 1,032px line-width budget | Provisional | All 23 current titles fit at 72px; the 48 and 40px steps keep accepting every title the 56px-start steps accepted |
+| OGP title size steps 72 → 64 → 56 → 48 → 40 px with 1,032px line-width budget | Provisional | 22 of the 23 current titles fit at 72px and `2021-02-21-anger-management` steps to 64px because its first BudouX phrase is 1,080px at 72px; the 56, 48, and 40px steps keep accepting every title the previous 56 → 48 → 40 steps accepted |
 | No SmartyPants | Provisional | One Article (`2021-04-24-…`) changes from curly to straight quotes compared with the legacy site; needs owner visual sign-off |
 | Rewrite the single raw HTML use `CO<sub>2</sub>` as `CO₂` | Provisional | Required by the raw-HTML rule; it is the only source edit that changes characters (alongside the 7 stray terminal `\` deletions) |
 

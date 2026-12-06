@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { selectAll } from "hast-util-select";
+import { renderMarkdown } from "../../src/core/markdown/render.ts";
 import { attr, distDir, listFiles } from "./helpers.ts";
 import {
   PERSONAL_LINKS,
@@ -54,5 +58,13 @@ describe("CLAIM-29 internal link resolution", () => {
   it("resolves every internal href, src, fragment, and discovery link to an emitted file or element", () => {
     const checked = assertInternalLinksResolve(distDir, trees);
     assert.ok(checked > 500, `checked ${checked} references`);
+  });
+
+  it("resolves footnote fragments with literal escapes and heading fragments with decoded characters", async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), "shuymn-fragments-"));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const { html } = await renderMarkdown("## 見出し\n\nA[^注]\n\n[^注]: Note.\n", "page");
+    await writeFile(join(dir, "index.html"), html);
+    assert.equal(assertInternalLinksResolve(dir, loadTrees(dir)), 3);
   });
 });

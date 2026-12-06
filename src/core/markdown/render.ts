@@ -1,5 +1,5 @@
 import type { Element, ElementContent, Root as HastRoot } from "hast";
-import GithubSlugger from "github-slugger";
+import GithubSlugger, { slug } from "github-slugger";
 import { toString } from "hast-util-to-string";
 import rehypeStringify from "rehype-stringify";
 import remarkGfm from "remark-gfm";
@@ -46,6 +46,53 @@ function isFootnoteSection(node: HastRoot | Element | undefined): boolean {
   return node?.type === "element" && node.tagName === "section" && node.properties["dataFootnotes"] !== undefined;
 }
 
+function pairFootnotes(tree: HastRoot, reserved: Set<string>) {
+  const section = tree.children.find((node) => node.type === "element" && isFootnoteSection(node));
+  if (section?.type !== "element") return;
+  const list = section.children.find((node) => node.type === "element" && node.tagName === "ol");
+  if (list?.type !== "element") return;
+
+  const assigned = new Set<string>();
+  function assignId(node: Element, id: string): string {
+    let unique = id;
+    if (assigned.has(id)) {
+      let suffix = 1;
+      while (reserved.has(`${id}-${suffix}`)) suffix += 1;
+      unique = `${id}-${suffix}`;
+      node.properties["id"] = unique;
+      reserved.add(unique);
+    }
+    assigned.add(unique);
+    return unique;
+  }
+
+  const citations = new Map<string, Element[]>();
+  visit(tree, "element", (node) => {
+    const id = node.properties["id"];
+    if (node.properties["dataFootnoteRef"] === undefined || typeof id !== "string") return;
+    assignId(node, id);
+    const number = toString(node);
+    const group = citations.get(number);
+    if (group) group.push(node);
+    else citations.set(number, [node]);
+  });
+
+  const notes = list.children.filter((node): node is Element => node.type === "element" && node.tagName === "li");
+  for (const [index, note] of notes.entries()) {
+    const id = note.properties["id"];
+    if (typeof id !== "string") continue;
+    const noteId = assignId(note, id);
+    const refs = citations.get(String(index + 1)) ?? [];
+    for (const ref of refs) ref.properties["href"] = `#${noteId}`;
+    let ordinal = 0;
+    visit(note, "element", (node) => {
+      if (node.properties["dataFootnoteBackref"] === undefined) return;
+      const refId = refs[ordinal++]?.properties["id"];
+      if (typeof refId === "string") node.properties["href"] = `#${refId}`;
+    });
+  }
+}
+
 function slugHeadings() {
   return (tree: HastRoot) => {
     const reserved = new Set<string>(Object.values(DOCUMENT_IDS));
@@ -53,12 +100,14 @@ function slugHeadings() {
       const id = node.properties["id"];
       if (typeof id === "string") reserved.add(id);
     });
+    pairFootnotes(tree, reserved);
     const slugger = new GithubSlugger();
     visit(tree, "element", (node, _, parent) => {
       if (!/^h[1-6]$/.test(node.tagName) || isFootnoteSection(parent) || node.properties["id"] !== undefined) return;
       const text = toString(node);
-      let id = slugger.slug(text);
-      while (reserved.has(id)) id = slugger.slug(text);
+      const base = slug(text) === "" ? "section" : text;
+      let id = slugger.slug(base);
+      while (reserved.has(id)) id = slugger.slug(base);
       node.properties["id"] = id;
     });
   };
@@ -87,12 +136,26 @@ function codeLanguage(code: Element): string | undefined {
 function pageTransforms(options: { readonly locale: Locale }) {
   const text = labels[options.locale];
   return async (tree: HastRoot) => {
-    const blocks: { parent: HastRoot | Element; index: number; pre: Element; code: Element }[] = [];
+    const blocks: {
+      parent: HastRoot | Element;
+      index: number;
+      code: Element;
+      language: string | undefined;
+      label: string;
+      ordinal: number;
+    }[] = [];
+    const labelCounts = new Map<string, number>();
     visit(tree, "element", (node, index, parent) => {
       if (parent === undefined || index === undefined) return CONTINUE;
       if (node.tagName === "pre") {
         const [code] = node.children;
-        if (code?.type === "element" && code.tagName === "code") blocks.push({ parent, index, pre: node, code });
+        if (code?.type === "element" && code.tagName === "code") {
+          const language = codeLanguage(code);
+          const label = language ?? PLAIN_TEXT_LANGUAGE;
+          const ordinal = (labelCounts.get(label) ?? 0) + 1;
+          labelCounts.set(label, ordinal);
+          blocks.push({ parent, index, code, language, label, ordinal });
+        }
         return SKIP;
       }
       if (node.tagName === "table") {
@@ -122,14 +185,8 @@ function pageTransforms(options: { readonly locale: Locale }) {
       return CONTINUE;
     });
 
-    const blockLabels = blocks.map(({ code }) => codeLanguage(code) ?? PLAIN_TEXT_LANGUAGE);
-    const seen = new Map<string, number>();
-    for (const [position, { parent, index, code }] of blocks.entries()) {
-      const language = codeLanguage(code);
-      const label = blockLabels[position] ?? PLAIN_TEXT_LANGUAGE;
-      const ordinal = (seen.get(label) ?? 0) + 1;
-      seen.set(label, ordinal);
-      const repeated = blockLabels.filter((other) => other === label).length > 1;
+    for (const { parent, index, code, language, label, ordinal } of blocks) {
+      const repeated = (labelCounts.get(label) ?? 0) > 1;
       const highlighted = await highlightToHast(toString(code).replace(/\n$/, ""), language);
       const [shikiPre] = highlighted.children;
       if (shikiPre?.type !== "element") throw new Error("Shiki returned no <pre> element");

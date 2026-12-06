@@ -130,6 +130,24 @@ describe("CLAIM-07 legacy heading IDs", () => {
 });
 
 describe("CLAIM-07 / CLAIM-08 IDs that collide with page or footnote IDs", () => {
+  it("gives empty heading slugs distinct fallback IDs, permalinks, and TOC targets", async () => {
+    const { html, toc } = await renderMarkdown("## Section\n\n## !!!\n\n### ???\n", "page");
+    const tree = fromHtml(html, { fragment: true });
+    const headingIds = ["section", "section-1", "section-2"];
+    assert.deepEqual(
+      selectAll("h2, h3", tree).map((node) => node.properties["id"]),
+      headingIds,
+    );
+    assert.deepEqual(
+      selectAll("a.heading-anchor", tree).map((node) => node.properties["href"]),
+      headingIds.map((id) => `#${id}`),
+    );
+    assert.deepEqual(
+      toc.map((entry) => entry.id),
+      headingIds,
+    );
+  });
+
   const markdown = [
     "## Main",
     "",

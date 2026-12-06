@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { unescape as percentDecode } from "node:querystring";
 import type { Element, Root } from "hast";
-import { select, selectAll } from "hast-util-select";
+import { selectAll } from "hast-util-select";
 import { SITE, attr, htmlFiles, listFiles, meta, parseHtml, urlPathForHtml } from "./helpers.ts";
 
 export const PERSONAL_LINKS = ["https://github.com/shuymn", "https://x.com/shuymn", "mailto:mail@shuymn.me"];
@@ -93,9 +94,10 @@ export function assertInternalLinksResolve(dir: string, trees: ReadonlyMap<strin
       assert.ok(target, `${file}: ${reference}`);
       checked += 1;
       if (url.hash) {
-        const id = decodeURIComponent(url.hash.slice(1));
+        const fragment = url.hash.slice(1);
         const targetTree = trees.get(target) ?? parseHtml(target, dir);
-        assert.ok(select(`[id="${id.replaceAll('"', '\\"')}"]`, targetTree), `${file}: ${reference}`);
+        const ids = selectAll("[id]", targetTree).map((node) => attr(node, "id"));
+        assert.ok(ids.includes(fragment) || ids.includes(percentDecode(fragment)), `${file}: ${reference}`);
       }
     }
   }

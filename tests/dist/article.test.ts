@@ -118,6 +118,7 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
 describe("CLAIM-07 / CLAIM-08 complete-document IDs", () => {
   let fixture: Fixture | undefined;
   const slug = "2024-05-01-colliding-ids";
+  const citationsSlug = "2024-05-02-colliding-citations";
 
   before(async () => {
     fixture = await buildFixture("ids", {
@@ -135,6 +136,22 @@ describe("CLAIM-07 / CLAIM-08 complete-document IDs", () => {
         "Text[^a]",
         "",
         "[^a]: Note.",
+        "",
+      ].join("\n"),
+      [`${citationsSlug}.md`]: [
+        "---",
+        'title: "Colliding citations"',
+        "---",
+        "",
+        'A[^x] B[^x] C[^x-2] D[^%22] E[^"]',
+        "",
+        "[^x]: First note.",
+        "",
+        "[^x-2]: Second note.",
+        "",
+        "[^%22]: Third note.",
+        "",
+        '[^"]: Fourth note.',
         "",
       ].join("\n"),
     });
@@ -158,5 +175,28 @@ describe("CLAIM-07 / CLAIM-08 complete-document IDs", () => {
     assert.equal(select(`[id="${attr(ref, "href")?.slice(1)}"]`, tree)?.tagName, "li");
     const backref = select("a[data-footnote-backref]", tree);
     assert.equal(attr(backref, "href"), `#${attr(ref, "id")}`);
+  });
+
+  it("pairs each repeated or colliding citation with the backlinks from its own note", () => {
+    assert.ok(fixture);
+    const tree = parseHtml(`posts/${citationsSlug}.html`, fixture.out);
+    const ids = selectAll("[id]", tree).map((node) => attr(node, "id"));
+    assert.equal(new Set(ids).size, ids.length, ids.join(", "));
+    const refs = selectAll("a[data-footnote-ref]", tree);
+    assert.deepEqual(
+      refs.map((ref) => toString(ref)),
+      ["1", "1", "2", "3", "4"],
+    );
+    const notes = selectAll("section[data-footnotes] > ol > li", tree);
+    assert.equal(notes.length, 4);
+    for (const [index, note] of notes.entries()) {
+      const number = String(index + 1);
+      const citations = refs.filter((ref) => toString(ref) === number);
+      for (const ref of citations) assert.equal(attr(ref, "href"), `#${attr(note, "id")}`);
+      assert.deepEqual(
+        selectAll("a[data-footnote-backref]", note).map((ref) => attr(ref, "href")),
+        citations.map((ref) => `#${attr(ref, "id")}`),
+      );
+    }
   });
 });

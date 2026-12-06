@@ -117,7 +117,9 @@ describe("CLAIM-26 emitted CSS", () => {
   });
 
   it("uses one list style on both axes and a hairline between the Home lists", () => {
-    assert.match(block(".post-row"), /flex-direction:\s*column/);
+    assert.match(block(".post-row", desktop), /grid-template-columns:\s*var\(--layout-date-col\)\s+minmax\(0,\s*1fr\)/);
+    assert.match(block(".post-row", mobile), /flex-direction:\s*column/);
+    assert.match(block(".post-row a", mobile), /align-self:\s*start/);
     assert.match(block(".post-row a"), /color:\s*var\(--text-primary\)/);
     assert.match(block(".post-row a"), /font-weight:\s*500/);
     assert.doesNotMatch(css, /\.list-(archive|notes)\s+\.post-row/);

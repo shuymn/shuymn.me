@@ -3,6 +3,11 @@ import { describe, it } from "node:test";
 import { extractDescription } from "./description.ts";
 import { corpusPost } from "./test-corpus.ts";
 
+const bodyOf = async (slug: string) => {
+  const { markdown, title } = await corpusPost(slug);
+  return { markdown, title };
+};
+
 const graphemes = (s: string) => [...new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(s)].length;
 
 describe("CLAIM-11 description extraction", () => {
@@ -11,12 +16,11 @@ describe("CLAIM-11 description extraction", () => {
   });
 
   it("falls back to the title when there is no paragraph (steam-sale)", async () => {
-    const p = await corpusPost("2021-11-27-steam-sale");
-    assert.equal(extractDescription(p), "Steamのオータムセールで買ったゲーム");
+    assert.equal(extractDescription(await bodyOf("2021-11-27-steam-sale")), "Steamのオータムセールで買ったゲーム");
   });
 
   it("retains hyphens such as 14-inch", async () => {
-    const description = extractDescription(await corpusPost("2021-11-23-m1-pro"));
+    const description = extractDescription(await bodyOf("2021-11-23-m1-pro"));
     assert.ok(
       description.startsWith("最近発売されたMacBook Pro（14-inch, 2021）の吊るし最弱モデルを買った。"),
       description,
@@ -30,7 +34,7 @@ describe("CLAIM-11 description extraction", () => {
     "2022-01-28-catch-up",
   ]) {
     it(`uses the first real paragraph after leading lists or headings (${slug})`, async () => {
-      const p = await corpusPost(slug);
+      const p = await bodyOf(slug);
       const description = extractDescription(p);
       assert.notEqual(description, p.title);
       assert.ok(description.length > 0);

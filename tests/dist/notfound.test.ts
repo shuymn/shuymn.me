@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { select } from "hast-util-select";
+import { assertIconLinks, speculationRules } from "./head-checks.ts";
 import { meta, parseHtml } from "./helpers.ts";
 
 describe("CLAIM-17 404 page file", () => {
@@ -11,6 +12,10 @@ describe("CLAIM-17 404 page file", () => {
     assert.equal(meta(tree, "og:url"), undefined);
     assert.equal(select('link[rel="alternate"]', tree), undefined);
     assert.ok(select('meta[name="viewport"]', tree));
-    assert.ok(select('link[rel="icon"][href="/favicon.ico"]', tree));
+  });
+
+  it("links the avatar-derived icons without speculation rules", () => {
+    assertIconLinks(tree, "404.html");
+    assert.deepEqual(speculationRules(tree), []);
   });
 });

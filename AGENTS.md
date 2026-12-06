@@ -23,7 +23,7 @@ A personal blog published as fully static files. A custom Vite 8 + `hono/jsx` bu
 - `src/core/` and `src/design/` are pure erasable TypeScript with explicit `.ts` specifiers and `import type`, free of Vite, Hono, and the DOM, so `node --test` runs them directly. `.tsx` loads only through Vite: `scripts/build.ts` imports `src/render.ts` with the Vite module runner.
 - `src/design/tokens.ts` is the single source for colors, type, and spacing; the CSS custom properties and Shiki themes derive from it.
 - Express invariants with strict types, Valibot schemas, and tests instead of comments. Comments are reserved for mechanically checked directives and one- or two-line warnings about external traps (browsers, Cloudflare, Satori, Shiki).
-- Builds never touch the network. Rebuild the committed OGP font subsets with `uv run scripts/subset-fonts.py` and the avatar with `uv run scripts/build-avatar.py`.
+- Builds never touch the network. Rebuild the committed OGP font subsets with `uv run scripts/subset-fonts.py` and the avatar images and site icons with `uv run scripts/build-avatar.py`.
 
 ## Commands
 

@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { distDir, listFiles, repoRoot, signalProcessGroup, stopProcessGroup } from "./helpers.ts";
+import { avatarAsset } from "./link-checks.ts";
 
 const STARTUP_TIMEOUT_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -148,12 +149,24 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
 
   it("marks existing hashed /og and /assets files immutable", async () => {
     const hashed = listFiles(distDir).filter((f) => f.startsWith("og/") || f.startsWith("assets/"));
-    assert.ok(hashed.length >= 26);
+    const avatar = avatarAsset(distDir);
+    assert.ok(hashed.includes(avatar));
+    assert.ok(hashed.length >= 27);
     for (const file of hashed) {
       const response = await get(`/${file}`);
       assert.equal(response.status, 200, file);
       assert.equal(response.headers.get("cache-control"), IMMUTABLE, file);
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+      if (file === avatar) assert.equal(response.headers.get("content-type"), "image/webp");
+    }
+  });
+
+  it("serves the root icons without immutable caching", async () => {
+    for (const path of ["/favicon.ico", "/apple-touch-icon.png", "/icon-192.png"]) {
+      const response = await get(path);
+      assert.equal(response.status, 200, path);
+      assert.match(response.headers.get("content-type") ?? "", /^image\//, path);
+      assert.ok(!(response.headers.get("cache-control") ?? "").includes("immutable"), path);
     }
   });
 
@@ -166,6 +179,8 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
       "/og/missing.png",
       "/og/ja/missing-00000000.png",
       "/assets/missing.js",
+      "/assets/avatar-00000000.webp",
+      "/avatar.png",
       "/no/such/page",
       "/en",
     ]) {

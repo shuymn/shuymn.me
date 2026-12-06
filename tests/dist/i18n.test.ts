@@ -11,6 +11,7 @@ import { parse } from "yaml";
 import { assertHeadMetadata } from "./head-checks.ts";
 import { SITE, attr, distDir, htmlFiles, listFiles, meta, parseHtml, runBuild } from "./helpers.ts";
 import {
+  assertAvatarSources,
   assertFooterLinkPlacement,
   assertInternalLinksResolve,
   assertMarkdownLinkPlacement,
@@ -191,6 +192,7 @@ describe("CLAIM-18 EN fixture build", () => {
     assertPersonalLinkPlacement(trees);
     assertFooterLinkPlacement(trees);
     assertMarkdownLinkPlacement(trees);
+    assertAvatarSources(out, trees);
     assert.ok(assertInternalLinksResolve(out, trees) > 50);
   });
 

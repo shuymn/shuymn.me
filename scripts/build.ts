@@ -4,11 +4,13 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { build, runnerImport } from "vite";
+import { postDirectories } from "../src/core/content/file-source.ts";
 import { renderHeaders } from "../src/core/site/headers.ts";
 import type { renderSite as RenderSite } from "../src/render.ts";
 import { loadSiteInputs } from "./site-inputs.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+const defaultPostsDir = join(repoRoot, "posts");
 const configFile = join(repoRoot, "vite.config.ts");
 const CLIENT_SCRIPT = "src/client/main.ts";
 const CLIENT_STYLE = "src/design/site.css";
@@ -17,7 +19,7 @@ type ManifestEntry = { readonly file: string; readonly css?: readonly string[] }
 
 const { values } = parseArgs({
   options: {
-    posts: { type: "string", default: join(repoRoot, "posts") },
+    posts: { type: "string", default: defaultPostsDir },
     out: { type: "string", default: join(repoRoot, "dist") },
   },
 });
@@ -38,15 +40,15 @@ const contains = (outer: string, inner: string) => outer === inner || inner.star
 const outDir = resolve(values.out);
 const postsDir = resolve(values.posts);
 const realOut = canonicalPath(outDir);
-const realPosts = canonicalPath(postsDir);
 const realRepo = canonicalPath(repoRoot);
-if (
-  dirname(realOut) === realOut ||
-  contains(realOut, realRepo) ||
-  contains(realOut, realPosts) ||
-  contains(realPosts, realOut)
-) {
-  console.error(`Refusing to clean output directory ${outDir}: it overlaps ${postsDir} or ${repoRoot}`);
+const protectedPostsDir = [...new Set([defaultPostsDir, postsDir])]
+  .flatMap((dir) => postDirectories(dir))
+  .find(([, dir]) => {
+    const realDir = canonicalPath(dir);
+    return contains(outDir, dir) || contains(realOut, realDir) || contains(realDir, realOut);
+  })?.[1];
+if (dirname(realOut) === realOut || contains(realOut, realRepo) || protectedPostsDir) {
+  console.error(`Refusing to clean output directory ${outDir}: it overlaps ${protectedPostsDir ?? repoRoot}`);
   process.exit(1);
 }
 

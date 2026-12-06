@@ -24,6 +24,10 @@ const localeDirs: readonly (readonly [Locale, string])[] = [
   ["en", "en"],
 ];
 
+export function postDirectories(postsDir: string): (readonly [Locale, string])[] {
+  return localeDirs.map(([locale, subdir]) => [locale, join(postsDir, subdir)]);
+}
+
 async function listMarkdown(dir: string): Promise<readonly string[]> {
   try {
     const entries = await readdir(dir, { withFileTypes: true });
@@ -48,8 +52,7 @@ export class FileContentSource implements ContentSource {
 
   async load(): Promise<ContentSnapshot> {
     const posts: Post[] = [];
-    for (const [locale, subdir] of localeDirs) {
-      const dir = join(this.#postsDir, subdir);
+    for (const [locale, dir] of postDirectories(this.#postsDir)) {
       for (const name of await listMarkdown(dir)) {
         const path = join(dir, name);
         const sourcePath = relative(process.cwd(), path).split(sep).join("/");

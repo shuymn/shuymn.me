@@ -49,11 +49,14 @@ describe("CLAIM-06 hard breaks and corpus GFM", () => {
     assert.ok(html.includes('<a href="https://two.shuymn.me">https://two.shuymn.me</a>'));
   });
 
-  it("renders the renewal table with centered linked cells", async () => {
+  it("renders the renewal table with centered linked cells through CSS classes instead of obsolete align", async () => {
     const tree = fromHtml((await page("2020-12-22-renewal")).html, { fragment: true });
     const cells = selectAll("td", tree);
     assert.equal(cells.length, 6);
-    for (const cell of cells) assert.equal(cell.properties["align"], "center");
+    for (const cell of [...cells, ...selectAll("th", tree)]) {
+      assert.equal(cell.properties["align"], undefined);
+      assert.deepEqual(cell.properties["className"], ["align-center"]);
+    }
     const links = selectAll("td a", tree).map((a) => a.properties["href"]);
     assert.deepEqual(links, [
       "https://www.gatsbyjs.com/",

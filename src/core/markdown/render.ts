@@ -96,6 +96,12 @@ function pageTransforms(options: { readonly locale: Locale }) {
         return SKIP;
       }
       if (node.tagName === "table") {
+        visit(node, "element", (cell) => {
+          const align = cell.properties["align"];
+          if ((cell.tagName !== "th" && cell.tagName !== "td") || typeof align !== "string") return;
+          delete cell.properties["align"];
+          cell.properties["className"] = [`align-${align}`];
+        });
         parent.children[index] = element(
           "div",
           { className: ["table-wrap"], tabIndex: 0, role: "region", ariaLabel: text.table },

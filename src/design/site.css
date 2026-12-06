@@ -651,6 +651,18 @@ main {
   white-space: nowrap;
 }
 
+.table-wrap .align-left {
+  text-align: left;
+}
+
+.table-wrap .align-center {
+  text-align: center;
+}
+
+.table-wrap .align-right {
+  text-align: right;
+}
+
 .footnotes {
   color: var(--text-secondary);
   font-size: var(--text-md);

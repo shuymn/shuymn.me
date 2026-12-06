@@ -9,7 +9,7 @@ import { select, selectAll } from "hast-util-select";
 import { toString } from "hast-util-to-string";
 import { parse } from "yaml";
 import { assertHeadMetadata } from "./head-checks.ts";
-import { SITE, attr, distDir, htmlFiles, listFiles, meta, parseHtml, runBuild } from "./helpers.ts";
+import { SITE, attr, distDir, htmlFiles, listFiles, meta, parseHeaderRules, parseHtml, runBuild } from "./helpers.ts";
 import {
   assertAvatarSources,
   assertFooterLinkPlacement,
@@ -18,6 +18,17 @@ import {
   assertPersonalLinkPlacement,
   loadTrees,
 } from "./link-checks.ts";
+
+const MD_RULES = {
+  ja: ["/posts/:slug.md", [`Link: <${SITE}/posts/:slug>; rel="canonical"`]],
+  en: ["/en/posts/:slug.md", [`Link: <${SITE}/en/posts/:slug>; rel="canonical"`]],
+};
+
+function markdownRules(dir: string): [string, string[]][] {
+  return [...parseHeaderRules(readFileSync(join(dir, "_headers"), "utf8"))].filter(
+    ([path, headers]) => path.endsWith(".md") || headers.some((h) => /^link:/i.test(h)),
+  );
+}
 
 describe("CLAIM-18 zero EN posts in the real build", () => {
   it("emits no en path, /en link, or hreflang", () => {
@@ -97,6 +108,10 @@ describe("CLAIM-18 EN fixture build", () => {
     const md = readFileSync(join(out, `en/posts/${pair}.md`), "utf8");
     assert.match(md, /^lang: en$/m);
     assert.match(md, new RegExp(`^canonical: ${SITE}/en/posts/${pair}$`, "m"));
+  });
+
+  it("adds the EN Markdown Link rule to _headers", () => {
+    assert.deepEqual(markdownRules(out), [MD_RULES.ja, MD_RULES.en]);
   });
 
   it("lists EN Notes under /en#notes and JA Notes under /notes", () => {
@@ -229,6 +244,12 @@ describe("CLAIM-18 EN fixture build", () => {
       false,
     );
     assert.equal(existsSync(join(out, "en")), false);
+    assert.deepEqual(markdownRules(out), [MD_RULES.ja]);
+    const headerPaths = [...parseHeaderRules(readFileSync(join(out, "_headers"), "utf8")).keys()];
+    assert.deepEqual(
+      headerPaths.filter((path) => path.startsWith("/en/")),
+      [],
+    );
     for (const file of files.filter((f) => f.endsWith(".html"))) {
       assert.equal(selectAll("[hreflang]", parseHtml(file, out)).length, 0, file);
     }

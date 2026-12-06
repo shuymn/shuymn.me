@@ -135,6 +135,8 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
       assert.equal(md.status, 200);
       assert.equal(md.headers.get("content-type"), "text/markdown; charset=utf-8");
       assert.equal(md.headers.get("link"), `<https://shuymn.me/posts/${slug}>; rel="canonical"`);
+      assert.equal(md.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(md.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
       assert.equal(md.body, readFileSync(join(distDir, "posts", `${slug}.md`), "utf8"));
     }
   });
@@ -147,17 +149,28 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     }
   });
 
-  it("marks existing hashed /og and /assets files immutable", async () => {
-    const hashed = listFiles(distDir).filter((f) => f.startsWith("og/") || f.startsWith("assets/"));
+  it("marks existing /assets files immutable", async () => {
+    const assets = listFiles(distDir).filter((f) => f.startsWith("assets/"));
     const avatar = avatarAsset(distDir);
-    assert.ok(hashed.includes(avatar));
-    assert.ok(hashed.length >= 27);
-    for (const file of hashed) {
+    assert.ok(assets.length >= 3);
+    for (const file of assets) {
       const response = await get(`/${file}`);
       assert.equal(response.status, 200, file);
       assert.equal(response.headers.get("cache-control"), IMMUTABLE, file);
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
       if (file === avatar) assert.equal(response.headers.get("content-type"), "image/webp");
+    }
+  });
+
+  it("serves existing /og images without immutable caching", async () => {
+    const images = listFiles(distDir).filter((f) => f.startsWith("og/"));
+    assert.ok(images.length >= 24);
+    for (const file of images) {
+      const response = await get(`/${file}`);
+      assert.equal(response.status, 200, file);
+      assert.equal(response.headers.get("content-type"), "image/png", file);
+      assert.ok(!(response.headers.get("cache-control") ?? "").includes("immutable"), file);
+      assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     }
   });
 
@@ -170,10 +183,11 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     }
   });
 
-  it("returns the 404 page as HTML without Link or immutable caching for missing paths", async () => {
+  it("returns the 404 page as HTML without immutable caching and with Link only from the .md rule", async () => {
     const notFound = readFileSync(join(distDir, "404.html"), "utf8");
     for (const path of [
       "/posts/missing.md",
+      "/posts/missing/nested.md",
       "/en/posts/missing.md",
       "/missing.txt",
       "/og/missing.png",
@@ -189,7 +203,11 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
       const contentType = response.headers.get("content-type") ?? "";
       assert.match(contentType, /^text\/html/, path);
       assert.doesNotMatch(contentType, /text\/plain/i, path);
-      assert.equal(response.headers.get("link"), null, path);
+      assert.equal(
+        response.headers.get("link"),
+        path === "/posts/missing.md" ? '<https://shuymn.me/posts/missing>; rel="canonical"' : null,
+        path,
+      );
       assert.ok(!(response.headers.get("cache-control") ?? "").toLowerCase().includes("immutable"), path);
       assert.equal(response.body, notFound, path);
       assert.ok(response.body.includes('<meta name="robots" content="noindex, nofollow"/>'));

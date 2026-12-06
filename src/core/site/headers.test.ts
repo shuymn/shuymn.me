@@ -2,62 +2,94 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { HEADER_RULE_LIMIT, renderHeaders } from "./headers.ts";
 
+const STATIC_FILES = [
+  "index.html",
+  "404.html",
+  "robots.txt",
+  "llms.txt",
+  "assets/main-AbC123.js",
+  "assets/main-DeF456.css",
+  "assets/avatar-0123abcd.webp",
+  "og/default-89abcdef.png",
+  "favicon.ico",
+];
+
+function corpus(count: number, locales: readonly ("ja" | "en")[]): string[] {
+  return Array.from({ length: count }, (_, i) => `2021-01-01-p${i}`).flatMap((slug) =>
+    locales.flatMap((locale) => {
+      const prefix = locale === "en" ? "en/" : "";
+      return [`${prefix}posts/${slug}.html`, `${prefix}posts/${slug}.md`, `og/${locale}/${slug}-0123abcd.png`];
+    }),
+  );
+}
+
+const JA_RULE = ["/posts/:slug.md", '  Link: <https://shuymn.me/posts/:slug>; rel="canonical"', ""];
+const EN_RULE = ["/en/posts/:slug.md", '  Link: <https://shuymn.me/en/posts/:slug>; rel="canonical"', ""];
+const FIXED_RULES = [
+  "/assets/avatar-0123abcd.webp",
+  "  Cache-Control: public, max-age=31536000, immutable",
+  "",
+  "/assets/main-AbC123.js",
+  "  Cache-Control: public, max-age=31536000, immutable",
+  "",
+  "/assets/main-DeF456.css",
+  "  Cache-Control: public, max-age=31536000, immutable",
+  "",
+  "/llms.txt",
+  "  Content-Type: text/plain; charset=utf-8",
+  "",
+  "/robots.txt",
+  "  Content-Type: text/plain; charset=utf-8",
+  "",
+  "/*",
+  "  X-Content-Type-Options: nosniff",
+  "  Referrer-Policy: strict-origin-when-cross-origin",
+  "",
+];
+
 describe("dist/_headers generation", () => {
-  it("emits exact rules for Markdown, plain text, and hashed assets plus the global rule", () => {
-    const text = renderHeaders([
-      "index.html",
-      "posts/2021-02-18-two.html",
-      "posts/2021-02-18-two.md",
-      "en/posts/2021-02-18-two.md",
-      "robots.txt",
-      "assets/main-AbC123.js",
-      "og/ja/2021-02-18-two-0123abcd.png",
-      "llms.txt",
-      "assets/notice-EfG456.txt",
-      "og/default-89abcdef.png",
-      "favicon.ico",
-    ]);
+  it("emits one placeholder Link rule for JA Markdown, exact asset and text rules, and the global rule", () => {
+    assert.equal(renderHeaders([...STATIC_FILES, ...corpus(2, ["ja"])]), [...JA_RULE, ...FIXED_RULES].join("\n"));
+  });
+
+  it("adds the EN placeholder Link rule only when EN Markdown exists", () => {
     assert.equal(
-      text,
-      [
-        "/posts/2021-02-18-two.md",
-        "  Content-Type: text/markdown; charset=utf-8",
-        '  Link: <https://shuymn.me/posts/2021-02-18-two>; rel="canonical"',
-        "",
-        "/en/posts/2021-02-18-two.md",
-        "  Content-Type: text/markdown; charset=utf-8",
-        '  Link: <https://shuymn.me/en/posts/2021-02-18-two>; rel="canonical"',
-        "",
-        "/assets/main-AbC123.js",
-        "  Cache-Control: public, max-age=31536000, immutable",
-        "",
-        "/assets/notice-EfG456.txt",
-        "  Content-Type: text/plain; charset=utf-8",
-        "  Cache-Control: public, max-age=31536000, immutable",
-        "",
-        "/llms.txt",
-        "  Content-Type: text/plain; charset=utf-8",
-        "",
-        "/og/default-89abcdef.png",
-        "  Cache-Control: public, max-age=31536000, immutable",
-        "",
-        "/og/ja/2021-02-18-two-0123abcd.png",
-        "  Cache-Control: public, max-age=31536000, immutable",
-        "",
-        "/robots.txt",
-        "  Content-Type: text/plain; charset=utf-8",
-        "",
-        "/*",
-        "  X-Content-Type-Options: nosniff",
-        "  Referrer-Policy: strict-origin-when-cross-origin",
-        "",
-      ].join("\n"),
+      renderHeaders([...STATIC_FILES, ...corpus(2, ["ja", "en"])]),
+      [...JA_RULE, ...EN_RULE, ...FIXED_RULES].join("\n"),
     );
   });
 
-  it("counts plain text rules toward the Cloudflare rule limit", () => {
-    const markdown = Array.from({ length: HEADER_RULE_LIMIT - 2 }, (_, i) => `posts/2021-01-01-p${i}.md`);
-    assert.doesNotThrow(() => renderHeaders([...markdown, "llms.txt"]));
-    assert.throws(() => renderHeaders([...markdown, "llms.txt", "robots.txt"]), /101 rules.*100/);
+  it("keeps the output independent of input order and corpus size", () => {
+    for (const locales of [["ja"], ["ja", "en"]] as const) {
+      const small = renderHeaders([...STATIC_FILES, ...corpus(1, locales)]);
+      const large = [...STATIC_FILES, ...corpus(500, locales)];
+      assert.equal(renderHeaders(large), small);
+      assert.equal(renderHeaders(large.toReversed()), small);
+      assert.equal(renderHeaders(large.toSorted((a, b) => a.length - b.length || (a < b ? 1 : -1))), small);
+    }
+  });
+
+  it("rejects Markdown files that no placeholder rule covers", () => {
+    for (const file of [
+      "notes.md",
+      "posts/a/b.md",
+      "en/posts/a/b.md",
+      "posts/README.md",
+      "en/posts/README.md",
+      "posts/2021-02-30-not-a-date.md",
+      "assets/notice.md",
+      "fr/posts/a.md",
+    ]) {
+      assert.throws(() => renderHeaders([...STATIC_FILES, file]), new RegExp(file.replaceAll(".", "\\.")), file);
+    }
+  });
+
+  it("counts asset and plain text rules toward the Cloudflare rule limit", () => {
+    const assets = Array.from({ length: HEADER_RULE_LIMIT - 3 }, (_, i) => `assets/chunk-${i}.js`);
+    assert.doesNotThrow(() => renderHeaders([...assets, "llms.txt", "posts/2021-01-01-a.md"]));
+    assert.throws(
+      () => renderHeaders([...assets, "llms.txt", "robots.txt", "posts/2021-01-01-a.md"]),
+      /101 rules.*100/,
+    );
   });
 });

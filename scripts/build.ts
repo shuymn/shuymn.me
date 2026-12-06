@@ -1,5 +1,6 @@
+import { realpathSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { build, runnerImport } from "vite";
@@ -21,10 +22,32 @@ const { values } = parseArgs({
   },
 });
 
+function canonicalPath(path: string): string {
+  const absolute = resolve(path);
+  try {
+    return realpathSync(absolute);
+  } catch (error) {
+    const parent = dirname(absolute);
+    if (!(error instanceof Error && "code" in error && error.code === "ENOENT") || parent === absolute) throw error;
+    return join(canonicalPath(parent), basename(absolute));
+  }
+}
+
+const contains = (outer: string, inner: string) => outer === inner || inner.startsWith(`${outer}${sep}`);
+
 const outDir = resolve(values.out);
 const postsDir = resolve(values.posts);
-if (outDir === resolve(repoRoot) || resolve(repoRoot).startsWith(`${outDir}${sep}`) || dirname(outDir) === outDir) {
-  throw new Error(`Refusing to clean unsafe output directory ${outDir}`);
+const realOut = canonicalPath(outDir);
+const realPosts = canonicalPath(postsDir);
+const realRepo = canonicalPath(repoRoot);
+if (
+  dirname(realOut) === realOut ||
+  contains(realOut, realRepo) ||
+  contains(realOut, realPosts) ||
+  contains(realPosts, realOut)
+) {
+  console.error(`Refusing to clean output directory ${outDir}: it overlaps ${postsDir} or ${repoRoot}`);
+  process.exit(1);
 }
 
 async function listFiles(dir: string): Promise<string[]> {

@@ -5,7 +5,7 @@ import { selectAll } from "hast-util-select";
 import { toString } from "hast-util-to-string";
 import { jsx } from "hono/jsx";
 import { JsonLdScript } from "../../pages/json-ld.ts";
-import { homeJsonLd, serializeJsonLd } from "./jsonld.ts";
+import { blogPostingJsonLd, homeJsonLd, serializeJsonLd } from "./jsonld.ts";
 
 const value = {
   "@context": "https://schema.org",
@@ -46,5 +46,26 @@ it("publishes the author's name and all three public identities", () => {
       "https://den.shuymn.me/@shuymn",
       "https://x.com/shuymn",
     ]);
+  }
+});
+
+function authorUrl(node: unknown): unknown {
+  return typeof node === "object" && node !== null && "url" in node ? node.url : undefined;
+}
+
+it("identifies the author by the canonical Home URL in Home and BlogPosting JSON-LD", () => {
+  const posting = blogPostingJsonLd({
+    title: "t",
+    description: "d",
+    publishedOn: "2021-02-18",
+    locale: "ja",
+    url: "https://shuymn.me/posts/2021-02-18-two",
+    imageUrl: "https://shuymn.me/og/default-00000000.png",
+  });
+  assert.equal(authorUrl(posting["author"]), "https://shuymn.me/");
+  for (const locale of ["ja", "en"] as const) {
+    const [person, website] = homeJsonLd(locale);
+    assert.equal(authorUrl(person), "https://shuymn.me/");
+    assert.equal(authorUrl(website?.["author"]), "https://shuymn.me/");
   }
 });

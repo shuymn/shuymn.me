@@ -1,5 +1,5 @@
 import type { Locale } from "../content/types.ts";
-import { AUTHOR, SITE_NAME, SITE_URL, absoluteUrl } from "./config.ts";
+import { AUTHOR, SITE_NAME, absoluteUrl } from "./config.ts";
 import { isoDateTime } from "./dates.ts";
 
 export type JsonLd = Readonly<Record<string, unknown>>;
@@ -47,6 +47,6 @@ export function blogPostingJsonLd(input: {
     url: input.url,
     mainEntityOfPage: { "@type": "WebPage", "@id": input.url },
     image: input.imageUrl,
-    author: { ...person, url: SITE_URL },
+    author: person,
   };
 }

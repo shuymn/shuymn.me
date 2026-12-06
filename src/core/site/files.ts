@@ -24,8 +24,15 @@ export function renderRobots(): string {
   return `User-agent: *\nAllow: /\n\nSitemap: ${absoluteUrl("/sitemap.xml")}\n`;
 }
 
-function llmsEntry(view: SiteModel["posts"][number]): string {
-  return `- [${view.post.title}](${absoluteUrl(view.markdownPath)}): ${view.description}`;
+const singleLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+export function llmsEntry(entry: { readonly title: string; readonly url: string; readonly description: string }) {
+  const label = singleLine(entry.title).replace(/[\\[\]*_`<&~]/g, "\\$&");
+  return `- [${label}](${entry.url}): ${singleLine(entry.description)}`;
+}
+
+function llmsPost(view: SiteModel["posts"][number]): string {
+  return llmsEntry({ title: view.post.title, url: absoluteUrl(view.markdownPath), description: view.description });
 }
 
 export function renderLlms(model: SiteModel): string {
@@ -40,8 +47,8 @@ export function renderLlms(model: SiteModel): string {
     "",
     "## Writing",
     "",
-    ...main.map(llmsEntry),
-    ...(english.length > 0 ? ["", "## English", "", ...english.map(llmsEntry)] : []),
+    ...main.map(llmsPost),
+    ...(english.length > 0 ? ["", "## English", "", ...english.map(llmsPost)] : []),
     "",
   ];
   return sections.join("\n");

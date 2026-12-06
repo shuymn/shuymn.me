@@ -29,7 +29,7 @@ describe("CLAIM-10 feed variant", () => {
 
   it("resolves relative URLs and fragments against the article canonical URL", async () => {
     const markdown = [
-      "See [details](#details), [sibling](./other), [root](/writing), [parent](../archive), and [ext](https://example.com/a?b#c).",
+      "See [details](#details), [sibling](./other), [root](/articles), [parent](../notes), and [ext](https://example.com/a?b#c).",
       "",
       "![local](/avatar.png) ![remote](https://i.gyazo.com/x.jpg)",
       "",
@@ -46,8 +46,8 @@ describe("CLAIM-10 feed variant", () => {
     assert.deepEqual(hrefs.slice(0, 5), [
       `${canonicalUrl}#details`,
       "https://shuymn.me/posts/other",
-      "https://shuymn.me/writing",
-      "https://shuymn.me/archive",
+      "https://shuymn.me/articles",
+      "https://shuymn.me/notes",
       "https://example.com/a?b#c",
     ]);
     for (const href of hrefs.slice(5)) assert.ok(href.startsWith(`${canonicalUrl}#`), href);

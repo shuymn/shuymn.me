@@ -13,7 +13,7 @@ pnpm run dev
 
 ## Writing
 
-Add `posts/YYYY-MM-DD-<slug>.md` with a `title` in the frontmatter. The filename provides the URL (`/posts/<slug>`) and the publication date. Optional keys are `description`, `section` (`writing` or `archive`), and `statusNote`. English translations go in `posts/en/` under the same filename.
+Add `posts/YYYY-MM-DD-<slug>.md` with a `title` in the frontmatter. The filename provides the URL (`/posts/<slug>`) and the publication date. Optional keys are `description`, `section` (`articles` by default or `notes`), and `statusNote`. English translations go in `posts/en/` under the same filename.
 
 ## Validation
 
@@ -27,3 +27,8 @@ pnpm run test:dist
 ```
 
 `docs/design.md` describes the contracts these checks enforce.
+
+## License
+
+- Code is licensed under [MIT](LICENSE).
+- Content in `posts/` is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

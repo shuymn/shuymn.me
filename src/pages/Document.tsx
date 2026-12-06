@@ -28,7 +28,7 @@ export function Document(props: { readonly page: Page; readonly assets: ClientAs
           {copy[page.locale].skipLink}
         </a>
         <SiteHeader locale={page.locale} path={page.path} />
-        <main id={DOCUMENT_IDS.main} class="container">
+        <main id={DOCUMENT_IDS.main} class={page.kind === "post" ? "container article-main" : "container"}>
           <Content page={page} />
         </main>
         <SiteFooter locale={page.locale} />

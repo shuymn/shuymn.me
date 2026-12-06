@@ -75,6 +75,14 @@ describe("CLAIM-27 client JS budget and early theme script", () => {
     }
   });
 
+  it("ships a static TOC without an intersection observer", () => {
+    const entry = attr(select("script[src]", parseHtml("index.html")), "src");
+    assert.ok(entry);
+    for (const chunk of reachableChunks(entry.slice(1))) {
+      assert.doesNotMatch(readFileSync(join(distDir, chunk), "utf8"), /IntersectionObserver/);
+    }
+  });
+
   it("applies stored themes and survives a throwing localStorage", () => {
     const [script = ""] = inlineScripts();
     assert.deepEqual(runThemeScript(script, { getItem: () => "dark" }), { theme: "dark" });

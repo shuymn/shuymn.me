@@ -2,7 +2,7 @@ export const locales = ["ja", "en"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "ja";
 
-export const sections = ["writing", "archive"] as const;
+export const sections = ["articles", "notes"] as const;
 export type Section = (typeof sections)[number];
 
 export type Post = {

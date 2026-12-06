@@ -11,7 +11,7 @@ import { copy } from "./copy.ts";
 import { displayDate, yearOf } from "./dates.ts";
 import { publicHead, type Alternate, type HeadData } from "./head.ts";
 import { blogPostingJsonLd, homeJsonLd } from "./jsonld.ts";
-import { NOT_FOUND_PATH, backLinkPath, homePath, markdownPath, postPath, sectionPath } from "./routes.ts";
+import { NOT_FOUND_PATH, homePath, markdownPath, postPath, sectionPath } from "./routes.ts";
 
 export const HOME_LATEST_COUNT = 5;
 
@@ -32,21 +32,19 @@ export type PostView = {
   readonly feedHtml: string;
   readonly toc: readonly TocEntry[];
   readonly og: OgImage;
-  readonly sectionPath: string;
   readonly previous?: PostRef;
   readonly next?: PostRef;
   readonly translation?: PostRef;
 };
 
 export type YearGroup = { readonly year: string; readonly posts: readonly PostView[] };
-export type YearRange = { readonly from: string; readonly to: string; readonly count: number };
 
 type PageBase = { readonly path: string; readonly locale: Locale; readonly head: HeadData };
 
 export type HomePage = PageBase & {
   readonly kind: "home";
-  readonly latest: readonly PostView[];
-  readonly archive?: YearRange;
+  readonly latestArticles: readonly PostView[];
+  readonly latestNotes: readonly PostView[];
 };
 export type ListPage = PageBase & {
   readonly kind: "list";
@@ -54,8 +52,7 @@ export type ListPage = PageBase & {
   readonly heading: string;
   readonly groups: readonly YearGroup[];
   readonly count: number;
-  readonly range?: YearRange;
-  readonly archive?: { readonly groups: readonly YearGroup[]; readonly range: YearRange };
+  readonly notes?: { readonly groups: readonly YearGroup[]; readonly count: number };
 };
 export type PostPage = PageBase & { readonly kind: "post"; readonly view: PostView };
 export type NotFoundPage = PageBase & { readonly kind: "notFound" };
@@ -111,13 +108,6 @@ function groupByYear(posts: readonly PostView[]): readonly YearGroup[] {
   return groups;
 }
 
-function yearRange(posts: readonly PostView[]): YearRange | undefined {
-  const first = posts.at(-1);
-  const last = posts[0];
-  if (!first || !last) return undefined;
-  return { from: yearOf(first.post.publishedOn), to: yearOf(last.post.publishedOn), count: posts.length };
-}
-
 async function buildPostView(snapshot: ContentSnapshot, post: Post, options: RenderContext): Promise<PostView> {
   const path = postPath(post);
   const url = absoluteUrl(path);
@@ -148,7 +138,6 @@ async function buildPostView(snapshot: ContentSnapshot, post: Post, options: Ren
     feedHtml: feed.html,
     toc: page.toc,
     og,
-    sectionPath: backLinkPath(post.locale, post.section),
     ...(previous ? { previous: ref(previous) } : {}),
     ...(next ? { next: ref(next) } : {}),
     ...(translation ? { translation: ref(translation) } : {}),
@@ -176,17 +165,16 @@ export async function buildSiteModel(snapshot: ContentSnapshot, buildOptions: Bu
     posts.filter((p) => p.post.locale === locale && p.post.section === section);
   const ogDefault = { ogImagePath: defaultOg.path, ogImageAlt: SITE_NAME };
 
-  const jaWriting = select("ja", "writing");
-  const jaArchive = select("ja", "archive");
-  const archiveRange = yearRange(jaArchive);
+  const jaArticles = select("ja", "articles");
+  const jaNotes = select("ja", "notes");
 
   const pages: Page[] = [
     {
       kind: "home",
       path: "/",
       locale: "ja",
-      latest: jaWriting.slice(0, HOME_LATEST_COUNT),
-      ...(archiveRange ? { archive: archiveRange } : {}),
+      latestArticles: jaArticles.slice(0, HOME_LATEST_COUNT),
+      latestNotes: jaNotes.slice(0, HOME_LATEST_COUNT),
       head: publicHead({
         locale: "ja",
         path: "/",
@@ -196,15 +184,21 @@ export async function buildSiteModel(snapshot: ContentSnapshot, buildOptions: Bu
         jsonLd: homeJsonLd("ja"),
       }),
     },
-    listPage("ja", "writing", "Writing", jaWriting, copy.ja.writingDescription, ogDefault),
-    listPage("ja", "archive", "Archive", jaArchive, copy.ja.archiveDescription, ogDefault),
+    listPage("ja", "articles", "Articles", jaArticles, copy.ja.articlesDescription, ogDefault),
+    listPage("ja", "notes", "Notes", jaNotes, copy.ja.notesDescription, ogDefault),
   ];
   if (locales.includes("en")) {
-    const enHome = listPage("en", "writing", "Writing", select("en", "writing"), copy.en.writingDescription, ogDefault);
-    const enArchive = select("en", "archive");
-    const enArchiveRange = yearRange(enArchive);
+    const enHome = listPage(
+      "en",
+      "articles",
+      "Articles",
+      select("en", "articles"),
+      copy.en.articlesDescription,
+      ogDefault,
+    );
+    const enNotes = select("en", "notes");
     pages.push(
-      enArchiveRange ? { ...enHome, archive: { groups: groupByYear(enArchive), range: enArchiveRange } } : enHome,
+      enNotes.length > 0 ? { ...enHome, notes: { groups: groupByYear(enNotes), count: enNotes.length } } : enHome,
     );
   }
   for (const view of posts) {
@@ -255,7 +249,6 @@ function listPage(
   og: { readonly ogImagePath: string; readonly ogImageAlt: string },
 ): ListPage {
   const path = sectionPath(locale, section);
-  const range = yearRange(posts);
   const isEnglishHome = locale === "en" && path === homePath("en");
   return {
     kind: "list",
@@ -265,7 +258,6 @@ function listPage(
     heading,
     groups: groupByYear(posts),
     count: posts.length,
-    ...(range ? { range } : {}),
     head: publicHead({
       locale,
       path,

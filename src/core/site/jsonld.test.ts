@@ -5,7 +5,7 @@ import { selectAll } from "hast-util-select";
 import { toString } from "hast-util-to-string";
 import { jsx } from "hono/jsx";
 import { JsonLdScript } from "../../pages/json-ld.ts";
-import { serializeJsonLd } from "./jsonld.ts";
+import { homeJsonLd, serializeJsonLd } from "./jsonld.ts";
 
 const value = {
   "@context": "https://schema.org",
@@ -35,4 +35,16 @@ describe("CLAIM-12 JSON-LD serialization", () => {
     assert.ok(script);
     assert.deepEqual(JSON.parse(toString(script)), value);
   });
+});
+
+it("publishes the author's name and all three public identities", () => {
+  for (const locale of ["ja", "en"] as const) {
+    const [person] = homeJsonLd(locale);
+    assert.equal(person?.["name"], "Shu YAMANI");
+    assert.deepEqual(person?.["sameAs"], [
+      "https://github.com/shuymn",
+      "https://den.shuymn.me/@shuymn",
+      "https://x.com/shuymn",
+    ]);
+  }
 });

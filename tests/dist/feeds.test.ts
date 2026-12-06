@@ -18,7 +18,7 @@ type Item = {
   "content:encoded": string;
 };
 const items: Item[] = parsed.rss.channel.item;
-const main = newestFirst(readSourcePosts().filter((p) => !p.archive));
+const main = newestFirst(readSourcePosts().filter((p) => !p.notes));
 const RFC822 =
   /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} 00:00:00 \+0900$/;
 
@@ -30,7 +30,7 @@ describe("CLAIM-13 / GOAL-05 rss.xml", () => {
     assert.equal(parsed.rss.channel["atom:link"]["@_rel"], "self");
   });
 
-  it("contains exactly the 8 Main posts in order and no Archive post", () => {
+  it("contains exactly the 8 Articles in order and no Notes post", () => {
     assert.equal(items.length, 8);
     assert.deepEqual(
       items.map((item) => item.guid["#text"]),

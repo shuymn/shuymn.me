@@ -11,11 +11,18 @@ const stylesheets = new Set(
 );
 const [href] = stylesheets;
 const css = readFileSync(join(distDir, href ?? ""), "utf8");
+const [desktop = "", mobile = ""] = css.split(/(?=@media\s*\(width\s*<\s*40rem\))/);
+
+function normalizeSelector(selector: string): string {
+  return selector.trim().replaceAll(/\s*([>+])\s*/g, "$1");
+}
 
 function block(selector: string, source = css): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const blocks = [...source.matchAll(new RegExp(`(?:^|[{}\\s])${escaped}\\s*\\{([^{}]*)\\}`, "g"))];
-  return blocks.map((m) => m[1] ?? "").join(";");
+  const normalized = normalizeSelector(selector);
+  return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selectors = ""]) => selectors.split(",").some((part) => normalizeSelector(part) === normalized))
+    .map(([, , declarations]) => declarations)
+    .join(";");
 }
 
 describe("CLAIM-26 emitted CSS", () => {
@@ -68,30 +75,115 @@ describe("CLAIM-26 emitted CSS", () => {
     assert.match(block(".heading h2"), /letter-spacing:\s*-0?\.01em/);
     assert.match(block(".heading h3"), /font-size:\s*var\(--text-lg\)/);
     assert.match(block(".heading h4"), /font-size:\s*var\(--text-base\)/);
-    assert.match(block(".prose .heading-h2 .heading-anchor"), /font-size:\s*var\(--text-lg\)/);
     assert.match(block(".heading-h2"), /margin-block-start:\s*var\(--space-8\)/);
     assert.match(block(".heading-h2"), /padding-block:\s*0 var\(--space-2\)/);
     assert.match(css, /\.prose\s*>\s*\.heading-h2:first-child\s*\{[^}]*margin-block-start:\s*var\(--space-2\)/);
   });
 
   it("centers the article title and metadata on desktop and start-aligns them on mobile", () => {
-    const [desktop = "", mobile = ""] = css.split(/(?=@media\s*\(width\s*<\s*40rem\))/);
     const header = block(".article-header", desktop);
     const metaRow = block(".meta-row", desktop);
     const separator = block(".meta-end:before", desktop) + block(".meta-end::before", desktop);
     assert.match(header, /align-items:\s*center/);
     assert.match(header, /text-align:\s*center/);
-    assert.match(header, /gap:\s*var\(--space-4\)/);
-    assert.match(header, /padding-block:\s*var\(--space-4\) var\(--space-2\)/);
+    assert.match(header, /gap:\s*var\(--space-3\)/);
+    assert.match(header, /padding-block:\s*0/);
+    assert.match(block(".article"), /gap:\s*var\(--space-8\)/);
+    assert.match(block(".article-main", desktop), /padding-block:\s*var\(--space-10\) var\(--space-14\)/);
+    assert.match(block(".article-main", mobile), /padding-block:\s*var\(--space-8\) var\(--space-12\)/);
     assert.match(metaRow, /justify-content:\s*center/);
     assert.match(metaRow, /gap:\s*var\(--space-3\)/);
     assert.match(separator, /content:\s*["']·["']/);
     assert.match(separator, /color:\s*var\(--text-muted\)/);
     assert.match(block(".article-header", mobile), /align-items:\s*stretch/);
     assert.match(block(".article-header", mobile), /text-align:\s*start/);
-    assert.match(block(".article-header", mobile), /padding-block:\s*0/);
     assert.match(block(".meta-row", mobile), /justify-content:\s*space-between/);
     assert.match(block(".meta-end:before", mobile) + block(".meta-end::before", mobile), /display:\s*none/);
+  });
+
+  it("centers heading icons on the first line at every heading size", () => {
+    assert.match(block(".heading"), /align-items:\s*flex-start/);
+    assert.match(block(".prose .heading-anchor"), /align-items:\s*center/);
+    assert.match(block(".prose .heading-anchor"), /transform:\s*translateY\(0?\.05em\)/i);
+    for (const [level, size, iconSize] of [
+      [2, "xl", "1.0625"],
+      [3, "lg", ".9375"],
+      [4, "base", ".8125"],
+    ] as const) {
+      const height = block(`.prose .heading-h${level} .heading-anchor`).replaceAll(/\s/g, "");
+      assert.ok(height.includes(`calc(var(--text-${size})*var(--leading-snug))`), height);
+      assert.ok(block(`.heading-h${level} .heading-anchor-icon`).includes(`${iconSize}rem`));
+    }
+  });
+
+  it("uses one list style on both axes and a hairline between the Home lists", () => {
+    assert.match(block(".post-row"), /flex-direction:\s*column/);
+    assert.match(block(".post-row a"), /color:\s*var\(--text-primary\)/);
+    assert.match(block(".post-row a"), /font-weight:\s*500/);
+    assert.doesNotMatch(css, /\.list-(archive|notes)\s+\.post-row/);
+    assert.match(block(".home-section + .home-section"), /border-block-start:[^;]*var\(--border-subtle\)/);
+    assert.match(block(".section-heading"), /font-weight:\s*700/);
+  });
+
+  it("uses sans for labels and mono for identifiers, dates, counts, and code", () => {
+    for (const selector of [
+      "body",
+      ".section-heading",
+      ".section-label",
+      ".section-more-link",
+      ".author-role",
+      ".muted-action",
+      ".post-nav-label",
+      ".footer-meta",
+    ]) {
+      assert.match(block(selector), /font-family:\s*var\(--font-sans\)/, selector);
+    }
+    for (const selector of [
+      ".brand",
+      ".footer-links",
+      ".post-row time",
+      ".year-label",
+      ".meta-row time",
+      ".prose :not(pre) > code",
+      ".code-block pre",
+      ".code-header",
+      ".page-count",
+    ]) {
+      assert.match(block(selector), /font-family:\s*var\(--font-mono\)/, selector);
+    }
+    for (const selector of [".post-row time", ".year-label", ".meta-row time", ".page-count"]) {
+      assert.match(block(selector), /font-variant-numeric:\s*tabular-nums/, selector);
+    }
+    assert.doesNotMatch(css, /\.toc a\[aria-current/);
+  });
+
+  it("aligns icon controls, footer text, and adjacent posts across the breakpoint", () => {
+    assert.match(block(".icon-link"), /min-inline-size:\s*1\.75rem/);
+    assert.match(block(".icon-link"), /min-block-size:\s*1\.75rem/);
+    assert.match(block(".icon-link svg"), /flex:\s*none/);
+    assert.match(block(".intro .icon-links", desktop), /margin-inline-start:\s*-0?\.375rem/);
+    assert.match(block(".author-box .icon-links", desktop), /margin-inline-end:\s*-0?\.375rem/);
+    const mobileIcons = block(".author-box .icon-links", mobile);
+    if (/(?:^|;)\s*margin-inline:/.test(mobileIcons)) {
+      assert.match(mobileIcons, /margin-inline:\s*-0?\.375rem 0/);
+    } else {
+      assert.match(mobileIcons, /margin-inline-start:\s*-0?\.375rem/);
+      assert.match(mobileIcons, /margin-inline-end:\s*0/);
+    }
+    assert.match(block(".nav-list li"), /display:\s*flex/);
+    assert.match(block(".nav-list li"), /align-items:\s*center/);
+    assert.match(block(".nav-list a"), /display:\s*block/);
+    assert.match(block(".footer-meta"), /display:\s*inline-flex/);
+    assert.match(block(".footer-meta"), /align-items:\s*center/);
+    for (const selector of [".brand span", ".nav-list a", ".footer-name", ".footer-license", ".muted-action span"]) {
+      assert.match(block(selector), /text-box:\s*trim-both cap alphabetic/, selector);
+    }
+    assert.match(block(".article-foot-meta"), /justify-content:\s*end/);
+    assert.match(block(".post-nav", desktop), /grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\)/);
+    assert.match(block(".post-nav-next", desktop), /grid-column:\s*2/);
+    assert.match(block(".post-nav-next", desktop), /text-align:\s*end/);
+    assert.match(block(".post-nav", mobile), /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    assert.match(block(".post-nav-next", mobile), /grid-column:\s*auto/);
   });
 
   it("keeps light-dark() unlowered so the cascade follows color-scheme", () => {
@@ -113,6 +205,6 @@ describe("CLAIM-26 emitted CSS", () => {
       assert.equal(/(?:^|;)\s*(?:height|block-size):/.test(block(selector)), false, selector);
       assert.match(block(selector), /padding/);
     }
-    assert.equal(/font-size:\s*\d+px/.test(css), false, "font sizes use rem");
+    assert.doesNotMatch(css, /font-size:\s*[\d.]+px/, "font sizes use rem");
   });
 });

@@ -1,6 +1,6 @@
 ---
 title: "あけおめ 2021"
-section: archive
+section: notes
 ---
 
 あけましておめでとうございます。今年もよろしくお願いいたします。(1月6日)

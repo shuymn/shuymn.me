@@ -6,8 +6,8 @@ import { toString } from "hast-util-to-string";
 import { attr, buildFixture, newestFirst, parseHtml, readSourcePosts, type Fixture } from "./helpers.ts";
 
 const posts = readSourcePosts();
-const main = newestFirst(posts.filter((p) => !p.archive));
-const archive = newestFirst(posts.filter((p) => p.archive));
+const articles = newestFirst(posts.filter((p) => !p.notes));
+const notes = newestFirst(posts.filter((p) => p.notes));
 const dot = (slug: string) => slug.slice(0, 10).replaceAll("-", ".");
 const tocPosts = new Set([
   "2026-05-08-autonomy-needs-drive",
@@ -26,26 +26,49 @@ const tocPosts = new Set([
 
 describe("GOAL-02 list pages", () => {
   it("shows the counts from the corpus audit", () => {
-    assert.equal(main.length, 8);
-    assert.equal(archive.length, 15);
+    assert.equal(articles.length, 8);
+    assert.equal(notes.length, 15);
   });
 
-  it("lists the latest 5 Main posts, All writing, and the derived Archive teaser on /", () => {
+  it("lists five full-date posts and an all-posts link for each section on /", () => {
     const tree = parseHtml("index.html");
-    const rows = selectAll(".home-writing .post-row a", tree).map((a) => attr(a, "href"));
+    const sections = selectAll("section.home-section", tree);
     assert.deepEqual(
-      rows,
-      main.slice(0, 5).map((p) => `/posts/${p.slug}`),
+      sections.map((section) => toString(select("h2.section-heading", section) ?? section)),
+      ["Articles", "Notes"],
     );
-    assert.equal(attr(select('.home-writing a[href="/writing"]', tree), "href"), "/writing");
-    const teaser = select(".archive-teaser a", tree);
-    assert.equal(attr(teaser, "href"), "/archive");
-    assert.equal(toString(teaser ?? tree), "2020–2022 · 15 →");
+    for (const [index, [path, list]] of (
+      [
+        ["articles", articles],
+        ["notes", notes],
+      ] as const
+    ).entries()) {
+      const section = sections[index];
+      assert.ok(section);
+      const more = select(".section-more-link", section);
+      assert.equal(attr(more, "href"), `/${path}`);
+      assert.equal(toString(more ?? section), `All ${path} →`);
+      assert.deepEqual(
+        selectAll(".post-row a", section).map((a) => attr(a, "href")),
+        list.slice(0, 5).map((p) => `/posts/${p.slug}`),
+      );
+      assert.deepEqual(
+        selectAll(".post-row time", section).map((time) => toString(time)),
+        list.slice(0, 5).map((p) => dot(p.slug)),
+      );
+    }
+    assert.deepEqual(
+      selectAll(".site-header nav a", tree).map((a) => [toString(a), attr(a, "href")]),
+      [
+        ["Articles", "/articles"],
+        ["Notes", "/notes"],
+      ],
+    );
   });
 
   for (const [file, list, count] of [
-    ["writing.html", main, "8 posts"],
-    ["archive.html", archive, "2020–2022 · 15"],
+    ["articles.html", articles, "8 posts"],
+    ["notes.html", notes, "15 posts"],
   ] as const) {
     it(`groups ${file} by year newest first`, () => {
       const tree = parseHtml(file);
@@ -68,11 +91,22 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
   for (const post of posts) {
     it(`renders the article shell for ${post.slug}`, () => {
       const tree = parseHtml(`posts/${post.slug}.html`);
-      assert.equal(toString(select(".meta-row time", tree) ?? tree), dot(post.slug));
-      assert.equal(select(".meta-row .badge", tree) !== undefined, post.archive);
+      assert.ok(select("main.article-main", tree));
+      assert.equal(toString(select(".meta-start time", tree) ?? tree), dot(post.slug));
+      assert.equal(select(".meta-row .badge", tree), undefined);
+      assert.ok(select(".article-header > h1:first-child + .meta-row", tree));
       assert.equal(attr(select('.meta-row a[type="text/markdown"]', tree), "href"), `/posts/${post.slug}.md`);
       assert.equal(toString(select("article h1", tree) ?? tree), post.title);
-      assert.ok(select(".author-box", tree));
+      assert.ok(select(".article-foot-meta + footer.author-box", tree));
+      assert.equal(toString(select(".author-name", tree) ?? tree), "Shu YAMANI");
+      assert.equal(toString(select(".author-role", tree) ?? tree), "Software engineer");
+      assert.equal(attr(select(".author-box .avatar", tree), "width"), "36");
+      const history = select(".article-foot-meta a.muted-action", tree);
+      assert.equal(attr(history, "href"), `https://github.com/shuymn/shuymn.me/commits/main/posts/${post.slug}.md`);
+      assert.equal(toString(select(".article-foot-meta a > span", tree) ?? tree), "History");
+      assert.equal(attr(select(".article-foot-meta a > svg", tree), "ariaHidden"), "true");
+      assert.equal(attr(select(".article-foot-meta a > svg", tree), "focusable"), "false");
+      assert.equal(select("article a[href^='https://github.com/shuymn/shuymn.me/blob/main/posts/']", tree), undefined);
       const toc = select("nav.toc", tree);
       assert.equal(toc !== undefined, tocPosts.has(post.slug), "TOC presence");
       if (toc) {
@@ -84,13 +118,18 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
           assert.equal(select(`[id="${id}"]`, tree)?.tagName, "h3");
         }
       }
-      const list = post.archive ? archive : main;
+      const list = post.notes ? notes : articles;
       const index = list.findIndex((p) => p.slug === post.slug);
       const older = list[index + 1];
       const newer = list[index - 1];
       assert.equal(attr(select('.post-nav a[rel="prev"]', tree), "href"), older ? `/posts/${older.slug}` : undefined);
       assert.equal(attr(select('.post-nav a[rel="next"]', tree), "href"), newer ? `/posts/${newer.slug}` : undefined);
-      assert.equal(attr(select(".post-nav .back-link", tree), "href"), post.archive ? "/archive" : "/writing");
+      assert.ok(select("article + nav.post-nav", tree));
+      assert.deepEqual(
+        selectAll(".post-nav > a .post-nav-label", tree).map((node) => toString(node)),
+        [...(older ? ["← Previous"] : []), ...(newer ? ["Next →"] : [])],
+      );
+      assert.equal(select(".back-link", tree), undefined);
     });
   }
 
@@ -99,17 +138,25 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
     assert.equal(selectAll("nav.toc a", tree).length, 6);
     assert.equal(selectAll(".prose h4", tree).length, 12);
     assert.equal(selectAll(".heading-h4 > a.heading-anchor", tree).length, 12);
+    for (const anchor of selectAll(".heading-anchor", tree)) {
+      assert.ok(attr(anchor, "ariaLabel"));
+      assert.equal(toString(anchor), "");
+      const svg = select("svg.heading-anchor-icon", anchor);
+      assert.equal(attr(svg, "ariaHidden"), "true");
+      assert.equal(attr(svg, "focusable"), "false");
+      assert.equal(selectAll("line", svg ?? anchor).length, 4);
+    }
   });
 
   it("does not mark parent nav items as current on article pages", () => {
     assert.equal(selectAll('header [aria-current="page"]', parseHtml("posts/2021-02-18-two.html")).length, 0);
     assert.deepEqual(
-      selectAll('header [aria-current="page"]', parseHtml("writing.html")).map((a) => attr(a, "href")),
-      ["/writing"],
+      selectAll('header [aria-current="page"]', parseHtml("articles.html")).map((a) => attr(a, "href")),
+      ["/articles"],
     );
     assert.deepEqual(
-      selectAll('header [aria-current="page"]', parseHtml("archive.html")).map((a) => attr(a, "href")),
-      ["/archive"],
+      selectAll('header [aria-current="page"]', parseHtml("notes.html")).map((a) => attr(a, "href")),
+      ["/notes"],
     );
     assert.equal(selectAll('[aria-current="page"]', parseHtml("index.html")).length, 0);
   });
@@ -187,9 +234,9 @@ describe("CLAIM-07 / CLAIM-08 complete-document IDs", () => {
       refs.map((ref) => toString(ref)),
       ["1", "1", "2", "3", "4"],
     );
-    const notes = selectAll("section[data-footnotes] > ol > li", tree);
-    assert.equal(notes.length, 4);
-    for (const [index, note] of notes.entries()) {
+    const footnotes = selectAll("section[data-footnotes] > ol > li", tree);
+    assert.equal(footnotes.length, 4);
+    for (const [index, note] of footnotes.entries()) {
       const number = String(index + 1);
       const citations = refs.filter((ref) => toString(ref) === number);
       for (const ref of citations) assert.equal(attr(ref, "href"), `#${attr(note, "id")}`);

@@ -1,6 +1,6 @@
 ---
 title: "Hello World"
-section: archive
+section: notes
 ---
 
 なんとなく気が向いたので、shuymn.me を改装してみた。

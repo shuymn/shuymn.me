@@ -1,6 +1,6 @@
 ---
 title: "オカムラのシルフィーを購入した"
-section: archive
+section: notes
 ---
 
 地味に前回の更新から日が経ってしまい焦りながら書いている。

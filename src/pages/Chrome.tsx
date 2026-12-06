@@ -1,9 +1,9 @@
 import type { Locale } from "../core/content/types.ts";
-import { AUTHOR } from "../core/site/config.ts";
+import { AUTHOR, CONTENT_LICENSE, SITE_NAME } from "../core/site/config.ts";
 import { copy } from "../core/site/copy.ts";
 import { feedPath } from "../core/site/rss.ts";
 import { homePath, sectionPath } from "../core/site/routes.ts";
-import { ThemeIcons } from "./icons.tsx";
+import { EmailIcon, GitHubIcon, KopjeIcon, ThemeIcons, XIcon } from "./icons.tsx";
 
 export const AVATAR_SRC = "/avatar.png";
 
@@ -14,8 +14,8 @@ export function Avatar(props: { readonly size: number }) {
 export function SiteHeader(props: { readonly locale: Locale; readonly path: string }) {
   const text = copy[props.locale];
   const items = [
-    { label: "Writing", href: sectionPath(props.locale, "writing") },
-    { label: "Archive", href: sectionPath(props.locale, "archive") },
+    { label: "Articles", href: sectionPath(props.locale, "articles") },
+    { label: "Notes", href: sectionPath(props.locale, "notes") },
   ];
   return (
     <header class="site-header">
@@ -23,7 +23,7 @@ export function SiteHeader(props: { readonly locale: Locale; readonly path: stri
       <div class="container header-inner">
         <a class="brand" href={homePath(props.locale)}>
           <Avatar size={20} />
-          <span>shuymn.me</span>
+          <span>{SITE_NAME}</span>
         </a>
         <nav aria-label={text.navLabel}>
           <ul class="nav-list">
@@ -58,7 +58,13 @@ export function SiteFooter(props: { readonly locale: Locale }) {
   return (
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>© {AUTHOR.name}</span>
+        <span class="footer-meta" lang="en">
+          <span class="copyright-symbol">©</span> <span class="footer-name">{AUTHOR.name}</span>{" "}
+          <span aria-hidden="true">·</span>{" "}
+          <a class="footer-license" href={CONTENT_LICENSE.url} rel="license">
+            {CONTENT_LICENSE.name}
+          </a>
+        </span>
         <div class="footer-links">
           <a href={feedPath(props.locale)}>RSS</a>
           <a href="/llms.txt">llms.txt</a>
@@ -69,21 +75,21 @@ export function SiteFooter(props: { readonly locale: Locale }) {
 }
 
 export function PersonalLinks() {
+  const links = [
+    { label: "GitHub", href: AUTHOR.links.github, rel: "me", Icon: GitHubIcon },
+    { label: "Kopje", href: AUTHOR.links.kopje, rel: "me", Icon: KopjeIcon },
+    { label: "X", href: AUTHOR.links.x, rel: "me", Icon: XIcon },
+    { label: "Email", href: AUTHOR.links.email, Icon: EmailIcon },
+  ];
   return (
-    <ul class="link-row">
-      <li>
-        <a href={AUTHOR.links.github} rel="me">
-          GitHub
-        </a>
-      </li>
-      <li>
-        <a href={AUTHOR.links.x} rel="me">
-          X
-        </a>
-      </li>
-      <li>
-        <a href={AUTHOR.links.email}>Email</a>
-      </li>
+    <ul class="icon-links">
+      {links.map(({ label, href, rel, Icon }) => (
+        <li>
+          <a class="icon-link" href={href} rel={rel} aria-label={label} title={label}>
+            <Icon />
+          </a>
+        </li>
+      ))}
     </ul>
   );
 }

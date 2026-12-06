@@ -1,6 +1,6 @@
 import type { Element, ElementContent, Root as HastRoot } from "hast";
+import GithubSlugger from "github-slugger";
 import { toString } from "hast-util-to-string";
-import rehypeSlug from "rehype-slug";
 import rehypeStringify from "rehype-stringify";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
@@ -30,7 +30,7 @@ const labels = {
   en: { anchor: (text: string) => `Link to “${text}”`, table: "Table", code: (lang: string) => `${lang} code` },
 } as const satisfies Record<Locale, unknown>;
 
-const FOOTNOTE_LABEL_ID = "footnote-label";
+export const DOCUMENT_IDS = { main: "main", tocLabel: "toc-label" } as const;
 
 function element(tagName: string, properties: Element["properties"], children: ElementContent[] = []): Element {
   return { type: "element", tagName, properties, children };
@@ -42,12 +42,34 @@ function contractPlugin(options: { readonly sourcePath: string }) {
   };
 }
 
+function isFootnoteSection(node: HastRoot | Element | undefined): boolean {
+  return node?.type === "element" && node.tagName === "section" && node.properties["dataFootnotes"] !== undefined;
+}
+
+function slugHeadings() {
+  return (tree: HastRoot) => {
+    const reserved = new Set<string>(Object.values(DOCUMENT_IDS));
+    visit(tree, "element", (node) => {
+      const id = node.properties["id"];
+      if (typeof id === "string") reserved.add(id);
+    });
+    const slugger = new GithubSlugger();
+    visit(tree, "element", (node, _, parent) => {
+      if (!/^h[1-6]$/.test(node.tagName) || isFootnoteSection(parent) || node.properties["id"] !== undefined) return;
+      const text = toString(node);
+      let id = slugger.slug(text);
+      while (reserved.has(id)) id = slugger.slug(text);
+      node.properties["id"] = id;
+    });
+  };
+}
+
 function collectToc() {
   return (tree: HastRoot, file: VFile) => {
     const toc: TocEntry[] = [];
-    visit(tree, "element", (node) => {
+    visit(tree, "element", (node, _, parent) => {
       const id = node.properties["id"];
-      if ((node.tagName === "h2" || node.tagName === "h3") && typeof id === "string" && id !== FOOTNOTE_LABEL_ID) {
+      if ((node.tagName === "h2" || node.tagName === "h3") && typeof id === "string" && !isFootnoteSection(parent)) {
         toc.push({ depth: node.tagName === "h2" ? 2 : 3, id, text: toString(node) });
       }
     });
@@ -82,7 +104,7 @@ function pageTransforms(options: { readonly locale: Locale }) {
         return SKIP;
       }
       const id = node.properties["id"];
-      if (/^h[2-4]$/.test(node.tagName) && typeof id === "string" && id !== FOOTNOTE_LABEL_ID) {
+      if (/^h[2-4]$/.test(node.tagName) && typeof id === "string" && !isFootnoteSection(parent)) {
         const anchor = element(
           "a",
           { className: ["heading-anchor"], href: `#${id}`, ariaLabel: text.anchor(toString(node)) },
@@ -145,7 +167,7 @@ export async function renderMarkdown(
     .use(remarkGfm)
     .use(contractPlugin, { sourcePath })
     .use(remarkRehype, { allowDangerousHtml: false })
-    .use(rehypeSlug)
+    .use(slugHeadings)
     .use(collectToc);
 
   let processor;

@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { fromHtml } from "hast-util-from-html";
 import { selectAll } from "hast-util-select";
 import { toString } from "hast-util-to-string";
-import { renderMarkdown } from "./render.ts";
+import { DOCUMENT_IDS, renderMarkdown } from "./render.ts";
 import { corpusPost, loadCorpus, repoRoot } from "./test-corpus.ts";
 
 type Baseline = {
@@ -123,5 +123,50 @@ describe("CLAIM-07 legacy heading IDs", () => {
       assert.equal(selectAll("a", heading).length, 0);
       assert.equal(toString(heading).includes("#"), false);
     }
+  });
+});
+
+describe("CLAIM-07 / CLAIM-08 IDs that collide with page or footnote IDs", () => {
+  const markdown = [
+    "## Main",
+    "",
+    "## footnote-label",
+    "",
+    "## user-content-fn-a",
+    "",
+    "## toc-label",
+    "",
+    "Text[^a]",
+    "",
+    "[^a]: Note.",
+    "",
+  ].join("\n");
+
+  it("suffixes authored headings that collide with document or footnote IDs and keeps footnotes paired", async () => {
+    const { html, toc } = await renderMarkdown(markdown, "page");
+    const tree = fromHtml(html, { fragment: true });
+    const headings = selectAll("div.heading > h2", tree);
+    assert.deepEqual(
+      headings.map((h) => h.properties["id"]),
+      ["main-1", "footnote-label-1", "user-content-fn-a-1", "toc-label-1"],
+    );
+    assert.deepEqual(
+      toc.map((entry) => [entry.id, entry.text]),
+      [
+        ["main-1", "Main"],
+        ["footnote-label-1", "footnote-label"],
+        ["user-content-fn-a-1", "user-content-fn-a"],
+        ["toc-label-1", "toc-label"],
+      ],
+    );
+    const allIds = selectAll("[id]", tree).map((n) => String(n.properties["id"]));
+    assert.equal(new Set(allIds).size, allIds.length, allIds.join(", "));
+    for (const reserved of Object.values(DOCUMENT_IDS)) assert.equal(allIds.includes(reserved), false, reserved);
+    const ref = selectAll("a[data-footnote-ref]", tree)[0];
+    assert.equal(ref?.properties["href"], "#user-content-fn-a");
+    assert.equal(selectAll('li[id="user-content-fn-a"]', tree).length, 1);
+    const footnoteHeading = selectAll("section[data-footnotes] h2", tree)[0];
+    assert.equal(footnoteHeading?.properties["id"], "footnote-label");
+    assert.equal(selectAll('a.heading-anchor[href="#footnote-label"]', tree).length, 0);
   });
 });

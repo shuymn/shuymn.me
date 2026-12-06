@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { rm } from "node:fs/promises";
+import { after, before, describe, it } from "node:test";
 import { select, selectAll } from "hast-util-select";
 import { toString } from "hast-util-to-string";
-import { attr, newestFirst, parseHtml, readSourcePosts } from "./helpers.ts";
+import { attr, buildFixture, newestFirst, parseHtml, readSourcePosts, type Fixture } from "./helpers.ts";
 
 const posts = readSourcePosts();
 const main = newestFirst(posts.filter((p) => !p.archive));
@@ -111,5 +112,51 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
       ["/archive"],
     );
     assert.equal(selectAll('[aria-current="page"]', parseHtml("index.html")).length, 0);
+  });
+});
+
+describe("CLAIM-07 / CLAIM-08 complete-document IDs", () => {
+  let fixture: Fixture | undefined;
+  const slug = "2024-05-01-colliding-ids";
+
+  before(async () => {
+    fixture = await buildFixture("ids", {
+      [`${slug}.md`]: [
+        "---",
+        'title: "Colliding IDs"',
+        "---",
+        "",
+        "## Main",
+        "",
+        "## footnote-label",
+        "",
+        "## user-content-fn-a",
+        "",
+        "Text[^a]",
+        "",
+        "[^a]: Note.",
+        "",
+      ].join("\n"),
+    });
+  });
+
+  after(async () => {
+    if (fixture) await rm(fixture.root, { recursive: true, force: true });
+  });
+
+  it("keeps every ID unique, pairs the footnote, and lists the three authored H2s in the TOC", () => {
+    assert.ok(fixture);
+    const tree = parseHtml(`posts/${slug}.html`, fixture.out);
+    const ids = selectAll("[id]", tree).map((node) => attr(node, "id") ?? "");
+    assert.equal(new Set(ids).size, ids.length, ids.join(", "));
+    assert.equal(select("main", tree)?.properties["id"], "main");
+    assert.equal(attr(select("a.skip-link", tree), "href"), "#main");
+    const tocTargets = selectAll("nav.toc a", tree).map((a) => attr(a, "href"));
+    assert.deepEqual(tocTargets, ["#main-1", "#footnote-label-1", "#user-content-fn-a-1"]);
+    for (const target of tocTargets) assert.match(select(`[id="${target?.slice(1)}"]`, tree)?.tagName ?? "", /^h2$/);
+    const ref = select("a[data-footnote-ref]", tree);
+    assert.equal(select(`[id="${attr(ref, "href")?.slice(1)}"]`, tree)?.tagName, "li");
+    const backref = select("a[data-footnote-backref]", tree);
+    assert.equal(attr(backref, "href"), `#${attr(ref, "id")}`);
   });
 });

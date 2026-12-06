@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Element, Root } from "hast";
 import { fromHtml } from "hast-util-from-html";
@@ -106,4 +108,18 @@ export function runBuild(postsPath: string, outDir: string, timeoutMs = 120_000)
       else reject(new Error(`build exited with ${code}\n${output}`));
     });
   });
+}
+
+export type Fixture = { readonly root: string; readonly posts: string; readonly out: string };
+
+export async function buildFixture(name: string, files: Readonly<Record<string, string>>): Promise<Fixture> {
+  const root = await mkdtemp(join(tmpdir(), `shuymn-${name}-`));
+  const posts = join(root, "posts");
+  const out = join(root, "dist");
+  for (const [file, body] of Object.entries(files)) {
+    await mkdir(dirname(join(posts, file)), { recursive: true });
+    await writeFile(join(posts, file), body);
+  }
+  await runBuild(posts, out);
+  return { root, posts, out };
 }

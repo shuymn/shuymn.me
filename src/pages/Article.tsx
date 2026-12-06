@@ -1,4 +1,5 @@
 import type { Child } from "hono/jsx";
+import { DOCUMENT_IDS } from "../core/markdown/render.ts";
 import { shouldShowToc, nestToc } from "../core/markdown/toc.ts";
 import { AUTHOR, REPOSITORY_BRANCH, REPOSITORY_URL } from "../core/site/config.ts";
 import { copy } from "../core/site/copy.ts";
@@ -10,8 +11,8 @@ function Toc(props: { readonly page: PostPage }) {
   const { toc, post } = props.page.view;
   if (!shouldShowToc(toc)) return null;
   return (
-    <nav class="toc" aria-labelledby="toc-label">
-      <p class="section-label" id="toc-label">
+    <nav class="toc" aria-labelledby={DOCUMENT_IDS.tocLabel}>
+      <p class="section-label" id={DOCUMENT_IDS.tocLabel}>
         <span lang="en">Contents</span>
         <span class="sr-only">{` (${copy[post.locale].tocLabel})`}</span>
       </p>

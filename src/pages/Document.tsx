@@ -1,3 +1,4 @@
+import { DOCUMENT_IDS } from "../core/markdown/render.ts";
 import { copy } from "../core/site/copy.ts";
 import { localeMeta } from "../core/site/config.ts";
 import type { Page } from "../core/site/model.ts";
@@ -23,11 +24,11 @@ export function Document(props: { readonly page: Page; readonly assets: ClientAs
     <html lang={localeMeta[page.locale].htmlLang}>
       <Head page={page} assets={props.assets} />
       <body>
-        <a class="skip-link" href="#main">
+        <a class="skip-link" href={`#${DOCUMENT_IDS.main}`}>
           {copy[page.locale].skipLink}
         </a>
         <SiteHeader locale={page.locale} path={page.path} />
-        <main id="main" class="container">
+        <main id={DOCUMENT_IDS.main} class="container">
           <Content page={page} />
         </main>
         <SiteFooter locale={page.locale} />

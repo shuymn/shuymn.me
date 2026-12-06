@@ -54,9 +54,9 @@ describe("CLAIM-23 title wrapping", () => {
     assert.ok(segmentTitle("自律AIペルソナに足りなかった「初期ベクトル」の話").length > 3);
   });
 
-  it("keeps a short title at 56px on one line", () => {
+  it("keeps a short title at 72px on one line", () => {
     const layout = layoutTitle("リニューアルした", face);
-    assert.equal(layout.fontSize, 56);
+    assert.equal(layout.fontSize, 72);
     assert.deepEqual(layout.lines, ["リニューアルした"]);
   });
 
@@ -68,15 +68,18 @@ describe("CLAIM-23 title wrapping", () => {
     assert.equal(layout.lines.join(" "), title);
   });
 
-  it("steps down to 48px and then 40px", () => {
-    const at48 =
+  it("steps down through 64, 56, 48, and 40px", () => {
+    const long =
       "日本語のタイトルがとても長くなってしまった場合に文字の大きさを一段階だけ小さくして三行以内に収めるための確認用の文章です";
-    const l48 = layoutTitle(at48, face);
-    assert.equal(l48.fontSize, 48);
-    const at40 = `${at48}をさらに`;
-    const l40 = layoutTitle(at40, face);
-    assert.equal(l40.fontSize, 40);
-    for (const layout of [l48, l40]) {
+    const cases = [
+      { title: long.slice(0, 40), fontSize: 64 },
+      { title: long.slice(0, 44), fontSize: 56 },
+      { title: long, fontSize: 48 },
+      { title: `${long}をさらに`, fontSize: 40 },
+    ];
+    for (const { title, fontSize } of cases) {
+      const layout = layoutTitle(title, face);
+      assert.equal(layout.fontSize, fontSize, title);
       assert.ok(layout.lines.length <= 3);
       for (const width of layout.widths) assert.ok(width <= TITLE_BOX_WIDTH);
     }

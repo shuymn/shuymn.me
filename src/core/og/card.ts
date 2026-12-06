@@ -59,7 +59,6 @@ function cardTree(card: OgCard, layout: { fontSize: number; lines: readonly stri
       height: og.height,
       flexDirection: "column",
       backgroundColor: dark("bg-page"),
-      border: `1px solid ${dark("border-subtle")}`,
     },
     [
       bar(og.topBarHeight, topSegments),
@@ -115,6 +114,15 @@ function cardTree(card: OgCard, layout: { fontSize: number; lines: readonly stri
         ],
       ),
       bar(og.bottomLineHeight, ogBottomLine),
+      div({
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: og.width,
+        height: og.height,
+        boxSizing: "border-box",
+        border: `1px solid ${dark("border-subtle")}`,
+      }),
     ],
   );
 }

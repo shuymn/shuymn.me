@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, it } from "node:test";
 import { inflateSync } from "node:zlib";
+import { Resvg } from "@resvg/resvg-js";
+import { colors, ogBottomLine, og } from "../../design/tokens.ts";
 import { renderOgCard, type OgCard } from "./card.ts";
 import { ogAssets } from "./test-assets.ts";
 
@@ -29,6 +31,18 @@ function decodePng(png: Uint8Array) {
   return { width, height, rawLength: raw.length, sawEnd };
 }
 
+function pixels(png: Uint8Array) {
+  const image = new Resvg(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${og.width}" height="${og.height}"><image href="data:image/png;base64,${Buffer.from(png).toString("base64")}" width="${og.width}" height="${og.height}"/></svg>`,
+  ).render();
+  return (x: number, y: number) => {
+    const offset = (y * image.width + x) * 4;
+    return `#${Buffer.from(image.pixels.subarray(offset, offset + 3))
+      .toString("hex")
+      .toUpperCase()}`;
+  };
+}
+
 const card: OgCard = {
   kind: "post",
   locale: "ja",
@@ -48,6 +62,16 @@ describe("CLAIM-24 OGP rendering", () => {
     assert.equal(png.height, 630);
     assert.ok(png.sawEnd);
     assert.ok(png.rawLength >= 630 * (1200 * 3 + 1));
+  });
+
+  it("starts the bottom glitch line 6px above the edge under a 1px inside frame stroke", async () => {
+    const at = pixels((await renderOgCard(card, ogAssets)).png);
+    assert.equal(at(10, og.height - og.bottomLineHeight - 1), colors["bg-page"].dark);
+    for (let y = og.height - og.bottomLineHeight; y < og.height - 1; y++)
+      assert.equal(at(10, y), ogBottomLine[0].color, `row ${y}`);
+    assert.equal(at(10, og.height - 1), colors["border-subtle"].dark);
+    assert.equal(at(0, 300), colors["border-subtle"].dark);
+    assert.equal(at(og.width - 1, 300), colors["border-subtle"].dark);
   });
 
   it("names the file after the first 8 hex digits of the PNG SHA-256", async () => {

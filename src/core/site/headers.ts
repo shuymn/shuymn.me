@@ -2,23 +2,28 @@ import { absoluteUrl } from "./config.ts";
 
 export const HEADER_RULE_LIMIT = 100;
 const IMMUTABLE = "Cache-Control: public, max-age=31536000, immutable";
+const MARKDOWN_DIRS = ["posts", "en/posts"] as const;
+
+function markdownDir(file: string): (typeof MARKDOWN_DIRS)[number] {
+  const dir = MARKDOWN_DIRS.find((d) => new RegExp(`^${d}/[^/]+\\.md$`).test(file));
+  if (dir === undefined) {
+    throw new Error(
+      `dist/_headers has no canonical Link rule for ${file}; expected posts/<slug>.md or en/posts/<slug>.md`,
+    );
+  }
+  return dir;
+}
 
 export function renderHeaders(files: readonly string[]): string {
-  const sorted = files.toSorted();
-  const markdown = files
-    .filter((f) => f.endsWith(".md"))
-    .map((f) => {
-      const path = `/${f}`;
-      return [
-        path,
-        "  Content-Type: text/markdown; charset=utf-8",
-        `  Link: <${absoluteUrl(path.slice(0, -".md".length))}>; rel="canonical"`,
-      ];
-    });
-  const textAndAssetRules = sorted.flatMap((f) => {
+  const markdownDirs = new Set(files.filter((f) => f.endsWith(".md")).map(markdownDir));
+  const markdown = MARKDOWN_DIRS.filter((dir) => markdownDirs.has(dir)).map((dir) => [
+    `/${dir}/:slug.md`,
+    `  Link: <${absoluteUrl(`/${dir}/:slug`)}>; rel="canonical"`,
+  ]);
+  const textAndAssetRules = files.toSorted().flatMap((f) => {
     const headers: string[] = [];
     if (f.endsWith(".txt")) headers.push("  Content-Type: text/plain; charset=utf-8");
-    if (f.startsWith("assets/") || f.startsWith("og/")) headers.push(`  ${IMMUTABLE}`);
+    if (f.startsWith("assets/")) headers.push(`  ${IMMUTABLE}`);
     return headers.length === 0 ? [] : [[`/${f}`, ...headers]];
   });
   const rules = [

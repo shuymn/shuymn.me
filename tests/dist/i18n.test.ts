@@ -19,6 +19,9 @@ import {
   loadTrees,
 } from "./link-checks.ts";
 
+const JA_MD_RULE = '/posts/:slug.md\n  Link: <https://shuymn.me/posts/:slug>; rel="canonical"\n';
+const EN_MD_RULE = '/en/posts/:slug.md\n  Link: <https://shuymn.me/en/posts/:slug>; rel="canonical"\n';
+
 describe("CLAIM-18 zero EN posts in the real build", () => {
   it("emits no en path, /en link, or hreflang", () => {
     assert.equal(
@@ -97,6 +100,12 @@ describe("CLAIM-18 EN fixture build", () => {
     const md = readFileSync(join(out, `en/posts/${pair}.md`), "utf8");
     assert.match(md, /^lang: en$/m);
     assert.match(md, new RegExp(`^canonical: ${SITE}/en/posts/${pair}$`, "m"));
+  });
+
+  it("adds the EN Markdown Link rule to _headers", () => {
+    const headers = readFileSync(join(out, "_headers"), "utf8");
+    assert.ok(headers.includes(JA_MD_RULE), headers);
+    assert.ok(headers.includes(EN_MD_RULE), headers);
   });
 
   it("lists EN Notes under /en#notes and JA Notes under /notes", () => {
@@ -229,6 +238,9 @@ describe("CLAIM-18 EN fixture build", () => {
       false,
     );
     assert.equal(existsSync(join(out, "en")), false);
+    const headers = readFileSync(join(out, "_headers"), "utf8");
+    assert.ok(headers.includes(JA_MD_RULE), headers);
+    assert.ok(!headers.includes("/en/"), headers);
     for (const file of files.filter((f) => f.endsWith(".html"))) {
       assert.equal(selectAll("[hreflang]", parseHtml(file, out)).length, 0, file);
     }

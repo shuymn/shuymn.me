@@ -197,7 +197,7 @@ A future Nostr source would read a signed, owner-exported NIP-23 snapshot commit
 
 - **Runtime and packages.**
   - Node.js 24 (`.node-version`) and pnpm (`packageManager` field).
-  - `pnpm-workspace.yaml` sets `minimumReleaseAge: 4320` (applied during lockfile resolution/updates, including automated updates; `.npmrc` registry must provide publication timestamps) and lists in `allowBuilds` only the native packages whose install scripts are required (replacing legacy `onlyBuiltDependencies`).
+  - `pnpm-workspace.yaml` sets `minimumReleaseAge: 4320` (applied during lockfile resolution/updates, including automated updates; `.npmrc` registry must provide publication timestamps) and explicitly denies package install scripts via `allowBuilds` (`false` for `esbuild`, `lefthook`, `sharp`, `workerd`, replacing legacy `onlyBuiltDependencies`).
   - Direct dependencies use exact versions. Remove obsolete EmDash rules from `.github/renovate.json`.
 - **Pinned versions.** `vite@8.4.1`, `hono@4.13.23`, `valibot@1.5.0`, and `typescript@7.0.2` (`tsc --noEmit`, with `erasableSyntaxOnly` and `jsxImportSource: "hono/jsx"`).
 - **Quality gates.**
@@ -268,7 +268,7 @@ Values come from the `.pen` variables and are mirrored in `src/design/tokens.ts`
 
 ## 5. Real-Corpus Audit (23 posts in `posts/`)
 
-**Frontmatter.** All 23 files contain only `title`. Every filename matches the slug pattern, and every date prefix is a valid date. There are no CRLF line endings, no BOM, and no control characters. `posts/en/` does not exist, so no `/en*` output is generated. Bodies match the legacy `src/content/posts/ja/` projection (it changed no body in practice).
+**Frontmatter.** Pre-cutover, all 23 files contained only `title`; with this rebuild, the 15 Archive posts carry `section: archive` (the 8 Main posts remain `title`-only, defaulting to `writing`). Every filename matches the slug pattern, and every date prefix is a valid date. There are no CRLF line endings, no BOM, and no control characters. `posts/en/` does not exist, so no `/en*` output is generated. Pre-cutover bodies matched the legacy `src/content/posts/ja/` projection; the only body edits applied in this rebuild are deleting the 7 stray paragraph-final `\` characters and rewriting `CO<sub>2</sub>` to `CO₂`.
 
 **Sections.**
 
@@ -328,11 +328,11 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
   - Verify: `wrangler dev`.
 - **GOAL-08** (§2.5). While `posts/en/` holds no posts, the site shall emit no `/en*` files and no `/en` link or `hreflang`. When a JA/EN pair exists, both pages shall link to each other and carry `hreflang` `ja`/`en`/`x-default`.
   - Verify: `dist/` check on the real corpus and on a fixture with one pair.
-- **GOAL-09** (§2.4 metadata). Every public HTML page shall carry a non-empty description, the full OGP and Twitter set, and valid JSON-LD.
+- **GOAL-09** (§2.4 metadata). Every public HTML page shall carry a non-empty description and the full OGP and Twitter set; Home and articles shall also carry valid JSON-LD (`Person` + `WebSite` on `/`, `BlogPosting` on articles).
   - Verify: `dist/` check plus a social card preview of one article.
 - **GOAL-10** (§2.6 OGP). The build shall produce a readable 1200×630 PNG for every JA post and the default card, matching the `.pen` OGP frame.
   - Pass: no missing glyphs and no overflow. Verify: visual check of the longest title, a mixed-script title, and the default card.
-- **GOAL-11** (§4 theme). While the user's choice is system, light, or dark (including opposing stored vs OS preferences and when `localStorage` throws), the site shall render the resolved theme from first paint, with no flash, across reloads, and remain readable with JS disabled.
+- **GOAL-11** (§4 theme). While the user's choice is system, light, or dark (including opposing stored vs OS preferences), the site shall render the resolved theme from first paint, with no flash, across reloads. When `localStorage` throws, the site shall render the system theme from first paint on reload, allow page-local theme switching during the session, and remain readable with JS disabled.
   - Verify: browser checklist with opposing OS/stored themes, disabled storage, and no-JS.
 - **GOAL-12** (§4 a11y). The site shall be fully operable by keyboard, with visible focus, a working skip link, and accessible names on the toggle, Copy button, code regions, and anchors.
   - Verify: keyboard pass on representative routes (`/`, `/writing`, `/archive`, article with TOC + code).

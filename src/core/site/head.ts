@@ -6,6 +6,15 @@ import { feedPath } from "./rss.ts";
 
 export type Alternate = { readonly hreflang: string; readonly href: string };
 
+export const SPECULATION_RULES = {
+  prefetch: [
+    {
+      where: { and: [{ href_matches: "/*" }, { not: { href_matches: ["/*.md", "/*.xml", "/*.txt"] } }] },
+      eagerness: "moderate",
+    },
+  ],
+} as const;
+
 export type PublicHead = {
   readonly kind: "public";
   readonly locale: Locale;

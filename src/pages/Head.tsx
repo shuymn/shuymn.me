@@ -1,5 +1,5 @@
 import type { Page } from "../core/site/model.ts";
-import { headConstants } from "../core/site/head.ts";
+import { SPECULATION_RULES, headConstants } from "../core/site/head.ts";
 import { THEME_INIT_SCRIPT } from "../client/theme.ts";
 import type { ClientAssets } from "./assets.ts";
 import { JsonLdScript } from "./json-ld.ts";
@@ -43,9 +43,12 @@ export function Head(props: { readonly page: Page; readonly assets: ClientAssets
           {head.jsonLd.map((value) => (
             <JsonLdScript value={value} />
           ))}
+          <script type="speculationrules" dangerouslySetInnerHTML={{ __html: JSON.stringify(SPECULATION_RULES) }} />
         </>
       )}
       <link rel="icon" href="/favicon.ico" />
+      <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       {props.assets.styles.map((href) => (
         <link rel="stylesheet" href={href} />
       ))}

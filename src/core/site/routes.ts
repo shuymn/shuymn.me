@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Locale, Post, Section } from "../content/types.ts";
 import { localeMeta } from "./config.ts";
 
@@ -16,6 +17,10 @@ export function homePath(locale: Locale): string {
 export function sectionPath(locale: Locale, section: Section): string {
   if (section === "notes") return "/notes";
   return locale === "ja" ? "/articles" : "/en";
+}
+
+export function avatarPath(webp: Uint8Array): string {
+  return `/assets/avatar-${createHash("sha256").update(webp).digest("hex").slice(0, 8)}.webp`;
 }
 
 export const EN_NOTES_ID = "notes";

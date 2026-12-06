@@ -45,7 +45,7 @@ function NavItem(props: { readonly item: PostRef; readonly label: string; readon
   );
 }
 
-export function Article(props: { readonly page: PostPage }) {
+export function Article(props: { readonly page: PostPage; readonly avatar: string }) {
   const { view } = props.page;
   const { post } = view;
   const text = copy[post.locale];
@@ -103,7 +103,7 @@ export function Article(props: { readonly page: PostPage }) {
           ) : null}
           <footer class="author-box">
             <div class="author-identity">
-              <Avatar size={36} />
+              <Avatar src={props.avatar} size={36} />
               <div lang="en">
                 <p class="author-name">{AUTHOR.name}</p>
                 <p class="author-role">{text.role}</p>

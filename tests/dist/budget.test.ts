@@ -10,6 +10,7 @@ import { toString } from "hast-util-to-string";
 import { attr, distDir, htmlFiles, parseHtml } from "./helpers.ts";
 
 const CLIENT_JS_BUDGET_BYTES = 2048;
+const DATA_SCRIPT_TYPES = new Set(["application/ld+json", "speculationrules"]);
 
 function reachableChunks(entry: string, seen = new Set<string>()): Set<string> {
   if (seen.has(entry)) return seen;
@@ -31,7 +32,7 @@ function inlineScripts(): string[] {
     ...new Set(
       htmlFiles().flatMap((file) =>
         selectAll("script:not([src])", parseHtml(file))
-          .filter((s) => attr(s, "type") !== "application/ld+json")
+          .filter((s) => !DATA_SCRIPT_TYPES.has(attr(s, "type") ?? ""))
           .map((s) => toString(s)),
       ),
     ),

@@ -115,6 +115,23 @@ export function assertMarkdownLinkPlacement(trees: ReadonlyMap<string, Root>): v
   }
 }
 
+export function avatarAsset(dir: string): string {
+  const avatars = listFiles(dir).filter((f) => /(?:^|\/)avatar[.-]/.test(f));
+  assert.equal(avatars.length, 1, avatars.join(", "));
+  const [avatar = ""] = avatars;
+  assert.match(avatar, /^assets\/avatar-[0-9a-f]{8}\.webp$/);
+  return avatar;
+}
+
+export function assertAvatarSources(dir: string, trees: ReadonlyMap<string, Root>): void {
+  const src = `/${avatarAsset(dir)}`;
+  for (const [file, tree] of trees) {
+    const avatars = selectAll("img.avatar", tree);
+    assert.ok(avatars.length > 0, file);
+    for (const img of avatars) assert.equal(attr(img, "src"), src, file);
+  }
+}
+
 export function servedFile(files: ReadonlySet<string>, pathname: string): string | undefined {
   const path = decodeURIComponent(pathname).replace(/^\//, "");
   const candidates = path === "" ? ["index.html"] : [path, `${path}.html`, `${path}/index.html`];

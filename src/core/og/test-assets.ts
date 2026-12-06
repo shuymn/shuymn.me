@@ -11,5 +11,5 @@ export const ogAssets: OgAssets = {
     brand: asset("assets/fonts/JetBrainsMono-Bold.subset.ttf"),
     date: asset("assets/fonts/JetBrainsMono-Regular.subset.ttf"),
   },
-  avatarPng: asset("public/avatar.png"),
+  avatarPng: asset("assets/avatar.png"),
 };

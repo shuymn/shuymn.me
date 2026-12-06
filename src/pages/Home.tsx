@@ -5,7 +5,7 @@ import { sectionPath } from "../core/site/routes.ts";
 import { Avatar, PersonalLinks } from "./Chrome.tsx";
 import { PostList } from "./PostList.tsx";
 
-export function Home(props: { readonly page: HomePage }) {
+export function Home(props: { readonly page: HomePage; readonly avatar: string }) {
   const { page } = props;
   const text = copy[page.locale];
   const sections = [
@@ -16,7 +16,7 @@ export function Home(props: { readonly page: HomePage }) {
     <>
       <section class="intro" aria-labelledby="intro-name">
         <div class="intro-identity">
-          <Avatar size={56} />
+          <Avatar src={props.avatar} size={56} />
           <h1 id="intro-name">{AUTHOR.name}</h1>
         </div>
         <p class="intro-bio">

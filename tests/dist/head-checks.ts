@@ -18,13 +18,44 @@ export type ExpectedHead = {
 
 const ogLocales = { ja: "ja_JP", en: "en_US" } as const;
 
+export const SPECULATION_RULES = {
+  prefetch: [
+    {
+      where: { and: [{ href_matches: "/*" }, { not: { href_matches: ["/*.md", "/*.xml", "/*.txt"] } }] },
+      eagerness: "moderate",
+    },
+  ],
+};
+
+export function speculationRules(tree: Root): unknown[] {
+  return selectAll('script[type="speculationrules"]', tree).map((s): unknown => JSON.parse(toString(s)));
+}
+
+export function assertIconLinks(tree: Root, file: string): void {
+  assert.deepEqual(
+    selectAll('link[rel="icon"], link[rel="apple-touch-icon"]', tree).map((l) => [
+      attr(l, "rel"),
+      attr(l, "type"),
+      attr(l, "sizes"),
+      attr(l, "href"),
+    ]),
+    [
+      ["icon", undefined, undefined, "/favicon.ico"],
+      ["icon", "image/png", "192x192", "/icon-192.png"],
+      ["apple-touch-icon", undefined, undefined, "/apple-touch-icon.png"],
+    ],
+    file,
+  );
+}
+
 export function assertHeadMetadata(tree: Root, expected: ExpectedHead): void {
   const { dir, file, locale, article } = expected;
   const url = new URL(urlPathForHtml(file), SITE).href;
   assert.equal(meta(tree, "viewport"), "width=device-width, initial-scale=1", file);
   assert.equal(meta(tree, "color-scheme"), "light dark", file);
   assert.ok(select('meta[charset="utf-8"]', tree), file);
-  assert.ok(select('link[rel="icon"][href="/favicon.ico"]', tree), file);
+  assertIconLinks(tree, file);
+  assert.deepEqual(speculationRules(tree), [SPECULATION_RULES], file);
   assert.equal(attr(select("html", tree), "lang"), locale, file);
   assert.equal(toString(select("title", tree) ?? tree), expected.title, file);
   const description = meta(tree, "description") ?? "";

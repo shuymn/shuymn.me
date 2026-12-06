@@ -10,9 +10,13 @@ export const FONT_FILES = {
   brand: "assets/fonts/JetBrainsMono-Bold.subset.ttf",
   date: "assets/fonts/JetBrainsMono-Regular.subset.ttf",
 } as const;
-export const AVATAR_FILE = "public/avatar.png";
+export const AVATAR_FILES = { png: "assets/avatar.png", webp: "assets/avatar.webp" } as const;
 
-export type SiteInputs = { readonly snapshot: ContentSnapshot; readonly ogAssets: OgAssets };
+export type SiteInputs = {
+  readonly snapshot: ContentSnapshot;
+  readonly ogAssets: OgAssets;
+  readonly avatarWebp: Uint8Array;
+};
 
 async function bytes(path: string): Promise<Uint8Array> {
   return new Uint8Array(await readFile(path));
@@ -23,12 +27,13 @@ export async function loadSiteInputs(options: {
   readonly postsDir: string;
 }): Promise<SiteInputs> {
   const { repoRoot, postsDir } = options;
-  const [snapshot, title, brand, date, avatarPng] = await Promise.all([
+  const [snapshot, title, brand, date, avatarPng, avatarWebp] = await Promise.all([
     loadSnapshot(new FileContentSource({ postsDir, repoRoot })),
     bytes(join(repoRoot, FONT_FILES.title)),
     bytes(join(repoRoot, FONT_FILES.brand)),
     bytes(join(repoRoot, FONT_FILES.date)),
-    bytes(join(repoRoot, AVATAR_FILE)),
+    bytes(join(repoRoot, AVATAR_FILES.png)),
+    bytes(join(repoRoot, AVATAR_FILES.webp)),
   ]);
-  return { snapshot, ogAssets: { fonts: { title, brand, date }, avatarPng } };
+  return { snapshot, ogAssets: { fonts: { title, brand, date }, avatarPng }, avatarWebp };
 }

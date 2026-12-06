@@ -5,13 +5,11 @@ import { feedPath } from "../core/site/rss.ts";
 import { homePath, sectionPath } from "../core/site/routes.ts";
 import { EmailIcon, GitHubIcon, KopjeIcon, ThemeIcons, XIcon } from "./icons.tsx";
 
-export const AVATAR_SRC = "/avatar.png";
-
-export function Avatar(props: { readonly size: number }) {
-  return <img class="avatar" src={AVATAR_SRC} width={props.size} height={props.size} alt="" />;
+export function Avatar(props: { readonly src: string; readonly size: number }) {
+  return <img class="avatar" src={props.src} width={props.size} height={props.size} alt="" />;
 }
 
-export function SiteHeader(props: { readonly locale: Locale; readonly path: string }) {
+export function SiteHeader(props: { readonly locale: Locale; readonly path: string; readonly avatar: string }) {
   const text = copy[props.locale];
   const items = [
     { label: "Articles", href: sectionPath(props.locale, "articles") },
@@ -22,7 +20,7 @@ export function SiteHeader(props: { readonly locale: Locale; readonly path: stri
       <div class="signal-bar" aria-hidden="true" />
       <div class="container header-inner">
         <a class="brand" href={homePath(props.locale)}>
-          <Avatar size={20} />
+          <Avatar src={props.avatar} size={20} />
           <span>{SITE_NAME}</span>
         </a>
         <nav aria-label={text.navLabel}>

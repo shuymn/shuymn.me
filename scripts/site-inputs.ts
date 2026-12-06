@@ -10,7 +10,6 @@ export const FONT_FILES = {
   brand: "assets/fonts/JetBrainsMono-Bold.subset.ttf",
   date: "assets/fonts/JetBrainsMono-Regular.subset.ttf",
 } as const;
-export const AVATAR_FILES = { png: "assets/avatar.png", webp: "assets/avatar.webp" } as const;
 
 export type SiteInputs = {
   readonly snapshot: ContentSnapshot;
@@ -32,8 +31,8 @@ export async function loadSiteInputs(options: {
     bytes(join(repoRoot, FONT_FILES.title)),
     bytes(join(repoRoot, FONT_FILES.brand)),
     bytes(join(repoRoot, FONT_FILES.date)),
-    bytes(join(repoRoot, AVATAR_FILES.png)),
-    bytes(join(repoRoot, AVATAR_FILES.webp)),
+    bytes(join(repoRoot, "assets/avatar.png")),
+    bytes(join(repoRoot, "assets/avatar.webp")),
   ]);
   return { snapshot, ogAssets: { fonts: { title, brand, date }, avatarPng }, avatarWebp };
 }

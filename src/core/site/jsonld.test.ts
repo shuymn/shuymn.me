@@ -5,7 +5,7 @@ import { selectAll } from "hast-util-select";
 import { toString } from "hast-util-to-string";
 import { jsx } from "hono/jsx";
 import { JsonLdScript } from "../../pages/json-ld.ts";
-import { blogPostingJsonLd, homeJsonLd, serializeJsonLd } from "./jsonld.ts";
+import { blogPostingJsonLd, homeJsonLd, serializeScriptJson } from "./jsonld.ts";
 
 const value = {
   "@context": "https://schema.org",
@@ -16,7 +16,7 @@ const value = {
 
 describe("CLAIM-12 JSON-LD serialization", () => {
   it("replaces every < with \\u003C", () => {
-    const serialized = serializeJsonLd(value);
+    const serialized = serializeScriptJson(value);
     assert.equal(serialized.includes("<"), false);
     assert.equal(serialized.split("\\u003C").length - 1, 6);
     assert.deepEqual(JSON.parse(serialized), value);

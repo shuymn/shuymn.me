@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { contentHash8 } from "../hash.ts";
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
 import { colors, og, ogBottomLine, signalBarStops } from "../../design/tokens.ts";
@@ -160,7 +160,7 @@ export async function renderOgCard(card: OgCard, assets: OgAssets): Promise<OgIm
   const png = new Uint8Array(
     new Resvg(svg, { font: { loadSystemFonts: false }, fitTo: { mode: "original" } }).render().asPng(),
   );
-  const hash8 = createHash("sha256").update(png).digest("hex").slice(0, 8);
+  const hash8 = contentHash8(png);
   const path = card.kind === "post" ? `/og/${card.locale}/${card.slug}-${hash8}.png` : `/og/default-${hash8}.png`;
   return { path, png, hash8, fontSize: layout.fontSize, lines: layout.lines };
 }

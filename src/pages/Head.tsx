@@ -1,8 +1,11 @@
 import type { Page } from "../core/site/model.ts";
 import { SPECULATION_RULES, headConstants } from "../core/site/head.ts";
+import { serializeScriptJson } from "../core/site/jsonld.ts";
 import { THEME_INIT_SCRIPT } from "../client/theme.ts";
 import type { ClientAssets } from "./assets.ts";
 import { JsonLdScript } from "./json-ld.ts";
+
+const SPECULATION_RULES_JSON = serializeScriptJson(SPECULATION_RULES);
 
 export function Head(props: { readonly page: Page; readonly assets: ClientAssets }) {
   const { head } = props.page;
@@ -43,7 +46,7 @@ export function Head(props: { readonly page: Page; readonly assets: ClientAssets
           {head.jsonLd.map((value) => (
             <JsonLdScript value={value} />
           ))}
-          <script type="speculationrules" dangerouslySetInnerHTML={{ __html: JSON.stringify(SPECULATION_RULES) }} />
+          <script type="speculationrules" dangerouslySetInnerHTML={{ __html: SPECULATION_RULES_JSON }} />
         </>
       )}
       <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />

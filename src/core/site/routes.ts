@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { contentHash8 } from "../hash.ts";
 import type { Locale, Post, Section } from "../content/types.ts";
 import { localeMeta } from "./config.ts";
 
@@ -20,7 +20,7 @@ export function sectionPath(locale: Locale, section: Section): string {
 }
 
 export function avatarPath(webp: Uint8Array): string {
-  return `/assets/avatar-${createHash("sha256").update(webp).digest("hex").slice(0, 8)}.webp`;
+  return `/assets/avatar-${contentHash8(webp)}.webp`;
 }
 
 export const EN_NOTES_ID = "notes";

@@ -4,7 +4,7 @@ import { isoDateTime } from "./dates.ts";
 
 export type JsonLd = Readonly<Record<string, unknown>>;
 
-export function serializeJsonLd(value: JsonLd): string {
+export function serializeScriptJson(value: Readonly<Record<string, unknown>>): string {
   return JSON.stringify(value).replaceAll("<", "\\u003C");
 }
 

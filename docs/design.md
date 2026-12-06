@@ -254,7 +254,7 @@ Dates, counts, and year labels use tabular figures.
 
 - Web pages use the system font stack only. The TTFs in `assets/fonts/` are used only to build OGP images.
 - Sizes are rem equivalents of 12, 13, 14, 16, 20, 24, 28, and 32px. Line heights are 1.35, 1.5, 1.7 (code), and 1.85 (body).
-- Content is at most 720px wide with a 20px gutter, an 80px date column, and main padding of 56px top and 80px bottom.
+- Content is at most 720px wide with a 20px gutter, vertically stacked date-over-title post rows, and main padding of 56px top and 80px bottom.
 - Article paragraphs and list items use `text-body`, and headings use `text-primary`. At a 16px root, H2/H3/H4 are 24/20/16px. The SVG hash is centered on the first line with an optical offset of 0.05em. Its widths are 1.0625rem, 0.9375rem, and 0.8125rem respectively. H2 retains −0.01em tracking and its divider. An H2 that starts the prose has an 8px top margin.
 - Home uses the same bold section heading and post list for Articles and Notes, with a hairline between them. Both index pages use the same year groups, post count, and primary title color.
 - The article header starts with the title, followed by the date and the translation and Markdown actions. At widths of 40rem and above, the title and metadata are centered and a muted `·` separates the metadata groups. Below 40rem, the title aligns to the start and the metadata groups sit at opposite edges. Article main padding is 2.5rem top and 3.5rem bottom on desktop, then 2rem top and 3rem bottom below 40rem.

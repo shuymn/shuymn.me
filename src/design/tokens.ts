@@ -97,7 +97,6 @@ export const space = {
 export const layout = {
   content: 720,
   gutter: 20,
-  dateColumn: 80,
   signalBarHeight: 3,
 } as const;
 

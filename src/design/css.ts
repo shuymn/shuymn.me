@@ -37,7 +37,6 @@ export function tokensCss(): string {
     `  --tracking-label: ${rem(trackingLabel)};`,
     `  --layout-content: ${rem(layout.content)};`,
     `  --layout-gutter: ${rem(layout.gutter)};`,
-    `  --layout-date-col: ${rem(layout.dateColumn)};`,
     `  --signal-bar-height: ${layout.signalBarHeight}px;`,
     `  --signal-bar: ${signalGradient()};`,
     `  --radius-sm: ${rem(radius.sm)};`,

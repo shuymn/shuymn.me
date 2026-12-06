@@ -385,24 +385,27 @@ main {
 }
 
 .post-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .post-row {
-  display: grid;
-  grid-template-columns: var(--layout-date-col) minmax(0, 1fr);
-  gap: var(--space-5);
-  padding-block: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-1);
 }
 
 .post-row time {
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
 }
 
 .post-row a {
@@ -410,7 +413,6 @@ main {
   font-weight: 500;
   line-height: var(--leading-snug);
   text-decoration: none;
-  align-self: center;
 }
 
 .post-row a:hover {
@@ -444,6 +446,7 @@ main {
 }
 
 .year-label {
+  color: var(--text-secondary);
   font-weight: 600;
 }
 
@@ -456,7 +459,7 @@ main {
 .year-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
 .notes-section .page-header h2 {

@@ -1,3 +1,4 @@
+import type { ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { defineConfig, isRunnableDevEnvironment, type Plugin, type ViteDevServer } from "vite";
 import { loadSiteInputs } from "./scripts/site-inputs.ts";
@@ -36,19 +37,25 @@ function lookup(files: ReadonlyMap<string, string | Uint8Array>, pathname: strin
   return undefined;
 }
 
-async function serveSite(server: ViteDevServer, ogCache: OgCache, url: string) {
+async function renderDevSite(server: ViteDevServer, ogCache: OgCache) {
   const environment = server.environments["ssr"];
   if (!environment || !isRunnableDevEnvironment(environment)) throw new Error("SSR environment is not runnable");
   const { renderSite } = await environment.runner.import<{ renderSite: typeof RenderSite }>("/src/render.ts");
   const inputs = await loadSiteInputs({ repoRoot, postsDir: `${repoRoot}posts` });
-  const files = await renderSite({
+  return renderSite({
     ...inputs,
     ogCache,
-    assets: { scripts: ["/@vite/client", `/${CLIENT_ENTRIES.main}`], styles: [`/${CLIENT_ENTRIES.site}`] },
+    assets: { scripts: ["/@vite/client", `/${CLIENT_ENTRIES.main}`], styles: [`/${CLIENT_ENTRIES.site}?direct`] },
   });
-  const found = lookup(files, new URL(url, "http://localhost").pathname);
-  return found ? { status: 200, ...found } : { status: 404, file: "404.html", body: files.get("404.html") ?? "" };
 }
+
+function send(res: ServerResponse, status: number, file: string, body: string | Uint8Array): void {
+  res.statusCode = status;
+  res.setHeader("Content-Type", contentTypes[file.split(".").pop() ?? ""] ?? "application/octet-stream");
+  res.end(body);
+}
+
+const VITE_INTERNAL = /^\/(?:@|src\/|node_modules\/)/;
 
 function devSite(): Plugin {
   const ogCache: OgCache = new Map();
@@ -56,14 +63,24 @@ function devSite(): Plugin {
     name: "shuymn:dev-site",
     apply: "serve",
     configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url ?? "/";
+        if (VITE_INTERNAL.test(url)) {
+          next();
+          return;
+        }
+        renderDevSite(server, ogCache)
+          .then((files) => {
+            const found = lookup(files, new URL(url, "http://localhost").pathname);
+            if (found) send(res, 200, found.file, found.body);
+            else next();
+          })
+          .catch(next);
+      });
       return () => {
-        server.middlewares.use((req, res, next) => {
-          serveSite(server, ogCache, req.url ?? "/")
-            .then(({ status, file, body }) => {
-              res.statusCode = status;
-              res.setHeader("Content-Type", contentTypes[file.split(".").pop() ?? ""] ?? "application/octet-stream");
-              res.end(body);
-            })
+        server.middlewares.use((_req, res, next) => {
+          renderDevSite(server, ogCache)
+            .then((files) => send(res, 404, "404.html", files.get("404.html") ?? ""))
             .catch(next);
         });
       };

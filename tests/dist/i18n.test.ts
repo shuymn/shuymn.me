@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { XMLParser } from "fast-xml-parser";
 import { select, selectAll } from "hast-util-select";
+import { toString } from "hast-util-to-string";
 import { SITE, attr, distDir, htmlFiles, listFiles, meta, parseHtml, runBuild } from "./helpers.ts";
 
 describe("CLAIM-18 zero EN posts in the real build", () => {
@@ -29,6 +30,8 @@ describe("CLAIM-18 EN fixture build", () => {
   const pair = "2024-03-01-pair";
   const lone = "2024-03-02-english-only";
   const control = "2024-02-01-ja-only";
+  const enArchived = "2023-06-01-en-archived";
+  const jaArchived = "2023-05-01-ja-archived";
 
   before(async () => {
     root = await mkdtemp(join(tmpdir(), "shuymn-i18n-"));
@@ -39,6 +42,11 @@ describe("CLAIM-18 EN fixture build", () => {
     await writeFile(join(posts, `${control}.md`), '---\ntitle: "日本語だけの記事"\n---\n\n日本語の本文。\n');
     await writeFile(join(posts, "en", `${pair}.md`), '---\ntitle: "A paired post"\n---\n\nEnglish body.\n');
     await writeFile(join(posts, "en", `${lone}.md`), '---\ntitle: "An English-only post"\n---\n\nStandalone body.\n');
+    await writeFile(
+      join(posts, "en", `${enArchived}.md`),
+      '---\ntitle: "An archived English post"\nsection: archive\n---\n\nOld English body.\n',
+    );
+    await writeFile(join(posts, `${jaArchived}.md`), '---\ntitle: "古い記事"\nsection: archive\n---\n\n古い本文。\n');
     await runBuild(posts, out);
   });
 
@@ -61,7 +69,7 @@ describe("CLAIM-18 EN fixture build", () => {
     const enHome = parseHtml("en.html", out);
     assert.equal(attr(select("html", enHome), "lang"), "en");
     assert.deepEqual(
-      selectAll(".post-row a", enHome).map((a) => attr(a, "href")),
+      selectAll(".list > .year-group .post-row a", enHome).map((a) => attr(a, "href")),
       [`/en/posts/${lone}`, `/en/posts/${pair}`],
     );
     const article = parseHtml(`en/posts/${pair}.html`, out);
@@ -79,6 +87,33 @@ describe("CLAIM-18 EN fixture build", () => {
     const md = readFileSync(join(out, `en/posts/${pair}.md`), "utf8");
     assert.match(md, /^lang: en$/m);
     assert.match(md, new RegExp(`^canonical: ${SITE}/en/posts/${pair}$`, "m"));
+  });
+
+  it("lists EN archive posts in an Archive section on /en and points their back link there", () => {
+    const enHome = parseHtml("en.html", out);
+    const archive = select("section#archive", enHome);
+    assert.ok(archive);
+    assert.deepEqual(
+      selectAll(".post-row a", archive).map((a) => attr(a, "href")),
+      [`/en/posts/${enArchived}`],
+    );
+    assert.equal(
+      selectAll(".post-row a", enHome).filter((a) => attr(a, "href") === `/en/posts/${enArchived}`).length,
+      1,
+    );
+    assert.equal(toString(select("h2", archive) ?? archive), "Archive");
+    const ids = selectAll("[id]", enHome).map((n) => attr(n, "id"));
+    assert.equal(new Set(ids).size, ids.length, ids.join(", "));
+    assert.equal(
+      attr(select(".post-nav .back-link", parseHtml(`en/posts/${enArchived}.html`, out)), "href"),
+      "/en#archive",
+    );
+    assert.equal(attr(select(".post-nav .back-link", parseHtml(`en/posts/${lone}.html`, out)), "href"), "/en");
+    assert.equal(attr(select(".post-nav .back-link", parseHtml(`posts/${jaArchived}.html`, out)), "href"), "/archive");
+    assert.deepEqual(
+      selectAll(".post-row a", parseHtml("archive.html", out)).map((a) => attr(a, "href")),
+      [`/posts/${jaArchived}`],
+    );
   });
 
   it("emits exact reciprocal hreflang and visible switches only for the pair", () => {

@@ -18,6 +18,12 @@ export function sectionPath(locale: Locale, section: Section): string {
   return locale === "ja" ? "/writing" : "/en";
 }
 
+export const EN_ARCHIVE_ID = "archive";
+
+export function backLinkPath(locale: Locale, section: Section): string {
+  return locale === "en" && section === "archive" ? `${homePath("en")}#${EN_ARCHIVE_ID}` : sectionPath(locale, section);
+}
+
 export const NOT_FOUND_PATH = "/404";
 
 export function htmlFileForPath(path: string): string {

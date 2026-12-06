@@ -10,7 +10,7 @@ import { copy } from "./copy.ts";
 import { displayDate, yearOf } from "./dates.ts";
 import { publicHead, type Alternate, type HeadData } from "./head.ts";
 import { blogPostingJsonLd, homeJsonLd } from "./jsonld.ts";
-import { NOT_FOUND_PATH, homePath, markdownPath, postPath, sectionPath } from "./routes.ts";
+import { NOT_FOUND_PATH, backLinkPath, homePath, markdownPath, postPath, sectionPath } from "./routes.ts";
 
 export const HOME_LATEST_COUNT = 5;
 
@@ -54,6 +54,7 @@ export type ListPage = PageBase & {
   readonly groups: readonly YearGroup[];
   readonly count: number;
   readonly range?: YearRange;
+  readonly archive?: { readonly groups: readonly YearGroup[]; readonly range: YearRange };
 };
 export type PostPage = PageBase & { readonly kind: "post"; readonly view: PostView };
 export type NotFoundPage = PageBase & { readonly kind: "notFound" };
@@ -131,7 +132,7 @@ async function buildPostView(snapshot: ContentSnapshot, post: Post, options: Bui
     feedHtml: feed.html,
     toc: page.toc,
     og,
-    sectionPath: sectionPath(post.locale, post.section),
+    sectionPath: backLinkPath(post.locale, post.section),
     ...(previous ? { previous: ref(previous) } : {}),
     ...(next ? { next: ref(next) } : {}),
     ...(translation ? { translation: ref(translation) } : {}),
@@ -182,7 +183,12 @@ export async function buildSiteModel(snapshot: ContentSnapshot, options: BuildOp
     listPage("ja", "archive", "Archive", jaArchive, copy.ja.archiveDescription, ogDefault),
   ];
   if (locales.includes("en")) {
-    pages.push(listPage("en", "writing", "Writing", select("en", "writing"), copy.en.writingDescription, ogDefault));
+    const enHome = listPage("en", "writing", "Writing", select("en", "writing"), copy.en.writingDescription, ogDefault);
+    const enArchive = select("en", "archive");
+    const enArchiveRange = yearRange(enArchive);
+    pages.push(
+      enArchiveRange ? { ...enHome, archive: { groups: groupByYear(enArchive), range: enArchiveRange } } : enHome,
+    );
   }
   for (const view of posts) {
     pages.push({

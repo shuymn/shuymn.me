@@ -1,5 +1,6 @@
 ---
 title: "英語の翻訳や文法校正ソフトウェアに課金した"
+description: "DeepL、Grammarly、Ludwigの年間プランを契約した感想で、DeepLはほぼお布施、Grammarlyは使い続ける予定、Ludwigは自分のユースケースに合わず続けない見込みだ。"
 ---
 
 - DeepL

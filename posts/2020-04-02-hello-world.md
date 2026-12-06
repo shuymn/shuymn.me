@@ -1,5 +1,6 @@
 ---
 title: "Hello World"
+description: "shuymn.me を Gatsby と Netlify で改装し、Markdown でブログを書けるようにした。あわせて FE の勉強、IIDX で IX と GENE を新たにクリアしたこと、リモートワークが始まった近況を記録した。"
 section: notes
 ---
 

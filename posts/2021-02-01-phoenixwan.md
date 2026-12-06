@@ -1,5 +1,6 @@
 ---
 title: "PHOENIXWANを買った"
+description: "2020年末に購入したPHOENIXWANが届き、半月使ってかなり満足している。マイクロスイッチをオムロンD2MV-01-1C3、バネを三和電子OBSA-SP-50gに換装し、皿の裏にフェルトを貼った。"
 section: notes
 ---
 

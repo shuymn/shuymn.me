@@ -1,5 +1,6 @@
 ---
 title: "携帯回線の整理をした"
+description: "親が払っていた携帯料金を自分で払うことにして、iPhone、iPad、Androidスマホ、固定回線の冗長化用の回線をpovo2.0、IIJmio、楽天モバイルに整理し、月7000円ぐらいから2000円ぐらいにした。"
 section: notes
 ---
 

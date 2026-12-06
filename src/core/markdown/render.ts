@@ -36,6 +36,29 @@ function element(tagName: string, properties: Element["properties"], children: E
   return { type: "element", tagName, properties, children };
 }
 
+function headingAnchorIcon(): Element {
+  return element(
+    "svg",
+    {
+      className: ["heading-anchor-icon"],
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2.1",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      ariaHidden: "true",
+      focusable: "false",
+    },
+    [
+      element("line", { x1: "4", y1: "9", x2: "20", y2: "9" }),
+      element("line", { x1: "4", y1: "15", x2: "20", y2: "15" }),
+      element("line", { x1: "10", y1: "3", x2: "8", y2: "21" }),
+      element("line", { x1: "16", y1: "3", x2: "14", y2: "21" }),
+    ],
+  );
+}
+
 function contractPlugin(options: { readonly sourcePath: string }) {
   return (tree: MdastRoot, file: VFile) => {
     assertContract(tree, String(file.value), options.sourcePath);
@@ -177,7 +200,7 @@ function pageTransforms(options: { readonly locale: Locale }) {
         const anchor = element(
           "a",
           { className: ["heading-anchor"], href: `#${id}`, ariaLabel: text.anchor(toString(node)) },
-          [{ type: "text", value: "#" }],
+          [headingAnchorIcon()],
         );
         parent.children[index] = element("div", { className: ["heading", `heading-${node.tagName}`] }, [anchor, node]);
         return SKIP;

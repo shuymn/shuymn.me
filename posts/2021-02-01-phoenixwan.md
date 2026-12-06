@@ -1,6 +1,6 @@
 ---
 title: "PHOENIXWANを買った"
-section: archive
+section: notes
 ---
 
 去年末に購入した。

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { distDir, listFiles, repoRoot, signalProcessGroup, stopProcessGroup } from "./helpers.ts";
@@ -18,6 +20,7 @@ let pgid: number | undefined;
 let exitReason: string | undefined;
 let origin = "";
 let log = "";
+let scratch: string | undefined;
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -61,6 +64,7 @@ async function get(path: string): Promise<{ status: number; headers: Headers; bo
 
 describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_000 }, () => {
   before(async () => {
+    scratch = await mkdtemp(join(tmpdir(), "shuymn-wrangler-"));
     process.once("SIGINT", onSignal);
     process.once("SIGTERM", onSignal);
     const port = await freePort();
@@ -78,6 +82,8 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
         String(port),
         "--inspector-port",
         String(await freePort()),
+        "--persist-to",
+        join(scratch, "state"),
         "--show-interactive-dev-session=false",
         "--log-level",
         "warn",
@@ -86,7 +92,7 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
         cwd: repoRoot,
         detached: true,
         stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" },
+        env: { ...process.env, XDG_CONFIG_HOME: scratch, WRANGLER_SEND_METRICS: "false", CI: "1" },
       },
     );
     pgid = child.pid;
@@ -103,6 +109,7 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     } finally {
       process.removeListener("SIGINT", onSignal);
       process.removeListener("SIGTERM", onSignal);
+      if (scratch !== undefined) await rm(scratch, { recursive: true, force: true });
     }
   });
 
@@ -174,6 +181,14 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     }
   });
 
+  it("returns 404 without a redirect for the retired list routes", async () => {
+    for (const path of ["/writing", "/archive"]) {
+      const response = await get(path);
+      assert.equal(response.status, 404, path);
+      assert.equal(response.headers.get("location"), null, path);
+    }
+  });
+
   it("redirects the legacy sitemap URLs to /sitemap.xml with 301", async () => {
     for (const path of ["/sitemap-index.xml", "/sitemap-0.xml"]) {
       const response = await get(path);
@@ -184,7 +199,7 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
   });
 
   it("serves the list pages and applies the global security headers", async () => {
-    for (const path of ["/", "/writing", "/archive", "/rss.xml", "/llms.txt", "/robots.txt"]) {
+    for (const path of ["/", "/articles", "/notes", "/rss.xml", "/llms.txt", "/robots.txt"]) {
       const response = await get(path);
       assert.equal(response.status, 200, path);
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");

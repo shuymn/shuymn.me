@@ -14,15 +14,11 @@ export function homePath(locale: Locale): string {
 }
 
 export function sectionPath(locale: Locale, section: Section): string {
-  if (section === "archive") return "/archive";
-  return locale === "ja" ? "/writing" : "/en";
+  if (section === "notes") return "/notes";
+  return locale === "ja" ? "/articles" : "/en";
 }
 
-export const EN_ARCHIVE_ID = "archive";
-
-export function backLinkPath(locale: Locale, section: Section): string {
-  return locale === "en" && section === "archive" ? `${homePath("en")}#${EN_ARCHIVE_ID}` : sectionPath(locale, section);
-}
+export const EN_NOTES_ID = "notes";
 
 export const NOT_FOUND_PATH = "/404";
 

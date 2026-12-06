@@ -1,6 +1,6 @@
 ---
 title: "Steamのオータムセールで買ったゲーム"
-section: archive
+section: notes
 ---
 
 - Terraria

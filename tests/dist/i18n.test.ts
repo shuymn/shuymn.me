@@ -39,8 +39,8 @@ describe("CLAIM-18 EN fixture build", () => {
   const pair = "2024-03-01-pair";
   const lone = "2024-03-02-english-only";
   const control = "2024-02-01-ja-only";
-  const enArchived = "2023-06-01-en-archived";
-  const jaArchived = "2023-05-01-ja-archived";
+  const enNote = "2023-06-01-en-note";
+  const jaNote = "2023-05-01-ja-note";
 
   before(async () => {
     root = await mkdtemp(join(tmpdir(), "shuymn-i18n-"));
@@ -52,10 +52,10 @@ describe("CLAIM-18 EN fixture build", () => {
     await writeFile(join(posts, "en", `${pair}.md`), '---\ntitle: "A paired post"\n---\n\nEnglish body.\n');
     await writeFile(join(posts, "en", `${lone}.md`), '---\ntitle: "An English-only post"\n---\n\nStandalone body.\n');
     await writeFile(
-      join(posts, "en", `${enArchived}.md`),
-      '---\ntitle: "An archived English post"\nsection: archive\n---\n\nOld English body.\n',
+      join(posts, "en", `${enNote}.md`),
+      '---\ntitle: "An English note"\nsection: notes\n---\n\nOld English body.\n',
     );
-    await writeFile(join(posts, `${jaArchived}.md`), '---\ntitle: "古い記事"\nsection: archive\n---\n\n古い本文。\n');
+    await writeFile(join(posts, `${jaNote}.md`), '---\ntitle: "古い記事"\nsection: notes\n---\n\n古い本文。\n');
     await runBuild(posts, out);
   });
 
@@ -78,7 +78,7 @@ describe("CLAIM-18 EN fixture build", () => {
     const enHome = parseHtml("en.html", out);
     assert.equal(attr(select("html", enHome), "lang"), "en");
     assert.deepEqual(
-      selectAll(".list > .year-group .post-row a", enHome).map((a) => attr(a, "href")),
+      selectAll(".list-articles > .year-group .post-row a", enHome).map((a) => attr(a, "href")),
       [`/en/posts/${lone}`, `/en/posts/${pair}`],
     );
     const article = parseHtml(`en/posts/${pair}.html`, out);
@@ -98,30 +98,37 @@ describe("CLAIM-18 EN fixture build", () => {
     assert.match(md, new RegExp(`^canonical: ${SITE}/en/posts/${pair}$`, "m"));
   });
 
-  it("lists EN archive posts in an Archive section on /en and points their back link there", () => {
+  it("lists EN Notes under /en#notes and JA Notes under /notes", () => {
     const enHome = parseHtml("en.html", out);
-    const archive = select("section#archive", enHome);
-    assert.ok(archive);
+    const notes = select("section#notes", enHome);
+    assert.ok(notes);
     assert.deepEqual(
-      selectAll(".post-row a", archive).map((a) => attr(a, "href")),
-      [`/en/posts/${enArchived}`],
+      selectAll(".post-row a", enHome).map((a) => attr(a, "href")),
+      [`/en/posts/${lone}`, `/en/posts/${pair}`, `/en/posts/${enNote}`],
     );
-    assert.equal(
-      selectAll(".post-row a", enHome).filter((a) => attr(a, "href") === `/en/posts/${enArchived}`).length,
-      1,
-    );
-    assert.equal(toString(select("h2", archive) ?? archive), "Archive");
+    assert.equal(toString(select("h2", notes) ?? notes), "Notes");
+    assert.equal(toString(select(".page-count", notes) ?? notes), "1 posts");
     const ids = selectAll("[id]", enHome).map((n) => attr(n, "id"));
     assert.equal(new Set(ids).size, ids.length, ids.join(", "));
-    assert.equal(
-      attr(select(".post-nav .back-link", parseHtml(`en/posts/${enArchived}.html`, out)), "href"),
-      "/en#archive",
-    );
-    assert.equal(attr(select(".post-nav .back-link", parseHtml(`en/posts/${lone}.html`, out)), "href"), "/en");
-    assert.equal(attr(select(".post-nav .back-link", parseHtml(`posts/${jaArchived}.html`, out)), "href"), "/archive");
     assert.deepEqual(
-      selectAll(".post-row a", parseHtml("archive.html", out)).map((a) => attr(a, "href")),
-      [`/posts/${jaArchived}`],
+      selectAll(".site-header nav a", enHome).map((a) => attr(a, "href")),
+      ["/en", "/notes"],
+    );
+    assert.deepEqual(
+      selectAll(".post-row a", parseHtml("notes.html", out)).map((a) => attr(a, "href")),
+      [`/posts/${jaNote}`],
+    );
+  });
+
+  it("renders adjacent navigation only when a post has a neighbor in its locale and section", () => {
+    for (const file of [`en/posts/${enNote}.html`, `posts/${jaNote}.html`]) {
+      const tree = parseHtml(file, out);
+      assert.equal(select(".post-nav", tree), undefined);
+    }
+    const latest = parseHtml(`en/posts/${lone}.html`, out);
+    assert.deepEqual(
+      selectAll(".post-nav > a", latest).map((a) => attr(a, "href")),
+      [`/en/posts/${pair}`],
     );
   });
 
@@ -129,7 +136,7 @@ describe("CLAIM-18 EN fixture build", () => {
     const articles: Record<string, string> = {
       [pair]: "A paired post",
       [lone]: "An English-only post",
-      [enArchived]: "An archived English post",
+      [enNote]: "An English note",
     };
     const enPages = htmlFiles(out).filter((file) => file === "en.html" || file.startsWith("en/"));
     assert.deepEqual(enPages, [
@@ -165,7 +172,7 @@ describe("CLAIM-18 EN fixture build", () => {
   });
 
   it("reproduces the exact EN source body bytes under the generated frontmatter", () => {
-    for (const slug of [pair, lone, enArchived]) {
+    for (const slug of [pair, lone, enNote]) {
       const source = readFileSync(join(posts, "en", `${slug}.md`));
       const emitted = readFileSync(join(out, "en/posts", `${slug}.md`));
       const sourceClose = source.indexOf("\n---\n", 3);

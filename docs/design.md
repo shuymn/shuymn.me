@@ -1,6 +1,6 @@
 # shuymn.me Design
 
-Status: fixed scope approved by owner; provisional choices marked in §3.3 (branch `feat/rebuild-vite-hono`). Visual source of truth: `docs/design/shuymn-me.pen`.
+Status: owner-approved scope. Provisional choices are marked in §3.3. The Pencil file is the visual reference for the shared layout and OGP card, and §4 specifies the Articles and Notes UI.
 
 ## 1. Purpose and Non-Goals
 
@@ -22,19 +22,21 @@ The site uses `trailingSlash: "never"`. Every path below is a file in `dist/`, s
 
 | Path | Content | Notes |
 | --- | --- | --- |
-| `/` | Home | Intro (avatar, placeholder bio, `GitHub / X / Email` (`mailto:mail@shuymn.me`) with `rel="me"` on identity links), latest 5 Main posts plus `All writing →`, Archive teaser (derived year range and count linking `/archive`), footer `© shuymn · RSS · llms.txt` |
-| `/writing` | Main (`writing`) posts | Grouped by year, newest first, with a post count |
-| `/archive` | Archive posts | Grouped by year, newest first, with year range and count |
-| `/posts/<slug>` | Article (all JA posts) | Meta row: `YYYY.MM.DD`, `Archive` badge if archived, `.md` link, language switch if a pair exists. Then optional `statusNote` callout, TOC when at least 3 H2–H3 headings, body, author row (avatar, bio, `GitHub / X / Email`, optional GitHub source/history links when `repoPath` is set), and prev/next within the same locale and section plus a back link to the section list |
+| `/` | Home | Shu YAMANI’s intro with avatar, bio, and identity icons. Articles and Notes each show their latest five JA posts with full dates and a link to the complete list |
+| `/articles` | JA Articles | Grouped by year, newest first, with a post count |
+| `/notes` | JA Notes | Grouped by year, newest first, with the same typography and count format as Articles |
+| `/posts/<slug>` | Post (all JA posts) | Title, then metadata with date, optional language switch, and raw Markdown icon. An optional status note and TOC precede the body. The footer shows History when a repository path is available, then the author box. Adjacent post navigation follows when a neighbor exists in the same locale and section |
 | `/posts/<slug>.md` | Raw Markdown | `Content-Type: text/markdown; charset=utf-8` and `Link: <https://shuymn.me/posts/<slug>>; rel="canonical"`. Discovered via `<link rel="alternate" type="text/markdown">` |
-| `/rss.xml` | RSS 2.0 | Main posts only, full text in the `feed` variant |
+| `/rss.xml` | RSS 2.0 | JA Articles only, full text in the `feed` variant |
 | `/og/default-<hash8>.png`, `/og/<locale>/<slug>-<hash8>.png` | 1200×630 PNG | `<hash8>` is the first 8 hex digits of the SHA-256 of the PNG bytes |
 | `/sitemap.xml` | XML sitemap | Every generated public HTML page; excludes 404 and ungenerated `/en` routes |
 | `/robots.txt` | Robots | `User-agent: *`, `Allow: /`, `Sitemap: https://shuymn.me/sitemap.xml` |
-| `/llms.txt` | Machine index | Site overview, then Main posts and any EN posts as links to their `.md` URLs with descriptions. Titles and descriptions collapse whitespace to one line and escape inline Markdown syntax so their text survives parsing |
+| `/llms.txt` | Machine index | Site overview, `## Articles` for JA Articles, and `## English` when EN Articles exist. Each entry links to its `.md` URL with a description. Titles and descriptions collapse whitespace to one line and escape inline Markdown syntax so their text survives parsing |
 | `404.html` (fallback artifact) | Not found | Served by `not_found_handling: "404-page"` with status 404 on missing paths (direct `/404.html` redirects to `/404` under `drop-trailing-slash`). Has `noindex, nofollow` and no canonical |
-| `/en`, `/en/posts/<slug>`, `/en/posts/<slug>.md`, `/en/rss.xml` | English | Generated only when `posts/en/` contains at least one post. `/en` lists EN Main posts and, when EN archive posts exist, an `Archive` section (`id="archive"`) |
+| `/en`, `/en/posts/<slug>`, `/en/posts/<slug>.md`, `/en/rss.xml` | English | Generated when `posts/en/` contains a post. `/en` lists EN Articles and includes an EN Notes group (`/en#notes`) when EN Notes exist |
 | `_redirects` | 301 rules | Permanent redirects from legacy `/sitemap-index.xml` and `/sitemap-0.xml` to `/sitemap.xml`; all 23 legacy `/posts/<slug>` URLs are preserved directly |
+
+Requests to `/writing` and `/archive` return 404.
 
 Static response headers (generated into `dist/_headers` by the build; fails explicitly if rule count exceeds Cloudflare's 100-rule limit):
 
@@ -47,10 +49,10 @@ Static response headers (generated into `dist/_headers` by the build; fails expl
 
 - **Paths.** JA posts live in `posts/YYYY-MM-DD-<slug>.md` and EN posts in `posts/en/YYYY-MM-DD-<slug>.md`.
 - **Slug and date.** The slug is the whole extensionless filename, so the date prefix is part of the URL. The slug must match `^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$`, and the prefix must be a real calendar date. `publishedOn` (`YYYY-MM-DD`) comes from that prefix. Neither the slug nor the date is ever stored in frontmatter.
-- **Frontmatter.** Valibot `v.strictObject` rejects unknown keys (and the YAML parser rejects duplicate keys). The loader rejects characters forbidden by XML 1.0 before trimming frontmatter text.
+- **Frontmatter.** Valibot `v.strictObject` rejects unknown keys, and the YAML parser rejects duplicate keys. The loader rejects characters forbidden by XML 1.0 before trimming frontmatter text.
   - `title`: required trimmed non-empty string.
   - `description`: optional trimmed non-empty string.
-  - `section`: optional `"writing" | "archive"`, default `"writing"`.
+  - `section`: optional `"articles" | "notes"`, default `"articles"`. Both sections publish at the same post URL pattern.
   - `statusNote`: optional trimmed non-empty string, rendered as a callout.
   - (`tags` is intentionally deferred until tag rendering exists; do not silently accept unused frontmatter fields.)
 - **Snapshot invariants.** Validated identically in core after `ContentSource.load()` for every adapter (file or in-memory). The build fails when any of these is broken:
@@ -79,7 +81,7 @@ The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm`
   - Shiki highlights with `themes: { light, dark }` and `defaultColor: false`, emitting `--shiki-light`/`--shiki-dark` per token. CSS resolves them with `light-dark()`.
   - Shiki loads only the languages on an allowlist. A fence with an unknown or missing language renders as plain text, and its label shows the info string or `text`.
   - Each block is wrapped in `<figure>` with a header holding the language label, an empty `role="status"` element, and a Copy button. The `<pre>` has `tabindex="0"`, `role="region"`, and `aria-label="<lang> code"`.
-- **Heading anchors.** H2–H4 get a `#` permalink as a sibling link, not a child of the heading, so the heading's accessible name stays clean.
+- **Heading anchors.** H2–H4 get a sibling permalink with a decorative SVG hash and an accessible name derived from the heading. The heading itself keeps its authored text.
 - **TOC.** H2–H3 entries (`depth`, `id`, `text`) are returned as `toc`. The page shows them as a nested `<ol>` only when there are 3 or more.
 
 **`feed` variant**
@@ -101,16 +103,16 @@ The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm`
   - `article:published_time` on articles.
   - Twitter `summary_large_image` with `twitter:title`, `twitter:description`, `twitter:image`, and `twitter:creator` `@shuymn`.
   - `<link rel="alternate" type="application/rss+xml">` pointing to the feed for the page's locale.
-- **JSON-LD.** `/` has `Person` (name, url, `sameAs` GitHub/X) and `WebSite`. Articles have `BlogPosting`: `headline`, `description`, `datePublished`, `inLanguage`, `url`, `mainEntityOfPage`, `image`, and `author`. The serializer uses `JSON.stringify(value).replaceAll("<", "\\u003C")` inside `<script type="application/ld+json">` so `</script>` cannot break out of the script element.
+- **JSON-LD.** `/` and `/en` each have `Person` (name `Shu YAMANI`, URL, and `sameAs` for GitHub, Kopje, and X) and `WebSite`. Posts have `BlogPosting`: `headline`, `description`, `datePublished`, `inLanguage`, `url`, `mainEntityOfPage`, `image`, and `author`. The serializer uses `JSON.stringify(value).replaceAll("<", "\\u003C")` inside `<script type="application/ld+json">` so `</script>` cannot break out of the script element.
 - **`.md` output.** Generated from the `Post` model (expanding the legacy title-only frontmatter to `title`, `description`, `published`, `lang`, `canonical`) followed by the exact source body bytes starting immediately after the closing frontmatter delimiter line (`---` + `\n`), preserving leading blank lines and final newline byte for byte.
-- **RSS.** RSS 2.0 with `content:encoded` (full `feed` HTML in CDATA, safely splitting any `]]>` sequence), `description` (the resolved description), `pubDate` (RFC 822 `+0900`), `guid isPermaLink="true"` (the canonical URL), and `atom:link rel="self"`. All Main (`writing`) posts for that locale are included; there is no item limit.
+- **RSS.** RSS 2.0 with `content:encoded` (full `feed` HTML in CDATA, safely splitting any `]]>` sequence), `description` (the resolved description), `pubDate` (RFC 822 `+0900`), `guid isPermaLink="true"` (the canonical URL), and `atom:link rel="self"`. Every Article in the feed’s locale is included, with no item limit.
 - **Sitemap.** Uses `<loc>` only. `lastmod` is omitted because file times are not reproducible in CI.
 
 ### 2.5 Localization
 
-- Locales form the closed set `ja` (default, unprefixed, `<html lang="ja">`) and `en` (`/en` prefix, `<html lang="en">`). Shared top-level nav labels (`Writing`, `Archive`) stay consistent while accessible labels, language-switch copy, and 404 text are localized per locale.
+- Locales form the closed set `ja` (default, unprefixed, `<html lang="ja">`) and `en` (`/en` prefix, `<html lang="en">`). Shared top-level nav labels (`Articles`, `Notes`) stay consistent while accessible labels, language-switch copy, and 404 text are localized per locale.
 - **No EN posts.** When `posts/en/` is empty or missing, the build emits no `/en*` file and no `/en` link, `hreflang`, or language switch.
-- **EN posts exist.** `/en` lists EN Main (`writing`) posts by year, followed by an `Archive` section (`id="archive"`, grouped by year with range and count) only when EN archive posts exist. `/en/rss.xml` carries EN Main posts, and EN prev/next stays within the same locale and section. Back links point EN Main articles to `/en` and EN archived articles to `/en#archive`, never to the JA-only `/archive`. Standalone EN posts are permitted without a JA pair; when a JA/EN pair shares a slug, both pages emit a visible switch and reciprocal absolute `hreflang` links (`ja`, `en`, and `x-default` pointing to the JA URL). Unpaired pages emit no `hreflang`.
+- **EN posts exist.** `/en` lists EN Articles by year and adds a Notes group at `#notes` if EN Notes exist. Both groups display a post count. The EN header links Articles to `/en` and Notes to the shared JA `/notes` list. `/en/rss.xml` carries EN Articles. Previous and next links stay within the same locale and section. Standalone EN posts are permitted. When a JA/EN pair shares a slug, both pages emit a visible switch and reciprocal absolute `hreflang` links (`ja`, `en`, and `x-default` pointing to the JA URL). Unpaired pages omit `hreflang`.
 - Nothing in the HTML marks a page as auto-translated.
 
 ### 2.6 OGP images
@@ -142,7 +144,7 @@ The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm`
 | `src/design/` | `tokens.ts` (the single source for colors, type scale, and spacing), generated CSS custom properties, Shiki themes, stylesheets | nothing outside `src/design/` |
 | `src/pages/` | `hono/jsx` page and layout components; pure functions of route data | `src/core/` types, `src/design/` |
 | `src/render.ts` | Side-effect-free SSR render entry exporting `renderSite()` for both dev middleware and `scripts/build.ts` | `src/core/*`, `src/pages/*`, `src/design/*` |
-| `src/client/` | Theme toggle, Copy button, TOC current-section tracking | DOM only |
+| `src/client/` | Theme toggle and Copy button | DOM only |
 | `scripts/build.ts` | Rejects output paths that overlap either the default or selected post corpus, including resolved EN directories, before cleaning. Builds Vite client assets, loads `src/render.ts` through Vite's SSR module runner, and writes HTML/MD/RSS/sitemap/OGP/static files/`dist/_headers`/`dist/_redirects` | everything |
 | `vite.config.ts` | Side-effect-free config: dev middleware calling `src/render.ts` per request, and hashed client assets build under `/assets/` | `src/render.ts` via Vite module runner |
 
@@ -163,7 +165,7 @@ interface ContentSource { load(): Promise<ContentSnapshot> }
 type ContentSnapshot = { readonly posts: readonly Post[] }
 ```
 
-A `Post` has the following fields: `locale`, `slug`, `publishedOn`, `title`, `description?`, `section`, `statusNote?`, `markdown`, `sourcePath` (diagnostic), and `repoPath?` (optional git-relative path for public source/history links). Snapshot validation in §2.2 runs in core whatever the source, and every output derives from the snapshot.
+A `Post` has the following fields: `locale`, `slug`, `publishedOn`, `title`, `description?`, `section`, `statusNote?`, `markdown`, `sourcePath` (diagnostic), and `repoPath?` (optional git-relative path for the public History link). Snapshot validation in §2.2 runs in core whatever the source, and every output derives from the snapshot.
 
 A future Nostr source would read a signed, owner-exported NIP-23 snapshot committed to the repository. CI never fetches from a live relay or holds the owner's private key. This is a conceptual mapping note only (not part of cutover acceptance; multi-locale event identity is intentionally left open):
 
@@ -173,7 +175,7 @@ A future Nostr source would read a signed, owner-exported NIP-23 snapshot commit
 | `title` | `title` tag |
 | `description` | `summary` tag |
 | `publishedOn` | `published_at` (00:00 `SITE_TIME_ZONE`, in seconds) |
-| `section` | `t` tag (`archive` marks archive) |
+| `section` | `t` tag (`articles` or `notes`) |
 | `locale` | NIP-32 `L`/`l` language label |
 | `markdown` | event `content` (the CommonMark + GFM subset of §2.3) |
 
@@ -187,13 +189,15 @@ A future Nostr source would read a signed, owner-exported NIP-23 snapshot commit
 | Backslash-only hard breaks; trailing whitespace and block-final `\` fail the build | Settled | The corpus already uses `\`; the rule removes invisible markup and stray literal backslashes |
 | Two render variants (`page`, `feed`) | Settled | Feed readers drop CSS variables and need absolute URLs |
 | Custom Shiki light/dark themes built from `tokens.ts` | Settled | Built-in `github-light`/`github-dark` comment color reaches only 4.28:1 and 3.85:1 on `bg-code` |
+| Articles and Notes share one layout and URL pattern for posts | Settled | Both sections have equal visual weight. Article-only RSS and `llms.txt` keep those outputs focused when Notes are frequent |
+| Code uses MIT and post content uses CC BY 4.0 | Settled | The site footer links to the content license |
 | B-Center article typography at 720px | Settled | Centered desktop titles and metadata, start-aligned mobile headers, and clearer separation between headings and prose |
 | Content-hashed OGP paths `/og/default-<hash8>.png` and `/og/<locale>/<slug>-<hash8>.png` | Settled | A changed card gets a new URL, permitting a fresh fetch once consumers re-read page metadata |
 | `.md` regenerated from the `Post` model | Settled | Gives the same output for any `ContentSource`; expands public frontmatter (`description`, `published`, `lang`, `canonical`) while preserving exact body bytes |
 | Exact generated `dist/_headers` rules for `.md` and hashed assets (budget <= 100) | Settled | Wrangler's asset worker applies wildcard `_headers` rules to 404 fallback responses too; exact rules prevent Markdown MIME/Link or immutable cache on missing URLs |
 | Permanent 301 redirects for `/sitemap-index.xml` and `/sitemap-0.xml` to `/sitemap.xml` | Settled | Preserves existing crawler discovery across the Astro sitemap cutover |
 | OGP title size steps 56 → 48 → 40 px with 1,032px line-width budget | Provisional | Verify all 23 current titles fit; tune the steps when a longer title appears |
-| No SmartyPants | Provisional | One Main post (`2021-04-24-…`) changes from curly to straight quotes compared with the legacy site; needs owner visual sign-off |
+| No SmartyPants | Provisional | One Article (`2021-04-24-…`) changes from curly to straight quotes compared with the legacy site; needs owner visual sign-off |
 | Rewrite the single raw HTML use `CO<sub>2</sub>` as `CO₂` | Provisional | Required by the raw-HTML rule; it is the only source edit that changes characters (alongside the 7 stray terminal `\` deletions) |
 
 ### 3.4 Toolchain and supply chain
@@ -223,7 +227,7 @@ HTML files are written as `dist/<route>.html` (`dist/index.html` for `/`). Raw M
 
 ## 4. Visual and Accessibility Contract
 
-The `.pen` file is the visual reference. Web tokens are defined in `src/design/tokens.ts`.
+Web tokens are defined in `src/design/tokens.ts`. Use the `.pen` file for the shared shell and OGP reference, and the layouts below for the current routes.
 
 **Color tokens.** Text and accent tokens meet ≥4.5:1 on `bg-page`, `bg-subtle`, and `bg-code` (minimum: light `text-muted` 4.77:1). `border-strong` meets ≥3:1 for non-text UI.
 
@@ -237,13 +241,25 @@ The `.pen` file is the visual reference. Web tokens are defined in `src/design/t
 
 **Signal bar.** A 3px hard-stop gradient of `#063B59`, `#0A5C4B`, `#00A87E`, `#64EBD8`, and `#B4FBF4`, with stop positions responsive to width.
 
+**Font roles.**
+
+| Stack | Roles |
+| --- | --- |
+| `--font-sans` | Prose, headings, Home section headings and all-posts links, TOC label, author role, History, adjacent post labels, and footer attribution |
+| `--font-mono` | Site brand, footer RSS and llms.txt links, dates, counts and year labels, inline code, code blocks, and code headers |
+
+Dates, counts, and year labels use tabular figures.
+
 **Type and layout.**
 
 - Web pages use the system font stack only. The TTFs in `assets/fonts/` are used only to build OGP images.
 - Sizes are rem equivalents of 12, 13, 14, 16, 20, 24, 28, and 32px. Line heights are 1.35, 1.5, 1.7 (code), and 1.85 (body).
 - Content is at most 720px wide with a 20px gutter, an 80px date column, and main padding of 56px top and 80px bottom.
-- Article paragraphs and list items use `text-body`, while headings use `text-primary`. At a 16px root, H2/H3/H4 are 24/20/16px and the H2 permalink is 20px. H2 has −0.01em tracking and 52px above versus 29px below, including the divider. An H2 that starts the prose has an 8px top margin.
-- The article title and metadata are centered at widths of 40rem and above, with a muted `·` between the date/badge and link groups. Below 40rem, the title is start-aligned and metadata groups sit at opposite edges without the separator.
+- Article paragraphs and list items use `text-body`, and headings use `text-primary`. At a 16px root, H2/H3/H4 are 24/20/16px. The SVG hash is centered on the first line with an optical offset of 0.05em. Its widths are 1.0625rem, 0.9375rem, and 0.8125rem respectively. H2 retains −0.01em tracking and its divider. An H2 that starts the prose has an 8px top margin.
+- Home uses the same bold section heading and post list for Articles and Notes, with a hairline between them. Both index pages use the same year groups, post count, and primary title color.
+- The article header starts with the title, followed by the date and the translation and Markdown actions. At widths of 40rem and above, the title and metadata are centered and a muted `·` separates the metadata groups. Below 40rem, the title aligns to the start and the metadata groups sit at opposite edges. Article main padding is 2.5rem top and 3.5rem bottom on desktop, then 2rem top and 3rem bottom below 40rem.
+- A right-aligned History action appears directly above the author box when `repoPath` is present. The author box has a 36px avatar, the name and role, and the identity links. Previous and next occupy the first and second columns respectively at widths of 40rem and above. Below 40rem, they stack in one column. The navigation is present when either neighbor exists.
+- The footer pairs `© Shu YAMANI · CC BY 4.0` with RSS and llms.txt links on the opposite side. History and footer attribution use centered flex items and apply `text-box: trim-both cap alphabetic` directly to the short Latin labels. The copyright symbol uses a fixed Latin font and normalized line height. Browsers that lack text-box trimming use normal font metrics.
 
 **Theme.**
 
@@ -257,31 +273,30 @@ The `.pen` file is the visual reference. Web tokens are defined in `src/design/t
 
 - **Landmarks and labels.**
   - The page has a skip link and the landmarks `header`, `nav`, `main`, `article`, and `footer`.
-  - The active nav item uses `aria-current="page"` strictly on the exact current URL (`/writing` or `/archive`) with an underline, so it is not indicated by color alone; article pages do not attach `aria-current="page"` to parent nav items.
-  - The TOC marks the current section with `aria-current="true"`.
+  - The active nav item uses `aria-current="page"` and an underline strictly on the exact list URL (`/articles`, `/notes`, or `/en` in the EN header).
+  - The TOC is a static list of fragment links.
 - **Focus.** `:focus-visible` uses an `outline` with `outline-offset` in `focus-ring`.
 - **Sizing.**
   - Header, footer, and code header bars take their height from padding, never from a fixed `height`/`block-size`.
-  - The theme toggle and Copy button are at least 24×24 CSS px.
+  - The theme toggle, Copy button, and article Markdown action have targets of at least 24×24 CSS px. The identity links have targets of at least 28×28 CSS px. The first icon aligns optically with the Home intro text, and the author icons align toward the right edge on desktop and the start edge below 40rem.
 - **Text wrapping.** Headings and the intro use `text-wrap: balance`. Prose paragraphs and list items use `text-wrap: pretty`. H1–H4 use `text-spacing-trim: trim-start` for leading full-width punctuation where supported.
 - **Code blocks.** They scroll horizontally (`overflow-x: auto`).
 - **Copy button.** The visible label stays `Copy`, and visually hidden text completes a stable name per block (`Copy bash code`, numbered `Copy bash code 1`, `Copy bash code 2` when a language repeats). The result (`Copied` / `Failed`) goes into a sibling `role="status"` element that exists in the HTML before any click and sits outside the button, so the button's name never changes. Each click cancels the previous announcement and reset. The 2-second reset starts when the animation frame writes the latest result, and the button is never disabled.
 - **Link placement.**
-  - `GitHub / X / Email` appear only in the Home intro and the article author row.
-  - `RSS / llms.txt` appear only in the footer.
-  - `.md` appears only in the article meta row.
+  - GitHub, Kopje, X, and Email appear in that order in the Home intro and author box. The first three links use `rel="me"`. Each link has an accessible label and a matching tooltip.
+  - The footer uses `rel="license"` for the link to CC BY 4.0, followed by a separate group of RSS and llms.txt links. RSS and llms.txt appear only in the footer.
+  - The visible raw Markdown action appears only in the article metadata, with a localized accessible name and a `Raw Markdown (.md)` tooltip. Core icons are inline SVGs with `aria-hidden="true"` and `focusable="false"`. They keep their size under flex pressure and use semantic foregrounds that meet at least 3:1 contrast in both color schemes.
 - **Avatar.** `public/avatar.png` is a committed 112×112 downscale of `docs/design/avatar.png` (460×460, 230 KB), produced with `uv run`. The page makes no external avatar requests.
 
 ## 5. Real-Corpus Audit (23 posts in `posts/`)
 
-**Frontmatter.** Pre-cutover, all 23 files contained only `title`; with this rebuild, the 15 Archive posts carry `section: archive` (the 8 Main posts remain `title`-only, defaulting to `writing`). Every filename matches the slug pattern, and every date prefix is a valid date. There are no CRLF line endings, no BOM, and no control characters. `posts/en/` does not exist, so no `/en*` output is generated. Pre-cutover bodies matched the legacy `src/content/posts/ja/` projection; the only body edits applied in this rebuild are deleting the 7 stray paragraph-final `\` characters and rewriting `CO<sub>2</sub>` to `CO₂`.
+**Frontmatter.** Eight Articles use the default section and fifteen Notes set `section: notes`. Every filename matches the slug pattern and has a valid date. All files use LF and UTF-8 without a BOM or forbidden controls. The current corpus contains JA posts only.
 
 **Sections.**
 
-- **Main (8):** `2026-05-08-autonomy-needs-drive`, `2026-04-23-why-interested-in-aituber`, `2021-09-29-alt-docker-for-mac`, `2021-04-28-language-support`, `2021-04-24-how-i-gather-techinical-information-in-english`, `2021-02-18-two`, `2021-01-06-toy-problem`, `2020-12-22-renewal`.
-- **Archive (15):** every other post. Each of the 15 gets `section: archive` in its frontmatter.
-- The `.pen` Archive mock lists 14 rows and omits `2021-01-06-the-journey-of-elaina`. The real page lists all 15.
-- **Same-day posts:** 2022-02-03 orders `organize-mobile-lines` before `journal`; 2021-01-06 orders `toy-problem` (Main), then `the-journey-of-elaina` and `happy-new-year` (Archive).
+- **Articles (8):** `2026-05-08-autonomy-needs-drive`, `2026-04-23-why-interested-in-aituber`, `2021-09-29-alt-docker-for-mac`, `2021-04-28-language-support`, `2021-04-24-how-i-gather-techinical-information-in-english`, `2021-02-18-two`, `2021-01-06-toy-problem`, `2020-12-22-renewal`.
+- **Notes (15):** every other post, each with `section: notes`.
+- **Same-day posts:** 2022-02-03 orders `organize-mobile-lines` before `journal`; 2021-01-06 orders `toy-problem` (Articles), then `the-journey-of-elaina` and `happy-new-year` (Notes).
 
 **Hard breaks.**
 
@@ -294,8 +309,8 @@ The `.pen` file is the visual reference. Web tokens are defined in `src/design/t
 **Headings.**
 
 - No post has an H1. 12 posts qualify for a TOC (at least 3 H2–H3 headings):
-  - Main (6): `autonomy-needs-drive` 7, `why-interested-in-aituber` 6, `alt-docker-for-mac` 7, `language-support` 3, `how-i-gather-…` 7, `two` 3.
-  - Archive (6): `hello-world` 3, `good-bye-2020` 4, `anger-management` 5, `okamura-sylphy` 6, `catch-up` 10, `organize-mobile-lines` 6.
+  - Articles (6): `autonomy-needs-drive` 7, `why-interested-in-aituber` 6, `alt-docker-for-mac` 7, `language-support` 3, `how-i-gather-…` 7, `two` 3.
+  - Notes (6): `hello-world` 3, `good-bye-2020` 4, `anger-management` 5, `okamura-sylphy` 6, `catch-up` 10, `organize-mobile-lines` 6.
 - `best-buy-this-year` and `happy-new-year` have 2 headings each, and 9 posts have none.
 - **H4.** Only `okamura-sylphy` uses H4 (12 headings: anchors, no TOC entries). It repeats `良いポイント` and `悪いポイント`, so those IDs get `-1` suffixes.
 - **Repeated text.** `TL;DR` heads two posts (`alt-docker-for-mac`, `catch-up`).
@@ -320,15 +335,15 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 
 - **GOAL-01** (§2.1 URL surface). When a client requests any of the 23 `/posts/<slug>` paths, the site shall respond with 200 HTML; a request with a trailing slash shall redirect to the unslashed path.
   - Pass: all 23 return 200 and the slashed forms redirect. Verify: `wrangler dev` plus a curl loop over the corpus.
-- **GOAL-02** (§2.1 Home, list pages). The site shall show the latest 5 Main posts and the Archive teaser on `/`, all 8 Main posts by year on `/writing`, and all 15 Archive posts by year on `/archive`.
+- **GOAL-02** (§2.1 Home and list pages). The site shall show the latest five posts for each JA section on `/` and group all eight Articles and fifteen Notes by year on `/articles` and `/notes` respectively.
   - Pass: counts and order match §5. Verify: browser and `dist/` check.
-- **GOAL-03** (§2.1 Article). When an article renders, the site shall show the meta row, Archive badge (archive only), TOC (only when there are at least 3 H2–H3 headings), body, author row, and same-section prev/next.
-  - Pass: exactly the 12 posts in §5 show a TOC, and archived posts show the badge. Verify: browser on one Main post, one Archive post, and `okamura-sylphy`.
+- **GOAL-03** (§2.1 Post). When a post renders, the site shall place the title before metadata and the body above the author box. When at least three H2–H3 headings exist, the site shall show a TOC. When an older or newer post exists in the same locale and section, the site shall show adjacent post navigation.
+  - Verify: `dist/` checks and a browser check on a post from each section, including `okamura-sylphy` for H4 anchors.
 - **GOAL-04** (§2.1 `.md`). When a client requests `/posts/<slug>.md`, the site shall return the Markdown with `text/markdown; charset=utf-8` and a canonical `Link` to the HTML URL.
   - Pass: both headers are present on all 23. Verify: `wrangler dev` and `curl -I`.
-- **GOAL-05** (§2.4 RSS). The site shall publish `/rss.xml` containing all 8 Main posts in full text, and only those.
+- **GOAL-05** (§2.4 RSS). The site shall publish `/rss.xml` containing all 8 Articles in full text, and only those.
   - Pass: the feed validates as RSS 2.0, and a feed reader shows plain code blocks. Verify: W3C feed validator on `dist/rss.xml`.
-- **GOAL-06** (§2.1 sitemap, robots, llms). The site shall publish a sitemap of exactly the generated public HTML pages, `robots.txt` that references it, and `llms.txt` that lists Main posts with `.md` links.
+- **GOAL-06** (§2.1 sitemap, robots, llms). The site shall publish a sitemap of exactly the generated public HTML pages, `robots.txt` that references it, and `llms.txt` that lists Articles with `.md` links.
   - Pass: the sitemap holds 26 URLs (3 list pages + 23 articles). Verify: `dist/` check.
 - **GOAL-07** (§2.1 404). When a path does not exist, the site shall return status 404 with the 404 page, which has `noindex, nofollow` and no canonical.
   - Verify: `wrangler dev`.
@@ -341,10 +356,10 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 - **GOAL-11** (§4 theme). While the user's choice is system, light, or dark (including opposing stored vs OS preferences), the site shall render the resolved theme from first paint, with no flash, across reloads. When `localStorage` throws, the site shall render the system theme from first paint on reload, allow page-local theme switching during the session, and remain readable with JS disabled.
   - Verify: browser checklist with opposing OS/stored themes, disabled storage, and no-JS.
 - **GOAL-12** (§4 a11y). The site shall be fully operable by keyboard, with visible focus, a working skip link, and accessible names on the toggle, Copy button, code regions, and anchors.
-  - Verify: keyboard pass on representative routes (`/`, `/writing`, `/archive`, article with TOC + code).
+  - Verify: keyboard pass on representative routes (`/`, `/articles`, `/notes`, article with TOC + code).
 - **GOAL-13** (§2.3 code). When a user activates Copy on a code block, the site shall copy only the code text (excluding the language label) and announce both success and failure (`Copied` / `Failed`). On narrow screens, code blocks and wide tables shall scroll horizontally.
   - Verify: browser at 390px width (`alt-docker-for-mac` and `organize-mobile-lines`) with clipboard allowed and denied.
-- **GOAL-14** (§4 visual). The pages shall match the `.pen` frames (Home/Article desktop, dark, mobile; Writing/Archive desktop plus shared dark/mobile rules).
+- **GOAL-14** (§4 visual). The shared shell shall follow the Pencil reference, and Home, list, and post layouts shall follow §4 in light, dark, desktop, and mobile views.
   - Pass: visual verification + owner evaluation.
 - **GOAL-15** (§3.5, §3.4). The deploy configuration shall be assets-only, deploy shall gate on same-commit quality checks, and CI shall pass every gate.
   - Pass: `pnpm run deploy:dry-run` succeeds against the root `wrangler.jsonc`, and the CI run is green.
@@ -357,7 +372,7 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 
 | ID | Claim (EARS) | Source | Proof | Breaks if |
 | --- | --- | --- | --- | --- |
-| CLAIM-01 | When frontmatter has an unknown key, a duplicate YAML key, a missing/blank `title`, or a bad `section`, the loader shall fail with the file path. | §2.2 | unit `content/schema.test.ts` | Schema is not strict or accepts blank/duplicate keys |
+| CLAIM-01 | When frontmatter omits `section`, the loader shall use `articles`. When it specifies a section, the loader shall accept `articles` or `notes` and reject any other value with the file path. Unknown keys, duplicate YAML keys, and missing or blank titles shall also fail. | §2.2 | unit `content/schema.test.ts` | A retired section or invalid frontmatter is accepted |
 | CLAIM-02 | The loader shall derive `slug` and `publishedOn` only from the filename and reject invalid calendar dates (while accepting valid leap days). | §2.2 | unit `content/filename.test.ts` | Date taken from frontmatter, or `2021-02-30` accepted |
 | CLAIM-03 | When slugs collide in a locale, `publishedOn` mismatches the slug prefix, or metadata/body is blank, snapshot validation shall fail for both file and in-memory sources. | §2.2 | unit `content/snapshot.test.ts` | Validation bypassed for a non-file source |
 | CLAIM-04 | Ordering shall be `publishedOn` descending, then slug descending, and prev/next shall stay inside the same locale and section. | §2.2 | unit `content/order.test.ts` | Same-day order flips, or neighbors cross locale/section |
@@ -369,25 +384,28 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 | CLAIM-10 | The `feed` variant shall preserve substantive body and code text with no `--shiki`, `style=`, `<button`, or heading anchor, and resolve relative URLs and `#fragment` links against the article's canonical URL. | §2.3 | unit `markdown/feed.test.ts` | Feed readers show broken code or root-mangled `#fragment` links |
 | CLAIM-11 | Description shall use frontmatter first, then the first paragraph (retaining `-` like `14-inch`, at most 120 graphemes ending in `…` when cut), then the title (`steam-sale`). | §2.4 | unit `markdown/description.test.ts` | Empty descriptions, grapheme split bug, or `-` stripped |
 | CLAIM-12 | JSON-LD serialization shall replace every `<` with `\u003C`, verified by parsing integrated Hono `<head>` HTML containing a `</script>` sentinel and `JSON.parse`-ing the single script element. | §2.4 | unit `site/jsonld.test.ts` | `</script>` breakout |
-| CLAIM-13 | RSS shall include all Main (`writing`) posts and only those, with RFC 822 `+0900` `pubDate`, `content:encoded` (CDATA-safe), permalink GUIDs, valid channel fields, and `atom:link rel="self"`. | §2.4 | unit `site/rss.test.ts`; dist `feeds.test.ts` | Archive leaks into feed, or invalid RSS 2.0 date fails validator |
+| CLAIM-13 | RSS shall contain exactly the Articles in its locale, with RFC 822 `+0900` dates, CDATA-safe `content:encoded`, permalink GUIDs, valid channel fields, and `atom:link rel="self"`. | §2.4 | unit `site/rss.test.ts`; dist `feeds.test.ts`, `i18n.test.ts` | A Note enters the feed or a feed field becomes invalid |
 | CLAIM-14 | The sitemap shall equal independently enumerated emitted public HTML routes minus 404, and `robots.txt` shall reference `https://shuymn.me/sitemap.xml`. | §2.1 | dist `sitemap.test.ts` | Orphan or missing URLs |
-| CLAIM-15 | Parsed as Markdown, `llms.txt` shall link the exact title, `.md` URL, and single-line description of every Main post and EN post (excluding JA Archive posts), including titles with `]` and multiline descriptions, and each target shall exist in `dist/`. | §2.1 | unit `site/files.test.ts`; dist `llms.test.ts` | Empty index, dead `.md` links, or a title that breaks its link |
+| CLAIM-15 | Parsed as Markdown, `llms.txt` shall link the exact title, `.md` URL, and single-line description of each JA Article under `Articles` and each EN Article under `English`, including titles with `]` and multiline descriptions. Each target shall exist in `dist/`. | §2.1 | unit `site/files.test.ts`; dist `llms.test.ts` | A Note enters the index or a link loses its target or label |
 | CLAIM-16 | Walking emitted HTML files, every page except 404 shall have `<meta name="viewport">`, favicon, title, non-empty description, self canonical, full OGP/Twitter set, locale RSS alternate, page-appropriate JSON-LD, and existing `og:image` in `dist/`, on the real build and on every EN fixture page. | §2.4 | dist `head.test.ts`; `i18n.test.ts` | Missing previews or registry omission hiding a page |
 | CLAIM-17 | `404.html` shall have `noindex, nofollow` and no canonical, and missing paths under `wrangler dev` shall return HTTP 404 with that page. | §2.1 | dist `notfound.test.ts`; `wrangler.test.ts` | 404 page indexed or served with status 200 |
-| CLAIM-18 | With zero EN posts, `dist/` shall contain no `en` path and no HTML shall contain `/en` links or `hreflang`. With an EN fixture (paired + unpaired JA control + EN and JA archive posts), `/en` (including its `#archive` section), EN back links, EN HTML (`<html lang="en">`), `.md`, `/en/rss.xml`, OGP, and exact reciprocal `hreflang` (`ja`/`en`/`x-default`) shall match, and removing the EN source clears stale files. | §2.5 | dist `i18n.test.ts` | Empty EN links return or wrong `hreflang` targets |
+| CLAIM-18 | With zero EN posts, the build shall emit no `/en` files or links and no `hreflang`. When EN posts exist, the build shall emit EN list, post, Markdown, RSS, and OGP assets, with EN Notes grouped at `/en#notes` when present and exact reciprocal `hreflang` for paired posts. Removing the EN source shall clear stale EN files. | §2.5 | dist `i18n.test.ts` | Notes disappear from the EN list or language links target the wrong post |
 | CLAIM-19 | Every `.md` shall reproduce the exact source body bytes after closing frontmatter under generated YAML (`title`, `description`, `published`, `lang`, `canonical`), and every article `<head>` shall link it, for JA posts and the EN fixture. | §2.4 | dist `markdown-files.test.ts`; `i18n.test.ts` | Body drift between sources |
-| CLAIM-20 | All 23 independent legacy `/posts/<slug>` paths shall exist as `dist/posts/<slug>.html`, and `dist/_redirects` shall redirect `/sitemap-index.xml` and `/sitemap-0.xml` to `/sitemap.xml` (301). | §2.1 | dist `urls.test.ts` | A legacy article or sitemap URL is lost |
+| CLAIM-20 | All 23 legacy `/posts/<slug>` paths shall exist. The two list URLs shall be `/articles` and `/notes`. Retired list URLs shall return 404. Both legacy sitemap URLs shall redirect permanently to `/sitemap.xml`. | §2.1 | dist `urls.test.ts`, `wrangler.test.ts` | A legacy post breaks or an old list still resolves |
 | CLAIM-21 | Under `wrangler dev` with root `wrangler.jsonc` (first hop, no redirect following): `/posts/<slug>` returns 200 HTML; `/posts/<slug>/` and `/posts/<slug>.html` redirect to `/posts/<slug>`; existing `.md` returns 200 with `text/markdown; charset=utf-8` and canonical `Link`; existing `/og/*` and `/assets/*` return `immutable`; missing `.md`, `/og/missing.png`, `/assets/missing.js`, and unknown paths return 404 HTML without Markdown MIME, `Link`, or `immutable` cache; legacy sitemap URLs return 301 to `/sitemap.xml`. | §2.1, §3.5 | dist `wrangler.test.ts` | `_headers` or routing semantics break in Wrangler |
 | CLAIM-22 | The OGP renderer shall fail with file path and missing code points when any rendered string has a code point missing from its font's `cmap` (verified against the actual committed subset binaries). | §2.6 | unit `og/glyphs.test.ts` | Tofu ships |
 | CLAIM-23 | Title wrapping shall break only at BudouX or space boundaries, step 56 → 48 → 40px, and fail if any line exceeds 1,032px or total lines exceed 3 at 40px (including a single overwide English token). | §2.6 | unit `og/wrap.test.ts` | Words split mid-phrase or horizontal clipping |
 | CLAIM-24 | Rendering the same `OgCard` twice shall give identical 1200×630 PNG bytes, the filename hash shall match those bytes, and changing title or date shall change the output bytes. | §2.6 | unit `og/render.test.ts` | Cache-busting breaks or constant PNG returned |
 | CLAIM-25 | Every Shiki theme token color and text token shall meet ≥4.5:1 on `bg-page`, `bg-subtle`, and `bg-code`, and `border-strong`/`focus-ring` shall meet ≥3:1 in both modes. | §4 | unit `design/contrast.test.ts` | Low-contrast code, text, or controls |
-| CLAIM-26 | Emitted CSS shall declare `color-scheme: light dark`, use `light-dark()` for semantic tokens, register no `<color>` `@property` for theme tokens, and resolve distinct computed styles in light and dark modes. | §4 | dist `css.test.ts` + browser check | Theme switching breaks |
-| CLAIM-27 | Total client JS (inline scripts + reachable chunks) in `dist/` shall be under 2 KB gzipped, and the inline theme script shall precede the first stylesheet and handle `localStorage` errors safely. | §4 | dist `budget.test.ts` | Flash on first paint, storage crash, or budget creep |
-| CLAIM-28 | Site chrome personal links shall appear only in the Home intro and author row, `RSS`/`llms.txt` only in the footer, and `.md` only in the article meta row (exempting `<head>` discovery and authored article body links), with the locale's own RSS link on EN pages. | §4 | dist `links.test.ts`; `i18n.test.ts` | Duplicated chrome |
+| CLAIM-26 | Emitted CSS shall resolve distinct light and dark tokens with `light-dark()` and no theme color `@property`. Typography shall follow §4 font roles and use relative sizing. | §4 | dist `css.test.ts` and browser check | A theme stops applying, labels use mono, or sizes use fixed pixels |
+| CLAIM-27 | Total client JS shall be under 2 KB gzipped. The inline theme script shall precede the first stylesheet and handle storage errors. The TOC shall work as fragment links without scroll tracking. | §4 | dist `budget.test.ts`, `css.test.ts`, `article.test.ts` | A theme flash, budget creep, or scrollspy regression |
+| CLAIM-28 | Site chrome shall render GitHub, Kopje, X, and Email as named SVG links in order in the Home intro and author box. The footer shall contain the CC BY 4.0 license, locale RSS, and llms.txt links. The visible Markdown link shall be a named SVG action in the article metadata. | §4 | dist `links.test.ts`, `i18n.test.ts`, `css.test.ts` | Identity order, accessible names, icon geometry, license, or link placement changes |
 | CLAIM-29 | Walking emitted HTML, every internal `href`, `src`, and discovery link resolved from the document's canonical URL shall match an independently enumerated emitted file or its configured HTML alias (`<path>.html`, `<path>/index.html`). When the link includes a fragment, the literal or percent-decoded fragment shall match an element ID, in that order. | §2.1 | dist `links.test.ts`; `i18n.test.ts` | Broken navigation, images, or TOC anchors |
 | CLAIM-30 | Two independently clean builds on the same platform shall produce identical sorted `(path, sha256)` manifests, and removing an input shall remove its stale outputs. | §3.4 | dist `determinism.test.ts` & CI step | Non-deterministic output or stale artifacts |
-| CLAIM-31 | When the viewport is at least 40rem wide, the article header shall center the title and metadata and show a separator between metadata groups. Below 40rem, the header shall align to the start and distribute the groups at opposite edges without the separator. Article prose shall use the body color and heading scale from §4 at either width. | §4 | dist `css.test.ts` | Article hierarchy or responsive alignment regresses |
+| CLAIM-31 | When a post renders, the title shall precede the metadata, and the author box shall follow the body. Where a repository path exists, History shall appear immediately above the author box. When a same-section neighbor exists, post navigation shall follow the article and place Previous in column one and Next in column two on desktop. Mobile shall stack them and start-align the title. | §4 | dist `article.test.ts`, `i18n.test.ts`, `css.test.ts` | Metadata precedes the title, History moves, or a lone Next occupies the wrong column |
+| CLAIM-32 | Home shall show both section headings, the five latest posts with full dates per section, and the corresponding list links. The two JA lists shall show all section posts with the same primary typography and count format. | §2.1, §4 | dist `article.test.ts`, `css.test.ts` | Notes become a teaser or use muted titles |
+| CLAIM-33 | The site shall publish Shu YAMANI as the author, with GitHub, Kopje, and X in the structured identities. | §2.4 | unit `site/jsonld.test.ts`; dist `head.test.ts`, `i18n.test.ts` | The old name or an incomplete identity set appears |
+| CLAIM-34 | When a heading permalink is rendered, its SVG hash shall align with the center of the first line at the heading’s type size. | §2.3, §4 | dist `article.test.ts`, `css.test.ts` and browser check | A text hash returns or the icon centers against a wrapped heading |
 
 ## 8. Accepted Scope Boundaries
 

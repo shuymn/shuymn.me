@@ -7,14 +7,17 @@ export const REPOSITORY_URL = "https://github.com/shuymn/shuymn.me";
 export const REPOSITORY_BRANCH = "main";
 
 export const AUTHOR = {
-  name: "shuymn",
+  name: "Shu YAMANI",
   twitter: "@shuymn",
   links: {
     github: "https://github.com/shuymn",
+    kopje: "https://den.shuymn.me/@shuymn",
     x: "https://x.com/shuymn",
     email: "mailto:mail@shuymn.me",
   },
 } as const;
+
+export const CONTENT_LICENSE = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" } as const;
 
 export const OG_IMAGE = { width: 1200, height: 630 } as const;
 

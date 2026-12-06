@@ -16,7 +16,7 @@ const trimmedText = v.pipe(
 export const FrontmatterSchema = v.strictObject({
   title: trimmedText,
   description: v.optional(trimmedText),
-  section: v.optional(v.picklist(sections), "writing"),
+  section: v.optional(v.picklist(sections), "articles"),
   statusNote: v.optional(trimmedText),
 });
 

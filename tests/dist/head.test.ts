@@ -1,19 +1,26 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertHeadMetadata } from "./head-checks.ts";
-import { distDir, htmlFiles, parseHtml, readSourcePosts } from "./helpers.ts";
+import { distDir, htmlFiles, meta, parseHtml, readSourcePosts } from "./helpers.ts";
 
 const titles = new Map(readSourcePosts().map((p) => [p.slug, p.title]));
 const pages = htmlFiles().filter((file) => file !== "404.html");
 const listPages: Record<string, { title: string; ogTitle: string; jsonLdTypes: string[] }> = {
   "index.html": { title: "shuymn.me", ogTitle: "shuymn.me", jsonLdTypes: ["Person", "WebSite"] },
-  "writing.html": { title: "Writing | shuymn.me", ogTitle: "Writing", jsonLdTypes: [] },
-  "archive.html": { title: "Archive | shuymn.me", ogTitle: "Archive", jsonLdTypes: [] },
+  "articles.html": { title: "Articles | shuymn.me", ogTitle: "Articles", jsonLdTypes: [] },
+  "notes.html": { title: "Notes | shuymn.me", ogTitle: "Notes", jsonLdTypes: [] },
 };
 
 describe("CLAIM-16 / GOAL-09 head metadata", () => {
   it("walks every emitted public page", () => {
     assert.equal(pages.length, 26);
+  });
+
+  it("describes the Japanese home in the author's name", () => {
+    assert.equal(
+      meta(parseHtml("index.html"), "description"),
+      "Shu YAMANI の個人ブログ。ソフトウェア開発、設計・検証、自律エージェントについて書いています。",
+    );
   });
 
   for (const file of pages) {

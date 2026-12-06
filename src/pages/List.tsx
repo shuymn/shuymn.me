@@ -1,9 +1,7 @@
 import { copy } from "../core/site/copy.ts";
-import type { ListPage, YearGroup, YearRange } from "../core/site/model.ts";
-import { EN_ARCHIVE_ID } from "../core/site/routes.ts";
+import type { ListPage, YearGroup } from "../core/site/model.ts";
+import { EN_NOTES_ID } from "../core/site/routes.ts";
 import { PostList } from "./PostList.tsx";
-
-const rangeText = (range: YearRange) => `${range.from}–${range.to} · ${range.count}`;
 
 function YearGroups(props: {
   readonly groups: readonly YearGroup[];
@@ -32,22 +30,21 @@ function YearGroups(props: {
 
 export function List(props: { readonly page: ListPage }) {
   const { page } = props;
-  const count =
-    page.section === "archive" && page.range ? rangeText(page.range) : copy[page.locale].postCount(page.count);
+  const { postCount } = copy[page.locale];
   return (
     <div class={`list list-${page.section}`}>
       <header class="page-header">
         <h1>{page.heading}</h1>
-        <p class="page-count">{count}</p>
+        <p class="page-count">{postCount(page.count)}</p>
       </header>
       <YearGroups groups={page.groups} idPrefix="year-" nested={false} />
-      {page.archive ? (
-        <section class="list-archive archive-section" id={EN_ARCHIVE_ID} aria-labelledby={`${EN_ARCHIVE_ID}-heading`}>
+      {page.notes ? (
+        <section class="list notes-section" id={EN_NOTES_ID} aria-labelledby={`${EN_NOTES_ID}-heading`}>
           <header class="page-header">
-            <h2 id={`${EN_ARCHIVE_ID}-heading`}>Archive</h2>
-            <p class="page-count">{rangeText(page.archive.range)}</p>
+            <h2 id={`${EN_NOTES_ID}-heading`}>Notes</h2>
+            <p class="page-count">{postCount(page.notes.count)}</p>
           </header>
-          <YearGroups groups={page.archive.groups} idPrefix={`${EN_ARCHIVE_ID}-year-`} nested />
+          <YearGroups groups={page.notes.groups} idPrefix={`${EN_NOTES_ID}-year-`} nested />
         </section>
       ) : null}
     </div>

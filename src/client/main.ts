@@ -78,22 +78,3 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-button"
     });
   });
 }
-
-const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>(".toc a[href^='#']")];
-if (tocLinks.length > 0) {
-  const byId = new Map(tocLinks.map((link) => [decodeURIComponent(link.hash.slice(1)), link]));
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries.find((entry) => entry.isIntersecting);
-      const link = visible && byId.get(visible.target.id);
-      if (!link) return;
-      for (const other of tocLinks) other.removeAttribute("aria-current");
-      link.setAttribute("aria-current", "true");
-    },
-    { rootMargin: "0px 0px -70% 0px" },
-  );
-  for (const id of byId.keys()) {
-    const heading = document.getElementById(id);
-    if (heading) observer.observe(heading);
-  }
-}

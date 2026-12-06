@@ -12,7 +12,7 @@ const person = {
   "@type": "Person",
   name: AUTHOR.name,
   url: absoluteUrl("/"),
-  sameAs: [AUTHOR.links.github, AUTHOR.links.x],
+  sameAs: [AUTHOR.links.github, AUTHOR.links.kopje, AUTHOR.links.x],
 } as const;
 
 export function homeJsonLd(locale: Locale): readonly JsonLd[] {

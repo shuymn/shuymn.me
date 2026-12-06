@@ -19,7 +19,7 @@ import {
 const trees = loadTrees(distDir);
 
 describe("CLAIM-28 chrome link placement", () => {
-  it("puts GitHub / X / Email only in the Home intro and the article author row", () => {
+  it("puts GitHub / Kopje / X / Email only in the Home intro and the article author row", () => {
     assertPersonalLinkPlacement(trees);
     const home = trees.get("index.html");
     assert.ok(home);
@@ -48,11 +48,11 @@ describe("CLAIM-29 internal link resolution", () => {
   it("serves only emitted files and their configured HTML aliases, never a bare directory", () => {
     const files = new Set(listFiles(distDir));
     assert.equal(servedFile(files, "/"), "index.html");
-    assert.equal(servedFile(files, "/writing"), "writing.html");
+    assert.equal(servedFile(files, "/articles"), "articles.html");
     assert.equal(servedFile(files, "/posts/2021-02-18-two.md"), "posts/2021-02-18-two.md");
     assert.equal(servedFile(files, "/posts"), undefined);
     assert.equal(servedFile(files, "/og"), undefined);
-    assert.equal(servedFile(files, "/writing/"), undefined);
+    assert.equal(servedFile(files, "/articles/"), undefined);
   });
 
   it("resolves every internal href, src, fragment, and discovery link to an emitted file or element", () => {

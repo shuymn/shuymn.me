@@ -8,6 +8,10 @@ import { PostList } from "./PostList.tsx";
 export function Home(props: { readonly page: HomePage }) {
   const { page } = props;
   const text = copy[page.locale];
+  const sections = [
+    { section: "articles", heading: "Articles", more: text.allArticles, posts: page.latestArticles },
+    { section: "notes", heading: "Notes", more: text.allNotes, posts: page.latestNotes },
+  ] as const;
   return (
     <>
       <section class="intro" aria-labelledby="intro-name">
@@ -22,28 +26,24 @@ export function Home(props: { readonly page: HomePage }) {
         </p>
         <PersonalLinks />
       </section>
-      <section class="home-writing" aria-labelledby="home-writing-label">
-        <div class="section-header">
-          <h2 class="section-label" id="home-writing-label">
-            Writing
-          </h2>
-          <a href={sectionPath(page.locale, "writing")}>{text.allWriting}</a>
-        </div>
-        <PostList posts={page.latest} dateStyle="full" />
-      </section>
-      {page.archive ? (
-        <section class="archive-teaser" aria-labelledby="archive-teaser-label">
-          <h2 id="archive-teaser-label" lang="en">
-            Archive
-          </h2>
-          <a
-            href={sectionPath(page.locale, "archive")}
-            aria-label={`${text.archiveTeaserLabel} ${page.archive.from}–${page.archive.to} · ${page.archive.count}`}
-          >
-            {`${page.archive.from}–${page.archive.to} · ${page.archive.count} →`}
-          </a>
-        </section>
-      ) : null}
+      <div class="home-lists">
+        {sections.map(({ section, heading, more, posts }) => {
+          const id = `home-${section}-label`;
+          return (
+            <section class="home-section" aria-labelledby={id}>
+              <div class="section-header">
+                <h2 class="section-heading" id={id} lang="en">
+                  {heading}
+                </h2>
+                <a class="section-more-link" href={sectionPath(page.locale, section)} lang="en">
+                  {more}
+                </a>
+              </div>
+              <PostList posts={posts} dateStyle="full" />
+            </section>
+          );
+        })}
+      </div>
     </>
   );
 }

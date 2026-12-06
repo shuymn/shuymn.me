@@ -67,6 +67,7 @@ export function assertHeadMetadata(tree: Root, expected: ExpectedHead): void {
   const published = article ? `${article.slug.slice(0, 10)}T00:00:00+09:00` : undefined;
   assert.equal(meta(tree, "article:published_time"), published, file);
   const jsonLd = selectAll('script[type="application/ld+json"]', tree).map((s) => JSON.parse(toString(s)));
+  const identities = ["https://github.com/shuymn", "https://den.shuymn.me/@shuymn", "https://x.com/shuymn"];
   assert.deepEqual(
     jsonLd.map((value: { "@type": string }) => value["@type"]),
     expected.jsonLdTypes,
@@ -81,8 +82,10 @@ export function assertHeadMetadata(tree: Root, expected: ExpectedHead): void {
     assert.equal(posting.image, image, file);
     assert.equal(posting.inLanguage, locale, file);
     assert.equal(posting.description, description, file);
-    assert.equal(posting.author.name, "shuymn", file);
+    assert.equal(posting.author.name, "Shu YAMANI", file);
+    assert.deepEqual(posting.author.sameAs, identities, file);
   } else if (expected.jsonLdTypes.includes("Person")) {
-    assert.deepEqual(jsonLd[0].sameAs, ["https://github.com/shuymn", "https://x.com/shuymn"], file);
+    assert.equal(jsonLd[0].name, "Shu YAMANI", file);
+    assert.deepEqual(jsonLd[0].sameAs, identities, file);
   }
 }

@@ -20,20 +20,20 @@ async function rejects(source: string, pattern: RegExp) {
 describe("CLAIM-01 frontmatter schema", () => {
   it("accepts every optional field and preserves values", async () => {
     const snapshot = await load(
-      '---\ntitle: "  Hello  "\ndescription: Summary\nsection: archive\nstatusNote: Outdated\n---\n\nBody\n',
+      '---\ntitle: "  Hello  "\ndescription: Summary\nsection: notes\nstatusNote: Outdated\n---\n\nBody\n',
     );
     const [p] = snapshot.posts;
     assert.ok(p);
     assert.equal(p.title, "Hello");
     assert.equal(p.description, "Summary");
-    assert.equal(p.section, "archive");
+    assert.equal(p.section, "notes");
     assert.equal(p.statusNote, "Outdated");
   });
 
-  it("defaults section to writing and leaves optional fields absent", async () => {
+  it("defaults section to articles and leaves optional fields absent", async () => {
     const [p] = (await load("---\ntitle: Hello\n---\nBody\n")).posts;
     assert.ok(p);
-    assert.equal(p.section, "writing");
+    assert.equal(p.section, "articles");
     assert.equal("description" in p, false);
     assert.equal("statusNote" in p, false);
   });
@@ -50,9 +50,11 @@ describe("CLAIM-01 frontmatter schema", () => {
     await rejects('---\ntitle: "   "\n---\nBody\n', /title/);
   });
 
-  it("rejects an invalid section", async () => {
-    await rejects("---\ntitle: Hello\nsection: drafts\n---\nBody\n", /section/);
-  });
+  for (const section of ["drafts", "writing", "archive"]) {
+    it(`rejects section ${section}`, async () => {
+      await rejects(`---\ntitle: Hello\nsection: ${section}\n---\nBody\n`, /section/);
+    });
+  }
 
   it("rejects a blank optional description", async () => {
     await rejects('---\ntitle: Hello\ndescription: " "\n---\nBody\n', /description/);

@@ -42,14 +42,14 @@ describe("CLAIM-15 llms.txt", () => {
 
   it("starts with the llms.txt title and summary", () => {
     assert.match(text, /^# shuymn\.me\n\n> .+\n/);
-    assert.match(text, /^## Writing$/m);
+    assert.match(text, /^## Articles$/m);
   });
 
-  it("links exactly the Main posts' .md URLs with their titles and descriptions", () => {
-    const main = newestFirst(readSourcePosts().filter((p) => !p.archive));
+  it("links exactly the Articles' .md URLs with their titles and descriptions", () => {
+    const main = newestFirst(readSourcePosts().filter((p) => !p.notes));
     const parsed = sections(text);
-    assert.deepEqual([...parsed.keys()], ["Writing"]);
-    const entries = parsed.get("Writing") ?? [];
+    assert.deepEqual([...parsed.keys()], ["Articles"]);
+    const entries = parsed.get("Articles") ?? [];
     assert.deepEqual(
       entries.map((e) => e.url),
       main.map((p) => `${SITE}/posts/${p.slug}.md`),
@@ -69,10 +69,10 @@ describe("CLAIM-15 llms.txt with link-label syntax, multiline descriptions, and 
     fixture = await buildFixture("llms", {
       "2024-04-24-review-fixture.md":
         '---\ntitle: "A ] B"\ndescription: |-\n  First line.\n  Second line.\n---\n\nBody.\n',
-      "2024-04-20-archived.md": '---\ntitle: "Archived"\nsection: archive\n---\n\nOld.\n',
+      "2024-04-20-note.md": '---\ntitle: "A note"\nsection: notes\n---\n\nBody.\n',
       "en/2024-04-25-english.md":
         '---\ntitle: "[EN] *star* post"\ndescription: |-\n  English line one.\n  English line two.\n---\n\nBody.\n',
-      "en/2024-04-21-english-archive.md": '---\ntitle: "EN archive"\nsection: archive\n---\n\nArchived English body.\n',
+      "en/2024-04-21-english-note.md": '---\ntitle: "An English note"\nsection: notes\n---\n\nEnglish body.\n',
     });
   });
 
@@ -84,7 +84,7 @@ describe("CLAIM-15 llms.txt with link-label syntax, multiline descriptions, and 
     assert.ok(fixture);
     const parsed = sections(readFileSync(join(fixture.out, "llms.txt"), "utf8"));
     assert.deepEqual(Object.fromEntries(parsed), {
-      Writing: [
+      Articles: [
         {
           title: "A ] B",
           url: `${SITE}/posts/2024-04-24-review-fixture.md`,
@@ -96,11 +96,6 @@ describe("CLAIM-15 llms.txt with link-label syntax, multiline descriptions, and 
           title: "[EN] *star* post",
           url: `${SITE}/en/posts/2024-04-25-english.md`,
           description: "English line one. English line two.",
-        },
-        {
-          title: "EN archive",
-          url: `${SITE}/en/posts/2024-04-21-english-archive.md`,
-          description: "Archived English body.",
         },
       ],
     });

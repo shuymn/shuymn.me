@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { neighbors, postsFor } from "../content/order.ts";
 import { translationOf } from "../content/translations.ts";
 import type { ContentSnapshot, Locale, Post, Section } from "../content/types.ts";
@@ -71,12 +72,27 @@ export type OgCache = Map<string, Promise<OgImage>>;
 
 export type BuildOptions = { readonly ogAssets: OgAssets; readonly ogCache?: OgCache };
 
-function renderCached(card: OgCard, options: BuildOptions): Promise<OgImage> {
-  const key = JSON.stringify(card);
-  const cached = options.ogCache?.get(key);
+type RenderContext = BuildOptions & { readonly assetsKey: string };
+
+function assetsKey(options: BuildOptions): string {
+  if (!options.ogCache) return "";
+  const { fonts, avatarPng } = options.ogAssets;
+  const hash = createHash("sha256");
+  for (const bytes of [fonts.title, fonts.brand, fonts.date, avatarPng]) hash.update(`${bytes.length}:`).update(bytes);
+  return hash.digest("hex");
+}
+
+function renderCached(card: OgCard, context: RenderContext): Promise<OgImage> {
+  const cache = context.ogCache;
+  if (!cache) return renderOgCard(card, context.ogAssets);
+  const key = `${context.assetsKey}:${JSON.stringify(card)}`;
+  const cached = cache.get(key);
   if (cached) return cached;
-  const rendered = renderOgCard(card, options.ogAssets);
-  options.ogCache?.set(key, rendered);
+  const rendered = renderOgCard(card, context.ogAssets);
+  cache.set(key, rendered);
+  rendered.catch(() => {
+    if (cache.get(key) === rendered) cache.delete(key);
+  });
   return rendered;
 }
 
@@ -102,7 +118,7 @@ function yearRange(posts: readonly PostView[]): YearRange | undefined {
   return { from: yearOf(first.post.publishedOn), to: yearOf(last.post.publishedOn), count: posts.length };
 }
 
-async function buildPostView(snapshot: ContentSnapshot, post: Post, options: BuildOptions): Promise<PostView> {
+async function buildPostView(snapshot: ContentSnapshot, post: Post, options: RenderContext): Promise<PostView> {
   const path = postPath(post);
   const url = absoluteUrl(path);
   const [page, feed, og] = await Promise.all([
@@ -150,7 +166,8 @@ function alternatesFor(view: PostView): readonly Alternate[] {
   ];
 }
 
-export async function buildSiteModel(snapshot: ContentSnapshot, options: BuildOptions): Promise<SiteModel> {
+export async function buildSiteModel(snapshot: ContentSnapshot, buildOptions: BuildOptions): Promise<SiteModel> {
+  const options: RenderContext = { ...buildOptions, assetsKey: assetsKey(buildOptions) };
   const defaultOg = await renderCached({ kind: "default", title: SITE_NAME }, options);
   const ordered = [...postsFor(snapshot, "ja"), ...postsFor(snapshot, "en")];
   const posts = await Promise.all(ordered.map((post) => buildPostView(snapshot, post, options)));

@@ -157,8 +157,8 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
       assert.equal(response.status, 200, file);
       assert.equal(response.headers.get("cache-control"), IMMUTABLE, file);
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+      if (file === avatar) assert.equal(response.headers.get("content-type"), "image/webp");
     }
-    assert.equal((await get(`/${avatar}`)).headers.get("content-type"), "image/webp");
   });
 
   it("serves the root icons without immutable caching", async () => {

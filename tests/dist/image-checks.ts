@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
+import { pngSize } from "./helpers.ts";
 
 export type Size = { readonly width: number; readonly height: number };
 
@@ -8,7 +9,6 @@ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 export function validPngSize(bytes: Buffer, label: string): Size {
   assert.ok(bytes.subarray(0, 8).equals(PNG_SIGNATURE), `${label}: PNG signature`);
   let offset = 8;
-  let size: Size | undefined;
   let ended = false;
   while (!ended) {
     assert.ok(offset + 12 <= bytes.length, `${label}: truncated chunk header at ${offset}`);
@@ -17,16 +17,12 @@ export function validPngSize(bytes: Buffer, label: string): Size {
     const end = offset + 8 + length;
     assert.ok(end + 4 <= bytes.length, `${label}: truncated ${type} chunk`);
     assert.equal(bytes.readUInt32BE(end), crc32(bytes.subarray(offset + 4, end)), `${label}: ${type} CRC`);
-    if (offset === 8) {
-      assert.equal(type, "IHDR", `${label}: first chunk`);
-      size = { width: bytes.readUInt32BE(offset + 8), height: bytes.readUInt32BE(offset + 12) };
-    }
+    if (offset === 8) assert.equal(type, "IHDR", `${label}: first chunk`);
     ended = type === "IEND";
     offset = end + 4;
   }
   assert.equal(offset, bytes.length, `${label}: bytes after IEND`);
-  assert.ok(size, label);
-  return size;
+  return pngSize(bytes);
 }
 
 function validBmpSize(bytes: Buffer, label: string): Size {

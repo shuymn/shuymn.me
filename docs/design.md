@@ -120,14 +120,14 @@ The pipeline is one ordered chain: `unified` → `remark-parse` → `remark-gfm`
 - **Card.** One 1200×630 template follows the `OGP Card` frame:
   - Dark `bg-page`.
   - Top signal bar (8px) and bottom glitch line (6px).
-  - Title in Noto Sans JP Bold at 56px (`text-ogp-title`), on up to 3 lines.
-  - Footer with the 40px avatar, `shuymn.me` in JetBrains Mono Bold at 22px (`text-ogp-meta`), and the date in JetBrains Mono Regular at 22px (`text-ogp-meta`, matching the `.pen` mock).
+  - Title in Noto Sans JP Bold at 72px (`text-ogp-title`), on up to 3 lines.
+  - Footer with the 72px avatar, `shuymn.me` in JetBrains Mono Bold at 34px (`text-ogp-meta`), and the date in JetBrains Mono Regular at 34px (`text-ogp-meta`). Link previews show the card at roughly 500px wide, where these sizes keep the footer at about 14px.
   - The default card shows the site title and no date.
 - **Fonts.** Satori and `@resvg/resvg-js` render from committed static TTF subsets in `assets/fonts/` (`NotoSansJP-Bold.subset.ttf`, `JetBrainsMono-Bold.subset.ttf`, `JetBrainsMono-Regular.subset.ttf`, plus `OFL.txt`). `scripts/subset-fonts.py`, run with `uv run`, rebuilds them reproducibly. The subsets cover JIS X 0208 level 1–2, ASCII, Latin-1 Supplement, and Japanese punctuation (Noto) and Basic Latin + Latin-1 Supplement (JetBrains Mono). resvg system-font loading is disabled, and the build never fetches anything over the network.
 - **Line wrapping.**
   - Japanese titles wrap at BudouX phrase boundaries, and segments are further split at ASCII spaces so English wraps at word boundaries.
   - Each segment is an unbreakable inline box.
-  - The renderer measures segments with the committed font metrics against the explicit 1,032px title box width budget. Every final line must fit within 1,032px and at most 3 lines: if the title overflows width or line count at 56px, it steps down to 48px, then 40px. A title (including any single unbreakable token) that still overflows width or exceeds 3 lines at 40px fails the build.
+  - The renderer measures segments with the committed font metrics against the explicit 1,032px title box width budget. Every final line must fit within 1,032px and at most 3 lines: if the title overflows width or line count at 72px, it steps down through 64, 56, 48, and 40px. A title (including any single unbreakable token) that still overflows width or exceeds 3 lines at 40px fails the build.
 - **Glyph check.** Every non-whitespace code point of every rendered string must exist in the `cmap` of the face that draws it, or the build fails with the post path and the missing characters.
 - **Determinism.** The same inputs produce the same PNG bytes on the same platform, so the content hash is stable and the `/og/*` immutable cache is safe.
 
@@ -196,7 +196,7 @@ A future Nostr source would read a signed, owner-exported NIP-23 snapshot commit
 | `.md` regenerated from the `Post` model | Settled | Gives the same output for any `ContentSource`; expands public frontmatter (`description`, `published`, `lang`, `canonical`) while preserving exact body bytes |
 | Exact generated `dist/_headers` rules for `.md` and hashed assets (budget <= 100) | Settled | Wrangler's asset worker applies wildcard `_headers` rules to 404 fallback responses too; exact rules prevent Markdown MIME/Link or immutable cache on missing URLs |
 | Permanent 301 redirects for `/sitemap-index.xml` and `/sitemap-0.xml` to `/sitemap.xml` | Settled | Preserves existing crawler discovery across the Astro sitemap cutover |
-| OGP title size steps 56 → 48 → 40 px with 1,032px line-width budget | Provisional | Verify all 23 current titles fit; tune the steps when a longer title appears |
+| OGP title size steps 72 → 64 → 56 → 48 → 40 px with 1,032px line-width budget | Provisional | All 23 current titles fit at 72px; the 48 and 40px steps keep accepting every title the 56px-start steps accepted |
 | No SmartyPants | Provisional | One Article (`2021-04-24-…`) changes from curly to straight quotes compared with the legacy site; needs owner visual sign-off |
 | Rewrite the single raw HTML use `CO<sub>2</sub>` as `CO₂` | Provisional | Required by the raw-HTML rule; it is the only source edit that changes characters (alongside the 7 stray terminal `\` deletions) |
 
@@ -394,7 +394,7 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 | CLAIM-20 | All 23 legacy `/posts/<slug>` paths shall exist. The two list URLs shall be `/articles` and `/notes`. Retired list URLs shall return 404. Both legacy sitemap URLs shall redirect permanently to `/sitemap.xml`. | §2.1 | dist `urls.test.ts`, `wrangler.test.ts` | A legacy post breaks or an old list still resolves |
 | CLAIM-21 | Under `wrangler dev` with root `wrangler.jsonc` (first hop, no redirect following): `/posts/<slug>` returns 200 HTML; `/posts/<slug>/` and `/posts/<slug>.html` redirect to `/posts/<slug>`; existing `.md` returns 200 with `text/markdown; charset=utf-8` and canonical `Link`; existing `/og/*` and `/assets/*` return `immutable`; missing `.md`, `/og/missing.png`, `/assets/missing.js`, and unknown paths return 404 HTML without Markdown MIME, `Link`, or `immutable` cache; legacy sitemap URLs return 301 to `/sitemap.xml`. | §2.1, §3.5 | dist `wrangler.test.ts` | `_headers` or routing semantics break in Wrangler |
 | CLAIM-22 | The OGP renderer shall fail with file path and missing code points when any rendered string has a code point missing from its font's `cmap` (verified against the actual committed subset binaries). | §2.6 | unit `og/glyphs.test.ts` | Tofu ships |
-| CLAIM-23 | Title wrapping shall break only at BudouX or space boundaries, step 56 → 48 → 40px, and fail if any line exceeds 1,032px or total lines exceed 3 at 40px (including a single overwide English token). | §2.6 | unit `og/wrap.test.ts` | Words split mid-phrase or horizontal clipping |
+| CLAIM-23 | Title wrapping shall break only at BudouX or space boundaries, step 72 → 64 → 56 → 48 → 40px, and fail if any line exceeds 1,032px or total lines exceed 3 at 40px (including a single overwide English token). | §2.6 | unit `og/wrap.test.ts` | Words split mid-phrase or horizontal clipping |
 | CLAIM-24 | Rendering the same `OgCard` twice shall give identical 1200×630 PNG bytes, the filename hash shall match those bytes, and changing title or date shall change the output bytes. | §2.6 | unit `og/render.test.ts` | Cache-busting breaks or constant PNG returned |
 | CLAIM-25 | Every Shiki theme token color and text token shall meet ≥4.5:1 on `bg-page`, `bg-subtle`, and `bg-code`, and `border-strong`/`focus-ring` shall meet ≥3:1 in both modes. | §4 | unit `design/contrast.test.ts` | Low-contrast code, text, or controls |
 | CLAIM-26 | Emitted CSS shall resolve distinct light and dark tokens with `light-dark()` and no theme color `@property`. Typography shall follow §4 font roles and use relative sizing. | §4 | dist `css.test.ts` and browser check | A theme stops applying, labels use mono, or sizes use fixed pixels |

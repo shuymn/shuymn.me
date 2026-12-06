@@ -21,9 +21,16 @@ describe("child process teardown", { timeout: 60_000 }, () => {
     "reports a group of only unreaped zombies as stopped",
     { skip: process.platform !== "darwin" && "only macOS kill() rejects zombie-only groups with EPERM" },
     async () => {
-      const parent = spawn("perl", ["-e", '$| = 1; if (!fork) { setpgrp(0, 0); print "$$\\n"; exit 0 } sleep 30'], {
-        stdio: ["ignore", "pipe", "ignore"],
-      });
+      const parent = spawn(
+        "perl",
+        [
+          "-e",
+          '$| = 1; defined(my $p = fork) or die; if (!$p) { setpgrp(0, 0) or die; print "$$\\n"; exit 0 } sleep 30',
+        ],
+        {
+          stdio: ["ignore", "pipe", "ignore"],
+        },
+      );
       try {
         const [chunk]: unknown[] = await once(parent.stdout, "data");
         const pgid = Number(String(chunk).trim());

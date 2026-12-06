@@ -171,6 +171,7 @@ describe("CLAIM-26 emitted CSS", () => {
     }
     assert.match(block(".nav-list li"), /display:\s*flex/);
     assert.match(block(".nav-list li"), /align-items:\s*center/);
+    assert.match(block(".nav-list a"), /display:\s*block/);
     assert.match(block(".footer-meta"), /display:\s*inline-flex/);
     assert.match(block(".footer-meta"), /align-items:\s*center/);
     for (const selector of [".brand span", ".nav-list a", ".footer-name", ".footer-license", ".muted-action span"]) {

@@ -134,8 +134,7 @@ h4 {
 }
 
 .nav-list a {
-  display: inline-flex;
-  align-items: center;
+  display: block;
   color: var(--text-secondary);
   font-size: var(--text-md);
   line-height: var(--leading-snug);

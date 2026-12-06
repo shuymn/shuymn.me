@@ -7,7 +7,16 @@ import { after, before, describe, it } from "node:test";
 import { XMLParser } from "fast-xml-parser";
 import { select, selectAll } from "hast-util-select";
 import { toString } from "hast-util-to-string";
+import { parse } from "yaml";
+import { assertHeadMetadata } from "./head-checks.ts";
 import { SITE, attr, distDir, htmlFiles, listFiles, meta, parseHtml, runBuild } from "./helpers.ts";
+import {
+  assertFooterLinkPlacement,
+  assertInternalLinksResolve,
+  assertMarkdownLinkPlacement,
+  assertPersonalLinkPlacement,
+  loadTrees,
+} from "./link-checks.ts";
 
 describe("CLAIM-18 zero EN posts in the real build", () => {
   it("emits no en path, /en link, or hreflang", () => {
@@ -114,6 +123,68 @@ describe("CLAIM-18 EN fixture build", () => {
       selectAll(".post-row a", parseHtml("archive.html", out)).map((a) => attr(a, "href")),
       [`/posts/${jaArchived}`],
     );
+  });
+
+  it("gives every EN page the full head metadata contract", () => {
+    const articles: Record<string, string> = {
+      [pair]: "A paired post",
+      [lone]: "An English-only post",
+      [enArchived]: "An archived English post",
+    };
+    const enPages = htmlFiles(out).filter((file) => file === "en.html" || file.startsWith("en/"));
+    assert.deepEqual(enPages, [
+      "en.html",
+      ...Object.keys(articles)
+        .map((slug) => `en/posts/${slug}.html`)
+        .toSorted(),
+    ]);
+    assertHeadMetadata(parseHtml("en.html", out), {
+      dir: out,
+      file: "en.html",
+      locale: "en",
+      title: "shuymn.me",
+      ogTitle: "shuymn.me",
+      jsonLdTypes: ["Person", "WebSite"],
+    });
+    for (const [slug, title] of Object.entries(articles)) {
+      const file = `en/posts/${slug}.html`;
+      assertHeadMetadata(parseHtml(file, out), {
+        dir: out,
+        file,
+        locale: "en",
+        title: `${title} | shuymn.me`,
+        ogTitle: title,
+        article: { slug },
+        jsonLdTypes: ["BlogPosting"],
+      });
+      assert.equal(
+        attr(select('link[rel="alternate"][type="text/markdown"]', parseHtml(file, out)), "href"),
+        `/en/posts/${slug}.md`,
+      );
+    }
+  });
+
+  it("reproduces the exact EN source body bytes under the generated frontmatter", () => {
+    for (const slug of [pair, lone, enArchived]) {
+      const source = readFileSync(join(posts, "en", `${slug}.md`));
+      const emitted = readFileSync(join(out, "en/posts", `${slug}.md`));
+      const sourceClose = source.indexOf("\n---\n", 3);
+      const emittedClose = emitted.indexOf("\n---\n", 3);
+      assert.ok(emitted.subarray(emittedClose + 5).equals(source.subarray(sourceClose + 5)), slug);
+      const frontmatter = parse(emitted.subarray(4, emittedClose + 1).toString("utf8"));
+      assert.deepEqual(Object.keys(frontmatter), ["title", "description", "published", "lang", "canonical"]);
+      assert.equal(frontmatter.lang, "en");
+      assert.equal(String(frontmatter.published), slug.slice(0, 10));
+      assert.equal(frontmatter.canonical, `${SITE}/en/posts/${slug}`);
+    }
+  });
+
+  it("keeps chrome links in place and resolves every internal link on JA and EN pages", () => {
+    const trees = loadTrees(out);
+    assertPersonalLinkPlacement(trees);
+    assertFooterLinkPlacement(trees);
+    assertMarkdownLinkPlacement(trees);
+    assert.ok(assertInternalLinksResolve(out, trees) > 50);
   });
 
   it("emits exact reciprocal hreflang and visible switches only for the pair", () => {

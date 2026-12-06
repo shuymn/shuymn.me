@@ -213,6 +213,24 @@ main {
   color: var(--text-secondary);
 }
 
+.link-row a,
+.footer-links a,
+.section-header a,
+.archive-teaser a,
+.meta-end a,
+.back-link {
+  text-decoration: none;
+}
+
+.link-row a:hover,
+.footer-links a:hover,
+.section-header a:hover,
+.archive-teaser a:hover,
+.meta-end a:hover,
+.back-link:hover {
+  text-decoration: underline;
+}
+
 .intro {
   display: flex;
   flex-direction: column;
@@ -519,13 +537,13 @@ main {
   font-size: var(--text-md);
 }
 
-.heading-anchor {
+.prose .heading-anchor {
   color: var(--text-muted);
   font-family: var(--font-mono);
   text-decoration: none;
 }
 
-.heading-h2 .heading-anchor {
+.prose .heading-h2 .heading-anchor {
   font-size: var(--text-lg);
 }
 

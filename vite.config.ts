@@ -82,6 +82,7 @@ export default defineConfig({
     manifest: true,
     modulePreload: false,
     target: "es2022",
+    cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],
     rolldownOptions: {
       input: CLIENT_ENTRIES,
     },

@@ -70,7 +70,16 @@ describe("dist/_headers generation", () => {
   });
 
   it("rejects Markdown files that no placeholder rule covers", () => {
-    for (const file of ["notes.md", "posts/a/b.md", "en/posts/a/b.md", "assets/notice.md", "fr/posts/a.md"]) {
+    for (const file of [
+      "notes.md",
+      "posts/a/b.md",
+      "en/posts/a/b.md",
+      "posts/README.md",
+      "en/posts/README.md",
+      "posts/2021-02-30-not-a-date.md",
+      "assets/notice.md",
+      "fr/posts/a.md",
+    ]) {
       assert.throws(() => renderHeaders([...STATIC_FILES, file]), new RegExp(file.replaceAll(".", "\\.")), file);
     }
   });

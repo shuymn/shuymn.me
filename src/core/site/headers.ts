@@ -1,3 +1,4 @@
+import { parsePostFileName } from "../content/filename.ts";
 import { absoluteUrl } from "./config.ts";
 
 export const HEADER_RULE_LIMIT = 100;
@@ -5,13 +6,18 @@ const IMMUTABLE = "Cache-Control: public, max-age=31536000, immutable";
 const MARKDOWN_DIRS = ["posts", "en/posts"] as const;
 
 function markdownDir(file: string): (typeof MARKDOWN_DIRS)[number] {
-  const dir = MARKDOWN_DIRS.find((d) => new RegExp(`^${d}/[^/]+\\.md$`).test(file));
-  if (dir === undefined) {
+  const name = file.slice(file.lastIndexOf("/") + 1);
+  const dir = MARKDOWN_DIRS.find((d) => file === `${d}/${name}`);
+  try {
+    if (dir === undefined) throw new Error("not in a post directory");
+    parsePostFileName(name);
+    return dir;
+  } catch (error) {
     throw new Error(
       `dist/_headers has no canonical Link rule for ${file}; expected posts/<slug>.md or en/posts/<slug>.md`,
+      { cause: error },
     );
   }
-  return dir;
 }
 
 export function renderHeaders(files: readonly string[]): string {

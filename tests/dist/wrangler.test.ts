@@ -183,7 +183,7 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     }
   });
 
-  it("returns the 404 page as HTML without immutable caching and with Link only from the .md rule", async () => {
+  it("returns the 404 page without immutable caching, as HTML except under the .md rule", async () => {
     const notFound = readFileSync(join(distDir, "404.html"), "utf8");
     for (const path of [
       "/posts/missing.md",
@@ -201,13 +201,13 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
       const response = await get(path);
       assert.equal(response.status, 404, path);
       const contentType = response.headers.get("content-type") ?? "";
-      assert.match(contentType, /^text\/html/, path);
-      assert.doesNotMatch(contentType, /text\/plain/i, path);
-      assert.equal(
-        response.headers.get("link"),
-        path === "/posts/missing.md" ? '<https://shuymn.me/posts/missing>; rel="canonical"' : null,
-        path,
-      );
+      if (path === "/posts/missing.md") {
+        assert.equal(contentType, "text/markdown; charset=utf-8", path);
+        assert.equal(response.headers.get("link"), '<https://shuymn.me/posts/missing>; rel="canonical"', path);
+      } else {
+        assert.match(contentType, /^text\/html/, path);
+        assert.equal(response.headers.get("link"), null, path);
+      }
       assert.ok(!(response.headers.get("cache-control") ?? "").toLowerCase().includes("immutable"), path);
       assert.equal(response.body, notFound, path);
       assert.ok(response.body.includes('<meta name="robots" content="noindex, nofollow"/>'));

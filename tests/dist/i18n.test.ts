@@ -20,8 +20,14 @@ import {
 } from "./link-checks.ts";
 
 const MD_RULES = {
-  ja: ["/posts/:slug.md", [`Link: <${SITE}/posts/:slug>; rel="canonical"`]],
-  en: ["/en/posts/:slug.md", [`Link: <${SITE}/en/posts/:slug>; rel="canonical"`]],
+  ja: [
+    "/posts/:slug.md",
+    ["Content-Type: text/markdown; charset=utf-8", `Link: <${SITE}/posts/:slug>; rel="canonical"`],
+  ],
+  en: [
+    "/en/posts/:slug.md",
+    ["Content-Type: text/markdown; charset=utf-8", `Link: <${SITE}/en/posts/:slug>; rel="canonical"`],
+  ],
 };
 
 function markdownRules(dir: string): [string, string[]][] {

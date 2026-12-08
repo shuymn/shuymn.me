@@ -39,7 +39,7 @@ description: Write, revise, or audit the `description` frontmatter (search snipp
 - **編集:**
     1. 下書きと同じ手順で案を作り、frontmatter に書く。
     2. `pnpm test` と `pnpm run build` を通す。
-    3. `dist/` の各出力先（`docs/design.md` §2.1・§2.4。HTML はデコード、XML・Markdown は解析した値）で、該当記事の説明文が書いた文と一致することを確かめる。
+    3. `dist/` の該当する各出力先（`docs/design.md` §2.1・§2.4。HTML はデコード、XML・Markdown は解析した値）が、§2.1・§2.4 で定められた正規化後の書いた文と一致することを確かめる。
     4. 対象のすべての記事で 3 が一致したら完了。案と根拠の箇所をオーナーに見せる。
 
 `description` は作者の名前で公開される文なので、公開（例: push、PR、マージ）は、オーナーが承認した文面に対して、依頼で許可された操作だけを行う。

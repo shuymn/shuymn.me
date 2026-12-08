@@ -157,7 +157,6 @@ async function main(): Promise<void> {
       ? validateOutputPath(values.out, {
           repoRoot,
           postsDir,
-          protectedPostsDirs: [defaultPostsDir, postsDir],
           distDir: join(repoRoot, "dist"),
           cwd: process.cwd(),
         })

@@ -1,6 +1,5 @@
 import * as v from "valibot";
 import {
-  MAX_COMMENTS,
   MAX_COMMENTS_PER_PAGE,
   MAX_COMMENT_LENGTH,
   MAX_CONTEXT_LENGTH,
@@ -11,33 +10,9 @@ import {
   MAX_PAGE_TITLE_LENGTH,
   MAX_PATH_LENGTH,
   MAX_QUOTE_LENGTH,
-  MAX_REQUEST_BODY_BYTES,
-  MAX_REVIEW_BODY_BYTES,
-  MAX_TITLE_LENGTH,
   MAX_TOTAL_COMMENTS,
   MAX_VERSION_LENGTH,
-  clampTextSafe,
 } from "./limits.ts";
-
-export {
-  MAX_COMMENTS,
-  MAX_COMMENTS_PER_PAGE,
-  MAX_COMMENT_LENGTH,
-  MAX_CONTEXT_LENGTH,
-  MAX_GENERAL_COMMENT_LENGTH,
-  MAX_HEADING_LENGTH,
-  MAX_ID_LENGTH,
-  MAX_PAGES,
-  MAX_PAGE_TITLE_LENGTH,
-  MAX_PATH_LENGTH,
-  MAX_QUOTE_LENGTH,
-  MAX_REQUEST_BODY_BYTES,
-  MAX_REVIEW_BODY_BYTES,
-  MAX_TITLE_LENGTH,
-  MAX_TOTAL_COMMENTS,
-  MAX_VERSION_LENGTH,
-  clampTextSafe,
-};
 
 export class ReviewValidationError extends Error {
   override name = "ReviewValidationError";
@@ -93,9 +68,9 @@ export const PageReviewPayloadSchema = v.strictObject({
     v.maxLength(MAX_PATH_LENGTH),
     v.check((path) => path.startsWith("/"), "pagePath must start with /"),
   ),
-  pageTitle: v.pipe(v.string(), v.maxLength(MAX_TITLE_LENGTH)),
+  pageTitle: v.pipe(v.string(), v.maxLength(MAX_PAGE_TITLE_LENGTH)),
   pageVersion: nonBlankBounded(MAX_VERSION_LENGTH, "pageVersion"),
-  comments: v.pipe(v.array(ReviewCommentSchema), v.maxLength(MAX_COMMENTS)),
+  comments: v.pipe(v.array(ReviewCommentSchema), v.maxLength(MAX_COMMENTS_PER_PAGE)),
 });
 
 export const ReviewActionSchema = v.picklist(["submit", "approve"]);
@@ -117,8 +92,8 @@ export const ReviewSubmissionSchema = v.pipe(
   v.check((submission) => {
     let total = 0;
     for (const page of submission.pages) total += page.comments.length;
-    return total <= MAX_COMMENTS;
-  }, `total comments across all pages must be at most ${MAX_COMMENTS}`),
+    return total <= MAX_TOTAL_COMMENTS;
+  }, `total comments across all pages must be at most ${MAX_TOTAL_COMMENTS}`),
   v.check((submission) => {
     if (submission.action === "approve") return true;
     let total = 0;

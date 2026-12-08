@@ -3,13 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import {
-  ReviewTargetError,
-  prepareAtomicOutput,
-  resolveReviewTarget,
-  validateOutputPath,
-  writeFileAtomicallyNoClobber,
-} from "./target.ts";
+import { ReviewTargetError, prepareAtomicOutput, resolveReviewTarget, validateOutputPath } from "./target.ts";
 
 const tempDirs: string[] = [];
 
@@ -223,11 +217,14 @@ describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
     );
   });
 
-  it("writeFileAtomicallyNoClobber publishes atomically and never overwrites existing files", async () => {
+  it("prepareAtomicOutput publishes atomically and never overwrites existing files", async () => {
     const ws = await makeWorkspace();
     const outPath = join(ws.root, "feedback.json");
-    await writeFileAtomicallyNoClobber(outPath, '{"ok":true}\n');
-    await assert.rejects(() => writeFileAtomicallyNoClobber(outPath, '{"overwrite":true}\n'));
+    const first = await prepareAtomicOutput(outPath, '{"ok":true}\n');
+    await first.publish();
+    const second = await prepareAtomicOutput(outPath, '{"overwrite":true}\n');
+    await assert.rejects(() => second.publish());
+    assert.equal(await readFile(outPath, "utf8"), '{"ok":true}\n');
   });
 
   it("prepareAtomicOutput cleanup removes unpublished temp files and never unlinks an already-published target", async () => {

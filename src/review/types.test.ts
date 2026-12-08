@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  MAX_COMMENTS,
-  MAX_COMMENT_LENGTH,
-  MAX_QUOTE_LENGTH,
-  ReviewValidationError,
-  parseReviewSubmission,
-  safeParseReviewSubmission,
-} from "./types.ts";
+import { MAX_COMMENT_LENGTH, MAX_QUOTE_LENGTH, MAX_TOTAL_COMMENTS } from "./limits.ts";
+import { ReviewValidationError, parseReviewSubmission, safeParseReviewSubmission } from "./types.ts";
 
 function makeComment(overrides: Record<string, unknown> = {}) {
   return {
@@ -197,7 +191,7 @@ describe("CLAIM-R02 review submission schema validation", () => {
     );
   });
 
-  it("rejects oversized strings, comment counts exceeding MAX_COMMENTS, and duplicate pagePaths", () => {
+  it("rejects oversized strings, comment counts exceeding MAX_TOTAL_COMMENTS, and duplicate pagePaths", () => {
     assert.equal(
       safeParseReviewSubmission({
         action: "submit",
@@ -218,7 +212,7 @@ describe("CLAIM-R02 review submission schema validation", () => {
       }).ok,
       false,
     );
-    const half = Math.floor(MAX_COMMENTS / 2) + 1;
+    const half = Math.floor(MAX_TOTAL_COMMENTS / 2) + 1;
     assert.equal(
       safeParseReviewSubmission({
         action: "submit",

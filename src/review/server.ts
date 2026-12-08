@@ -7,15 +7,9 @@ import { createSiteConfig } from "../../scripts/vite-site.ts";
 import { serializeScriptJson } from "../core/site/jsonld.ts";
 import { type EnrichedReviewSubmission, resolveSubmissionEnrichments } from "./format.ts";
 import { REVIEW_CONFIG_ELEMENT_ID, injectReviewOverlay } from "./html.ts";
+import { MAX_PAGE_TITLE_LENGTH, MAX_REVIEW_BODY_BYTES, clampTextSafe } from "./limits.ts";
 import { findPostForRoute } from "./target.ts";
-import {
-  MAX_PAGE_TITLE_LENGTH,
-  MAX_REQUEST_BODY_BYTES,
-  type PageSnapshot,
-  type ReviewAction,
-  clampTextSafe,
-  safeParseReviewSubmission,
-} from "./types.ts";
+import { type PageSnapshot, type ReviewAction, safeParseReviewSubmission } from "./types.ts";
 
 export type CancelReason = "browser" | "sigint" | "sigterm" | "timeout";
 
@@ -420,14 +414,13 @@ export async function startReviewServer(options: ReviewServerOptions): Promise<R
         return;
       }
 
-      const bodyResult = await readRequestBody(req, MAX_REQUEST_BODY_BYTES);
+      const bodyResult = await readRequestBody(req, MAX_REVIEW_BODY_BYTES);
       if (!bodyResult.ok) {
         sendJson(res, bodyResult.status, { error: bodyResult.error }, { close: true });
         return;
       }
 
       if (pathname === "/__review/cancel") {
-        // Synchronous state check + transition with zero await between check and set.
         if (state !== "open") {
           sendJson(res, 409, { error: "Review session already settled" }, { close: true });
           return;
@@ -459,7 +452,6 @@ export async function startReviewServer(options: ReviewServerOptions): Promise<R
         return;
       }
 
-      // Synchronous state check + lock with zero await between check and set.
       if (state !== "open") {
         sendJson(res, 409, { error: "Review session already settled" }, { close: true });
         return;

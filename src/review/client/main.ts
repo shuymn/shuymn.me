@@ -797,17 +797,13 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
     updateFooterControls();
   }
 
-  function buildSubmissionPayload(action: ReviewAction): ReviewSubmission {
-    return buildPayloadFromDraft(draft, action);
-  }
-
   async function postReviewAction(action: ReviewAction): Promise<void> {
     if (busy || terminalState) return;
     busy = true;
     statusNotice = null;
     updateFooterControls();
     try {
-      const payload = buildSubmissionPayload(action);
+      const payload = buildPayloadFromDraft(draft, action);
       const response = await fetch("/__review/submit", {
         method: "POST",
         headers: {
@@ -823,9 +819,7 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
           if (isRecord(body) && typeof body["error"] === "string" && body["error"].length > 0) {
             message = `送信に失敗しました: ${body["error"]}`;
           }
-        } catch {
-          // Keep default status message.
-        }
+        } catch {}
         statusNotice = { kind: "error", message };
         busy = false;
         renderDrawerBody();
@@ -1072,14 +1066,7 @@ function bootstrap(): void {
   win[CLEANUP_KEY]?.();
   const config = readConfig();
   if (!config) return;
-  const cleanup = mountReviewOverlay(config);
-  win[CLEANUP_KEY] = cleanup;
-  if (import.meta.hot) {
-    import.meta.hot.dispose(() => {
-      cleanup();
-      delete win[CLEANUP_KEY];
-    });
-  }
+  win[CLEANUP_KEY] = mountReviewOverlay(config);
 }
 
 bootstrap();

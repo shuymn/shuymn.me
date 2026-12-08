@@ -12,8 +12,9 @@ import { createSiteConfig } from "../../scripts/vite-site.ts";
 import { FileContentSource } from "../core/content/file-source.ts";
 import type { EnrichedReviewSubmission } from "./format.ts";
 import { REVIEW_CONFIG_ELEMENT_ID } from "./html.ts";
+import { MAX_REVIEW_BODY_BYTES } from "./limits.ts";
 import { startReviewServer } from "./server.ts";
-import { MAX_REQUEST_BODY_BYTES, type ReviewClientConfig } from "./types.ts";
+import type { ReviewClientConfig } from "./types.ts";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 const tempDirs: string[] = [];
@@ -202,95 +203,27 @@ describe("CLAIM-R06 review server security, validation, snapshots, and settlemen
       const getCancel = await rawHttpRequest({ port: server.port, method: "GET", path: "/__review/cancel" });
       assert.equal(getCancel.status, 405);
 
-      // Auth checks on both /__review/submit and /__review/cancel
+      const wrongSameLen = `${server.sessionToken[0] === "a" ? "b" : "a"}${server.sessionToken.slice(1)}`;
+      const rejectedAuthCases: readonly (readonly [string, Readonly<Record<string, string>>])[] = [
+        ["missing token", { Origin: server.origin }],
+        ["wrong-length token", { Origin: server.origin, "X-Review-Token": "short" }],
+        ["same-length wrong token", { Origin: server.origin, "X-Review-Token": wrongSameLen }],
+        ["missing Origin", { "X-Review-Token": server.sessionToken }],
+        ["mismatched Origin", { Origin: "http://evil.example", "X-Review-Token": server.sessionToken }],
+        [
+          "non same-origin Sec-Fetch-Site",
+          { Origin: server.origin, "X-Review-Token": server.sessionToken, "Sec-Fetch-Site": "cross-site" },
+        ],
+      ];
       for (const endpoint of ["/__review/submit", "/__review/cancel"]) {
-        // Missing token
-        assert.equal(
-          (
-            await rawHttpRequest({
-              port: server.port,
-              method: "POST",
-              path: endpoint,
-              headers: { Origin: server.origin },
-              body: "{}",
-            })
-          ).status,
-          403,
-        );
-        // Wrong-length token
-        assert.equal(
-          (
-            await rawHttpRequest({
-              port: server.port,
-              method: "POST",
-              path: endpoint,
-              headers: { Origin: server.origin, "X-Review-Token": "short" },
-              body: "{}",
-            })
-          ).status,
-          403,
-        );
-        // Same-length wrong token
-        const wrongSameLen = `${server.sessionToken[0] === "a" ? "b" : "a"}${server.sessionToken.slice(1)}`;
-        assert.equal(
-          (
-            await rawHttpRequest({
-              port: server.port,
-              method: "POST",
-              path: endpoint,
-              headers: { Origin: server.origin, "X-Review-Token": wrongSameLen },
-              body: "{}",
-            })
-          ).status,
-          403,
-        );
-        // Missing Origin
-        assert.equal(
-          (
-            await rawHttpRequest({
-              port: server.port,
-              method: "POST",
-              path: endpoint,
-              headers: { "X-Review-Token": server.sessionToken },
-              body: "{}",
-            })
-          ).status,
-          403,
-        );
-        // Mismatched Origin
-        assert.equal(
-          (
-            await rawHttpRequest({
-              port: server.port,
-              method: "POST",
-              path: endpoint,
-              headers: { Origin: "http://evil.example", "X-Review-Token": server.sessionToken },
-              body: "{}",
-            })
-          ).status,
-          403,
-        );
-        // Non same-origin Sec-Fetch-Site
-        assert.equal(
-          (
-            await rawHttpRequest({
-              port: server.port,
-              method: "POST",
-              path: endpoint,
-              headers: {
-                Origin: server.origin,
-                "X-Review-Token": server.sessionToken,
-                "Sec-Fetch-Site": "cross-site",
-              },
-              body: "{}",
-            })
-          ).status,
-          403,
-        );
+        for (const [label, headers] of rejectedAuthCases) {
+          const res = await rawHttpRequest({ port: server.port, method: "POST", path: endpoint, headers, body: "{}" });
+          assert.equal(res.status, 403, `${endpoint}: expected 403 for ${label}`);
+        }
       }
 
       // 413 on explicit Content-Length > 256 KiB
-      const oversizedPayload = "x".repeat(MAX_REQUEST_BODY_BYTES + 16);
+      const oversizedPayload = "x".repeat(MAX_REVIEW_BODY_BYTES + 16);
       const tooBigContentLength = await rawHttpRequest({
         port: server.port,
         method: "POST",
@@ -318,7 +251,7 @@ describe("CLAIM-R06 review server security, validation, snapshots, and settlemen
         body: [chunk, chunk, chunk, chunk, "b".repeat(1024)],
       });
       assert.equal(tooBigRes.status, 413);
-      assert.ok(MAX_REQUEST_BODY_BYTES === 256 * 1024);
+      assert.ok(MAX_REVIEW_BODY_BYTES === 256 * 1024);
 
       // Non-GET requests to content routes do NOT inject the review overlay
       const postPage = await rawHttpRequest({

@@ -42,7 +42,6 @@ export type HtmlTransformContext = {
 export type SiteConfigOptions = {
   readonly repoRoot?: string;
   readonly postsDir?: string;
-  readonly prePlugins?: readonly Plugin[];
   readonly transformHtml?: (html: string, context: HtmlTransformContext) => string | Promise<string>;
   readonly onRenderError?: (error: unknown, req: IncomingMessage, res: ServerResponse) => boolean | Promise<boolean>;
   readonly includeViteClient?: boolean;
@@ -192,7 +191,6 @@ export function createSiteConfig(options?: SiteConfigOptions): UserConfig {
     ...(options?.customLogger !== undefined ? { customLogger: options.customLogger } : {}),
     ...(options?.clearScreen !== undefined ? { clearScreen: options.clearScreen } : {}),
     plugins: [
-      ...(options?.prePlugins ?? []),
       designTokens(),
       devSite({
         repoRoot,

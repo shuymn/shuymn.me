@@ -142,7 +142,6 @@ export function validateOutputPath(
     readonly repoRoot: string;
     readonly distDir?: string;
     readonly postsDir?: string;
-    readonly protectedPostsDirs?: readonly string[];
     readonly cwd?: string;
   },
 ): string {
@@ -176,13 +175,7 @@ export function validateOutputPath(
   const realOut = join(realpathSync(parentDir), basename(absoluteOut));
   const distDir = canonicalPath(options.distDir ?? join(options.repoRoot, "dist"));
   const defaultPostsDir = join(options.repoRoot, "posts");
-  const basePostsDirs = [
-    ...new Set([
-      defaultPostsDir,
-      ...(options.postsDir ? [options.postsDir] : []),
-      ...(options.protectedPostsDirs ?? []),
-    ]),
-  ];
+  const basePostsDirs = [...new Set([defaultPostsDir, ...(options.postsDir ? [options.postsDir] : [])])];
   const protectedDirs = basePostsDirs.flatMap((dir) => postDirectories(dir).map(([, localeDir]) => localeDir));
   const gitDir = canonicalPath(join(options.repoRoot, ".git"));
 
@@ -209,7 +202,6 @@ export function validateOutputPath(
 }
 
 export type PreparedAtomicOutput = {
-  readonly tempPath: string;
   readonly publish: () => Promise<void>;
   readonly cleanup: () => Promise<void>;
 };
@@ -254,10 +246,5 @@ export async function prepareAtomicOutput(outPath: string, content: string): Pro
     }
   };
 
-  return { tempPath, publish, cleanup };
-}
-
-export async function writeFileAtomicallyNoClobber(outPath: string, content: string): Promise<void> {
-  const prepared = await prepareAtomicOutput(outPath, content);
-  await prepared.publish();
+  return { publish, cleanup };
 }

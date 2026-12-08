@@ -59,10 +59,6 @@ function normalizeWhitespace(input: string): string {
   return input.replace(/\s+/g, " ").trim();
 }
 
-function normalizeContext(input: string): string {
-  return input.replace(/\s+/g, " ");
-}
-
 function pushNodeTextWithPosition(
   out: RawChar[],
   body: string,
@@ -315,7 +311,7 @@ function buildNormalizedStream(rawChars: readonly RawChar[]): NormalizedStream {
 }
 
 function isPrefixCompatible(beforeStream: string, rawPrefix: string): boolean {
-  const p = normalizeContext(rawPrefix).trim();
+  const p = normalizeWhitespace(rawPrefix);
   if (p.length === 0) return true;
   const before = beforeStream.trimEnd();
   if (before.endsWith(p)) return true;
@@ -326,7 +322,7 @@ function isPrefixCompatible(beforeStream: string, rawPrefix: string): boolean {
 }
 
 function isSuffixCompatible(afterStream: string, rawSuffix: string): boolean {
-  const s = normalizeContext(rawSuffix).trim();
+  const s = normalizeWhitespace(rawSuffix);
   if (s.length === 0) return true;
   const after = afterStream.trimStart();
   if (after.startsWith(s)) return true;

@@ -109,7 +109,7 @@ function spawnReviewCli(args) {
       });
     });
 
-  return { child, waitForUrl, waitForExit, getStdout: () => stdout, getStderr: () => stderr };
+  return { child, waitForUrl, waitForExit, getStdout: () => stdout };
 }
 
 async function launchChrome(userDataDir) {
@@ -334,6 +334,16 @@ async function main() {
   );
 
   const fixedPort = await getFreePort();
+  const pageACliArgs = [
+    "2026-01-01-page-a",
+    "--no-open",
+    "--format",
+    "json",
+    "--port",
+    String(fixedPort),
+    "--posts",
+    postsDir,
+  ];
   let cdp;
   let cli1;
   let cli2;
@@ -342,17 +352,8 @@ async function main() {
   try {
     cdp = await launchChrome(chromeProfile);
 
-    // Session 1: Page A -> select/add/edit/delete/reload -> Page B -> add -> submit
-    cli1 = spawnReviewCli([
-      "2026-01-01-page-a",
-      "--no-open",
-      "--format",
-      "json",
-      "--port",
-      String(fixedPort),
-      "--posts",
-      postsDir,
-    ]);
+    // Session 1: Page A -> select/add/edit/delete/reload -> Page B -> back -> submit
+    cli1 = spawnReviewCli(pageACliArgs);
     const pageAUrl = await cli1.waitForUrl();
     const origin = new URL(pageAUrl).origin;
     await navigateAndWait(cdp, pageAUrl);
@@ -642,16 +643,7 @@ async function main() {
     assert.deepEqual(pageB.comments[0].sourceLines, { startLine: 7, endLine: 7 });
 
     // 10. Same-port restart isolation after an UNSUBMITTED session (storage NOT cleared by browser)
-    cli2 = spawnReviewCli([
-      "2026-01-01-page-a",
-      "--no-open",
-      "--format",
-      "json",
-      "--port",
-      String(fixedPort),
-      "--posts",
-      postsDir,
-    ]);
+    cli2 = spawnReviewCli(pageACliArgs);
     const pageAUrl2 = await cli2.waitForUrl();
     assert.equal(pageAUrl2, pageAUrl);
     await navigateAndWait(cdp, pageAUrl2);
@@ -706,16 +698,7 @@ async function main() {
     assert.equal(cli2.getStdout(), "");
 
     // Start Session 3 on the EXACT same port and verify Session 2's lingering sessionStorage key does NOT leak
-    cli3 = spawnReviewCli([
-      "2026-01-01-page-a",
-      "--no-open",
-      "--format",
-      "json",
-      "--port",
-      String(fixedPort),
-      "--posts",
-      postsDir,
-    ]);
+    cli3 = spawnReviewCli(pageACliArgs);
     const pageAUrl3 = await cli3.waitForUrl();
     assert.equal(pageAUrl3, pageAUrl);
     await navigateAndWait(cdp, pageAUrl3);

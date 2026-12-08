@@ -5,13 +5,8 @@ import { select } from "hast-util-select";
 import { toString as hastToString } from "hast-util-to-string";
 import { REVIEW_CONFIG_ELEMENT_ID, injectReviewOverlay } from "./html.ts";
 import { hasLoneSurrogate } from "./client/text-stream.ts";
-import {
-  MAX_PAGES,
-  MAX_TITLE_LENGTH,
-  type ReviewClientConfig,
-  parseReviewSubmission,
-  safeParseReviewSubmission,
-} from "./types.ts";
+import { MAX_PAGES, MAX_PAGE_TITLE_LENGTH } from "./limits.ts";
+import { type ReviewClientConfig, parseReviewSubmission, safeParseReviewSubmission } from "./types.ts";
 
 describe("CLAIM-R04 injectReviewOverlay", () => {
   it("injects ?direct CSS, < -escaped JSON config, and module script before the last </body>", () => {
@@ -81,8 +76,8 @@ describe("CLAIM-R04 injectReviewOverlay", () => {
   });
 
   it("clamps >500-char pageTitle surrogate-safely so submitted payloads stay schema-valid", () => {
-    // 250 emoji pairs (500 code units) + 1 extra emoji pair -> slicing at 500 or 499 must not leave a lone surrogate
-    const longTitle = `${"a".repeat(MAX_TITLE_LENGTH - 1)}🚀extra`;
+    // Emoji starts at code unit MAX_PAGE_TITLE_LENGTH - 1 so naive slicing at MAX_PAGE_TITLE_LENGTH splits the pair.
+    const longTitle = `${"a".repeat(MAX_PAGE_TITLE_LENGTH - 1)}🚀extra`;
     const config: ReviewClientConfig = {
       sessionId: "sess-long",
       sessionToken: "tok-long",
@@ -99,7 +94,10 @@ describe("CLAIM-R04 injectReviewOverlay", () => {
     const parsed: unknown = JSON.parse(hastToString(configScript));
     assert.ok(parsed !== null && typeof parsed === "object" && "pageTitle" in parsed);
     const title = String(parsed.pageTitle);
-    assert.ok(title.length <= MAX_TITLE_LENGTH, `expected length <= ${MAX_TITLE_LENGTH}, got ${title.length}`);
+    assert.ok(
+      title.length <= MAX_PAGE_TITLE_LENGTH,
+      `expected length <= ${MAX_PAGE_TITLE_LENGTH}, got ${title.length}`,
+    );
     assert.equal(hasLoneSurrogate(title), false);
 
     // Clamped title passes parseReviewSubmission cleanly

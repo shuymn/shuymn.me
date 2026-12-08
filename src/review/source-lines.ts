@@ -1,5 +1,6 @@
 import type { Content, FootnoteDefinition, Root } from "mdast";
 import { toString as mdastToString } from "mdast-util-to-string";
+import { visit as visitAst } from "unist-util-visit";
 import { parseMarkdown } from "../core/markdown/parse.ts";
 import type { SourceLineRange, TextQuote } from "./types.ts";
 
@@ -187,6 +188,12 @@ function collectRawChars(
   const footnoteOrder: string[] = [];
   const footnoteSeen = new Set<string>();
   const footnoteDefs = new Map<string, FootnoteDefinition>();
+  visitAst(root, "footnoteDefinition", (node) => {
+    const id = node.identifier.toLowerCase();
+    if (!footnoteDefs.has(id)) {
+      footnoteDefs.set(id, node);
+    }
+  });
 
   const pushSep = () => {
     if (!includeBlockSeps || out.length === 0) return;
@@ -212,13 +219,8 @@ function collectRawChars(
         return;
       }
 
-      case "footnoteDefinition": {
-        const id = node.identifier.toLowerCase();
-        if (!footnoteDefs.has(id)) {
-          footnoteDefs.set(id, node);
-        }
+      case "footnoteDefinition":
         return;
-      }
 
       case "heading": {
         pushSep();

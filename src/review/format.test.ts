@@ -278,6 +278,27 @@ describe("CLAIM-R03 source-lines mapping and deterministic formatters", () => {
       }),
       { startLine: 7, endLine: 7 },
     );
+
+    // Nested footnote definition inside another footnote definition is still resolved in reference order
+    const nestedFootnotes = [
+      "---",
+      'title: "Nested Footnotes"',
+      "---",
+      "",
+      "See[^b] then[^a].",
+      "",
+      "[^a]: Same footnote.",
+      "",
+      "    [^b]: Same footnote.",
+      "",
+    ].join("\n");
+    assert.deepEqual(
+      findSourceLineRange({
+        rawFile: nestedFootnotes,
+        quote: { exact: "Same footnote.", prefix: "See then. ", suffix: " Same footnote." },
+      }),
+      { startLine: 9, endLine: 9 },
+    );
   });
 
   it("emits quoted text literally in fenced blocks so Markdown/HTML in quotes cannot re-parse", () => {

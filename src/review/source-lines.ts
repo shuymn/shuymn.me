@@ -3,9 +3,12 @@ import { toString as mdastToString } from "mdast-util-to-string";
 import { parseMarkdown } from "../core/markdown/parse.ts";
 import type { SourceLineRange, TextQuote } from "./types.ts";
 
+type NodePosition = NonNullable<Content["position"]>;
+
 const FRONTMATTER_OPEN = "---\n";
 const FRONTMATTER_CLOSE = "\n---\n";
-const FENCE_LINE = /^\s*(?:>\s*)*(?:`{3,}|~{3,})/;
+const FENCE_OPENER = /^[ \t]*(?:`{3,}|~{3,})/;
+const HTML_ENTITY = /^&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i;
 
 type RawChar = {
   readonly char: string;
@@ -33,6 +36,25 @@ export function stripFrontmatterWithLineOffset(
   return { body: rawFile.slice(header.length), lineOffset };
 }
 
+function buildLineStarts(text: string): number[] {
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) starts.push(i + 1);
+  }
+  return starts;
+}
+
+function offsetToBodyLine(lineStarts: readonly number[], offset: number): number {
+  let lo = 0;
+  let hi = lineStarts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if ((lineStarts[mid] ?? 0) <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo + 1;
+}
+
 function normalizeWhitespace(input: string): string {
   return input.replace(/\s+/g, " ").trim();
 }
@@ -41,15 +63,117 @@ function normalizeContext(input: string): string {
   return input.replace(/\s+/g, " ");
 }
 
-function pushTextWithLines(out: RawChar[], value: string, startLine: number, heading: string | undefined): void {
-  const lines = value.split("\n");
-  for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-    const lineText = lines[lineIdx] ?? "";
-    const lineNum = startLine + lineIdx;
-    for (let i = 0; i < lineText.length; i++) {
-      out.push({ char: lineText[i] ?? "", line: lineNum, heading, isSep: false });
+function pushNodeTextWithPosition(
+  out: RawChar[],
+  body: string,
+  lineStarts: readonly number[],
+  lineOffset: number,
+  value: string,
+  position: NodePosition | undefined,
+  heading: string | undefined,
+): void {
+  const startLine = (position?.start.line ?? 1) + lineOffset;
+  const endLine = (position?.end.line ?? position?.start.line ?? 1) + lineOffset;
+  const startOffset = position?.start.offset;
+  const endOffset = position?.end.offset;
+
+  if (startLine === endLine || startOffset === undefined || endOffset === undefined) {
+    for (let i = 0; i < value.length; i++) {
+      const ch = value[i] ?? "";
+      out.push({ char: /\s/.test(ch) ? " " : ch, line: startLine, heading, isSep: false });
     }
-    if (lineIdx < lines.length - 1) {
+    return;
+  }
+
+  const rawSlice = body.slice(startOffset, endOffset);
+  let rawCursor = 0;
+
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i] ?? "";
+    const emitChar = /\s/.test(ch) ? " " : ch;
+
+    if (rawCursor < rawSlice.length && rawSlice[rawCursor] === ch) {
+      const line = offsetToBodyLine(lineStarts, startOffset + rawCursor) + lineOffset;
+      out.push({ char: emitChar, line, heading, isSep: false });
+      rawCursor++;
+      continue;
+    }
+
+    if (rawCursor + 1 < rawSlice.length && rawSlice[rawCursor] === "\\" && rawSlice[rawCursor + 1] === ch) {
+      const line = offsetToBodyLine(lineStarts, startOffset + rawCursor + 1) + lineOffset;
+      out.push({ char: emitChar, line, heading, isSep: false });
+      rawCursor += 2;
+      continue;
+    }
+
+    if (rawCursor < rawSlice.length && rawSlice[rawCursor] === "&") {
+      const entity = HTML_ENTITY.exec(rawSlice.slice(rawCursor));
+      if (entity) {
+        const line = offsetToBodyLine(lineStarts, startOffset + rawCursor) + lineOffset;
+        out.push({ char: emitChar, line, heading, isSep: false });
+        rawCursor += entity[0].length;
+        continue;
+      }
+    }
+
+    const found = rawSlice.indexOf(ch, rawCursor);
+    if (found !== -1) {
+      const line = offsetToBodyLine(lineStarts, startOffset + found) + lineOffset;
+      out.push({ char: emitChar, line, heading, isSep: false });
+      rawCursor = found + 1;
+    } else {
+      const clamped = Math.min(rawCursor, Math.max(0, rawSlice.length - 1));
+      const line = offsetToBodyLine(lineStarts, startOffset + clamped) + lineOffset;
+      out.push({ char: emitChar, line, heading, isSep: false });
+    }
+  }
+}
+
+function pushCodeBlockWithPosition(
+  out: RawChar[],
+  body: string,
+  lineOffset: number,
+  value: string,
+  position: NodePosition | undefined,
+  heading: string | undefined,
+): void {
+  const baseLine = (position?.start.line ?? 1) + lineOffset;
+  const startOffset = position?.start.offset;
+  const endOffset = position?.end.offset;
+  const codeLines = value.split("\n");
+
+  if (startOffset === undefined || endOffset === undefined) {
+    for (let i = 0; i < codeLines.length; i++) {
+      const lineText = codeLines[i] ?? "";
+      const lineNum = baseLine + i;
+      for (let j = 0; j < lineText.length; j++) {
+        out.push({ char: lineText[j] ?? "", line: lineNum, heading, isSep: false });
+      }
+      if (i < codeLines.length - 1) out.push({ char: " ", line: lineNum, heading, isSep: false });
+    }
+    return;
+  }
+
+  const rawSlice = body.slice(startOffset, endOffset);
+  const rawLines = rawSlice.split("\n");
+  let searchIdx = FENCE_OPENER.test(rawLines[0] ?? "") ? 1 : 0;
+
+  for (let i = 0; i < codeLines.length; i++) {
+    const codeLine = codeLines[i] ?? "";
+    let matchedIdx = searchIdx;
+    for (let k = searchIdx; k < rawLines.length; k++) {
+      const candidate = rawLines[k] ?? "";
+      if (codeLine.length === 0 ? candidate.trim().length === 0 : candidate.endsWith(codeLine)) {
+        matchedIdx = k;
+        break;
+      }
+    }
+    const lineNum = baseLine + matchedIdx;
+    searchIdx = matchedIdx + 1;
+    for (let j = 0; j < codeLine.length; j++) {
+      out.push({ char: codeLine[j] ?? "", line: lineNum, heading, isSep: false });
+    }
+    if (i < codeLines.length - 1) {
       out.push({ char: " ", line: lineNum, heading, isSep: false });
     }
   }
@@ -57,7 +181,8 @@ function pushTextWithLines(out: RawChar[], value: string, startLine: number, hea
 
 function collectRawChars(
   root: Root,
-  bodyLines: readonly string[],
+  body: string,
+  lineStarts: readonly number[],
   lineOffset: number,
   includeBlockSeps: boolean,
 ): RawChar[] {
@@ -77,6 +202,7 @@ function collectRawChars(
       case "html":
       case "thematicBreak":
       case "yaml":
+      case "footnoteReference":
         return;
 
       case "heading": {
@@ -112,27 +238,19 @@ function collectRawChars(
 
       case "text":
       case "inlineCode": {
-        const startLine = (node.position?.start.line ?? 1) + lineOffset;
-        pushTextWithLines(out, node.value, startLine, currentHeading);
+        pushNodeTextWithPosition(out, body, lineStarts, lineOffset, node.value, node.position, currentHeading);
         return;
       }
 
       case "code": {
         pushSep();
-        const bodyStartLine = node.position?.start.line ?? 1;
-        const opener = bodyLines[bodyStartLine - 1] ?? "";
-        const contentStartLine = bodyStartLine + (FENCE_LINE.test(opener) ? 1 : 0) + lineOffset;
-        pushTextWithLines(out, node.value, contentStartLine, currentHeading);
+        pushCodeBlockWithPosition(out, body, lineOffset, node.value, node.position, currentHeading);
         return;
       }
 
       case "break": {
         const startLine = (node.position?.start.line ?? 1) + lineOffset;
         out.push({ char: " ", line: startLine, heading: currentHeading, isSep: false });
-        return;
-      }
-
-      case "footnoteReference": {
         return;
       }
     }
@@ -171,6 +289,28 @@ function buildNormalizedStream(rawChars: readonly RawChar[]): NormalizedStream {
   return { text, chars };
 }
 
+function isPrefixCompatible(beforeStream: string, rawPrefix: string): boolean {
+  const p = normalizeContext(rawPrefix).trim();
+  if (p.length === 0) return true;
+  const before = beforeStream.trimEnd();
+  if (before.endsWith(p)) return true;
+  // Allow prefix to spill past the very start of the Markdown body (e.g. into <h1> / metadata / TOC).
+  if (before.length === 0) return true;
+  if (p.length > before.length && p.endsWith(before)) return true;
+  return false;
+}
+
+function isSuffixCompatible(afterStream: string, rawSuffix: string): boolean {
+  const s = normalizeContext(rawSuffix).trim();
+  if (s.length === 0) return true;
+  const after = afterStream.trimStart();
+  if (after.startsWith(s)) return true;
+  // Allow suffix to spill past the very end of the Markdown body (e.g. into article footer / post-nav).
+  if (after.length === 0) return true;
+  if (s.length > after.length && s.startsWith(after)) return true;
+  return false;
+}
+
 function matchInStream(stream: NormalizedStream, quote: TextQuote, heading?: string): SourceLineRange | undefined {
   const exact = normalizeWhitespace(quote.exact);
   if (exact.length === 0) return undefined;
@@ -186,41 +326,12 @@ function matchInStream(stream: NormalizedStream, quote: TextQuote, heading?: str
 
   if (starts.length === 0) return undefined;
 
-  let candidates = starts;
-  if (candidates.length > 1) {
-    const normPrefix = normalizeContext(quote.prefix);
-    const normSuffix = normalizeContext(quote.suffix);
-    const hasPrefix = normPrefix.trim().length > 0;
-    const hasSuffix = normSuffix.trim().length > 0;
-    const matchesPrefix = (idx: number): boolean => {
-      const before = stream.text.slice(0, idx);
-      return before.endsWith(normPrefix) || before.trimEnd().endsWith(normPrefix.trim());
-    };
-    const matchesSuffix = (idx: number): boolean => {
-      const after = stream.text.slice(idx + exact.length);
-      return after.startsWith(normSuffix) || after.trimStart().startsWith(normSuffix.trim());
-    };
-
-    if (hasPrefix || hasSuffix) {
-      const both = candidates.filter((idx) => (!hasPrefix || matchesPrefix(idx)) && (!hasSuffix || matchesSuffix(idx)));
-      if (both.length > 0) {
-        candidates = both;
-      } else if (hasPrefix && hasSuffix) {
-        // One side may spill into page chrome outside the Markdown body (e.g., article header/TOC/footer).
-        const byPrefix = candidates.filter(matchesPrefix);
-        const bySuffix = candidates.filter(matchesSuffix);
-        if (byPrefix.length > 0 && bySuffix.length === 0) {
-          candidates = byPrefix;
-        } else if (bySuffix.length > 0 && byPrefix.length === 0) {
-          candidates = bySuffix;
-        } else {
-          candidates = [];
-        }
-      } else {
-        candidates = [];
-      }
-    }
-  }
+  // Validate context compatibility even when only 1 exact match exists in body (prevents <h1>/date false matches).
+  let candidates = starts.filter((idx) => {
+    const before = stream.text.slice(0, idx);
+    const after = stream.text.slice(idx + exact.length);
+    return isPrefixCompatible(before, quote.prefix) && isSuffixCompatible(after, quote.suffix);
+  });
 
   if (candidates.length > 1 && heading !== undefined) {
     const normHeading = normalizeWhitespace(heading);
@@ -260,16 +371,18 @@ export function findSourceLineRange(options: {
   const stripped = stripFrontmatterWithLineOffset(options.rawFile);
   if (!stripped) return undefined;
   const root = parseMarkdown(stripped.body);
-  const bodyLines = stripped.body.split("\n");
+  const lineStarts = buildLineStarts(stripped.body);
 
-  const withSeps = buildNormalizedStream(collectRawChars(root, bodyLines, stripped.lineOffset, true));
+  const withSeps = buildNormalizedStream(collectRawChars(root, stripped.body, lineStarts, stripped.lineOffset, true));
   const match = matchInStream(withSeps, options.quote, options.heading);
   if (match) return match;
 
   // Fallback for selections crossing adjacent HTML blocks without intervening whitespace.
   const exact = normalizeWhitespace(options.quote.exact);
   if (exact.length > 0 && !withSeps.text.includes(exact)) {
-    const withoutSeps = buildNormalizedStream(collectRawChars(root, bodyLines, stripped.lineOffset, false));
+    const withoutSeps = buildNormalizedStream(
+      collectRawChars(root, stripped.body, lineStarts, stripped.lineOffset, false),
+    );
     return matchInStream(withoutSeps, options.quote, options.heading);
   }
   return undefined;

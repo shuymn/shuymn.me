@@ -1,17 +1,35 @@
 import * as v from "valibot";
+import {
+  MAX_COMMENTS,
+  MAX_COMMENT_LENGTH,
+  MAX_CONTEXT_LENGTH,
+  MAX_GENERAL_COMMENT_LENGTH,
+  MAX_HEADING_LENGTH,
+  MAX_ID_LENGTH,
+  MAX_PAGES,
+  MAX_PATH_LENGTH,
+  MAX_QUOTE_LENGTH,
+  MAX_REQUEST_BODY_BYTES,
+  MAX_REVIEW_BODY_BYTES,
+  MAX_TITLE_LENGTH,
+  MAX_VERSION_LENGTH,
+} from "./limits.ts";
 
-export const MAX_COMMENTS = 200;
-export const MAX_PAGES = 100;
-export const MAX_QUOTE_LENGTH = 4_000;
-export const MAX_CONTEXT_LENGTH = 200;
-export const MAX_COMMENT_LENGTH = 16_000;
-export const MAX_GENERAL_COMMENT_LENGTH = 16_000;
-export const MAX_HEADING_LENGTH = 500;
-export const MAX_TITLE_LENGTH = 500;
-export const MAX_PATH_LENGTH = 500;
-export const MAX_ID_LENGTH = 128;
-export const MAX_VERSION_LENGTH = 128;
-export const MAX_REQUEST_BODY_BYTES = 256 * 1024;
+export {
+  MAX_COMMENTS,
+  MAX_COMMENT_LENGTH,
+  MAX_CONTEXT_LENGTH,
+  MAX_GENERAL_COMMENT_LENGTH,
+  MAX_HEADING_LENGTH,
+  MAX_ID_LENGTH,
+  MAX_PAGES,
+  MAX_PATH_LENGTH,
+  MAX_QUOTE_LENGTH,
+  MAX_REQUEST_BODY_BYTES,
+  MAX_REVIEW_BODY_BYTES,
+  MAX_TITLE_LENGTH,
+  MAX_VERSION_LENGTH,
+};
 
 export class ReviewValidationError extends Error {
   override name = "ReviewValidationError";

@@ -110,11 +110,19 @@ describe("CLAIM-R05 pure text-stream & TextQuoteSelector engine", () => {
     ]);
   });
 
-  it("rejects whitespace-only or invalid offset selections", () => {
-    const stream = createTextStream([{ node: "t1", text: "Hello   world" }]);
-    assert.equal(captureAnchorFromOffsets(stream, 5, 8), null);
+  it("rejects whitespace-only, invalid, or lone-surrogate-splitting offset selections", () => {
+    const stream = createTextStream([{ node: "t1", text: "Hello 🚀 world" }]);
+    assert.equal(captureAnchorFromOffsets(stream, 5, 6), null);
     assert.equal(captureAnchorFromOffsets(stream, 5, 5), null);
     assert.equal(captureAnchorFromOffsets(stream, -1, 3), null);
     assert.equal(captureAnchorFromOffsets(stream, 0, 999), null);
+    // "🚀" occupies UTF-16 indices 6 and 7; splitting it on either boundary must be rejected
+    assert.equal(captureAnchorFromOffsets(stream, 7, 13), null);
+    assert.equal(captureAnchorFromOffsets(stream, 0, 7), null);
+    // Selecting full surrogate pair succeeds without lone surrogates
+    const valid = captureAnchorFromOffsets(stream, 6, 8);
+    assert.ok(valid);
+    assert.equal(valid.quote.exact, "🚀");
+    assert.equal(hasLoneSurrogate(valid.quote.exact), false);
   });
 });

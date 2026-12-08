@@ -102,14 +102,6 @@ function fencedBlock(text: string): string {
   return `${fence}text\n${normalized}\n${fence}`;
 }
 
-function blockquote(text: string): string {
-  return text
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
-    .map((line) => (line.length > 0 ? `> ${line}` : ">"))
-    .join("\n");
-}
-
 function formatLineRef(sourcePath: string | undefined, lines: SourceLineRange | undefined): string | undefined {
   if (!lines) return undefined;
   const linePart = lines.startLine === lines.endLine ? `${lines.startLine}` : `${lines.startLine}-${lines.endLine}`;
@@ -155,7 +147,7 @@ export function formatReviewMarkdown(submission: EnrichedReviewSubmission): stri
         `### Comment ${i + 1}${suffix}`,
         "",
         "Quote:",
-        blockquote(comment.quote),
+        fencedBlock(comment.quote),
         "",
         "Feedback:",
         fencedBlock(comment.comment.trim()),

@@ -161,8 +161,22 @@ export function captureAnchorFromOffsets<TNode>(
   ) {
     return null;
   }
+  if (
+    startOffset > 0 &&
+    isLowSurrogate(stream.text.charCodeAt(startOffset)) &&
+    isHighSurrogate(stream.text.charCodeAt(startOffset - 1))
+  ) {
+    return null;
+  }
+  if (
+    endOffset < stream.text.length &&
+    isHighSurrogate(stream.text.charCodeAt(endOffset - 1)) &&
+    isLowSurrogate(stream.text.charCodeAt(endOffset))
+  ) {
+    return null;
+  }
   const exact = stream.text.slice(startOffset, endOffset);
-  if (exact.trim().length === 0) return null;
+  if (exact.trim().length === 0 || hasLoneSurrogate(exact)) return null;
   const prefix = slicePrefixSafe(stream.text, startOffset, contextLength);
   const suffix = sliceSuffixSafe(stream.text, endOffset, contextLength);
   const quote: TextQuote = { exact, prefix, suffix };

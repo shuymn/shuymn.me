@@ -53,4 +53,23 @@ describe("CLAIM-R04 injectReviewOverlay", () => {
     assert.ok(firstLiteralBody < injectedConfigPos);
     assert.ok(injectedConfigPos < lastBodyClose);
   });
+
+  it("preserves exact </body> offset when HTML contains U+0130 (İ) whose toLowerCase() expands length", () => {
+    const html = "<!doctype html><html><head><title>İ</title></head><body><main>İstanbul İ</main></body></html>";
+    const config: ReviewClientConfig = {
+      sessionId: "sess-i",
+      sessionToken: "tok-i",
+      pagePath: "/",
+      pageTitle: "İ",
+      pageVersion: "v1",
+      targetPath: "/",
+    };
+
+    const output = injectReviewOverlay(html, config);
+    assert.ok(output.endsWith("</body></html>"), `expected intact </body></html>, got: ${output.slice(-30)}`);
+    const tree = fromHtml(output);
+    const configScript = select(`script#${REVIEW_CONFIG_ELEMENT_ID}[type="application/json"]`, tree);
+    assert.ok(configScript);
+    assert.deepEqual(JSON.parse(hastToString(configScript)), config);
+  });
 });

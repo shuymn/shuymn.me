@@ -12,8 +12,11 @@ export function injectReviewOverlay(html: string, config: ReviewClientConfig): s
     `<script type="application/json" id="${REVIEW_CONFIG_ELEMENT_ID}">${json}</script>\n` +
     `<script type="module" src="${REVIEW_SCRIPT_SRC}"></script>\n`;
 
-  const lower = html.toLowerCase();
-  const bodyCloseIndex = lower.lastIndexOf("</body>");
+  let bodyCloseIndex = -1;
+  // Match directly against original HTML so characters like U+0130 (İ) whose toLowerCase() expands length cannot shift offsets.
+  for (const match of html.matchAll(/<\/body>/gi)) {
+    bodyCloseIndex = match.index;
+  }
   if (bodyCloseIndex === -1) {
     return `${html}${injection}`;
   }

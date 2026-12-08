@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { visit } from "unist-util-visit";
+import { parseMarkdown } from "../core/markdown/parse.ts";
 import { formatReviewJson, formatReviewMarkdown, resolveSubmissionEnrichments } from "./format.ts";
 import { findSourceLineRange, stripFrontmatterWithLineOffset } from "./source-lines.ts";
 import type { PageSnapshot, ReviewSubmission } from "./types.ts";
@@ -100,16 +102,126 @@ describe("CLAIM-R03 source-lines mapping and deterministic formatters", () => {
     });
     assert.deepEqual(byHeading, { startLine: 16, endLine: 16 });
 
-    // Prefix disambiguates even when suffix crosses into page chrome outside the Markdown body
+    // Prefix disambiguates when suffix crosses into page chrome at the end of the Markdown body
+    const postEndingWithRepeat = [
+      "---",
+      'title: "End Repeat"',
+      "---",
+      "",
+      "## First Section",
+      "",
+      "Repeated sentence appears here.",
+      "",
+      "## Second Section",
+      "",
+      "Repeated sentence appears here.",
+      "",
+    ].join("\n");
     const byPrefixWithFooterSuffix = findSourceLineRange({
-      rawFile: SAMPLE_POST,
+      rawFile: postEndingWithRepeat,
       quote: {
         exact: "Repeated sentence appears here.",
         prefix: "Second Section ",
         suffix: "History Shu YAMANI",
       },
     });
-    assert.deepEqual(byPrefixWithFooterSuffix, { startLine: 16, endLine: 16 });
+    assert.deepEqual(byPrefixWithFooterSuffix, { startLine: 11, endLine: 11 });
+  });
+
+  it("maps decoded newline entities (A&#10;B), list-nested fenced code, and rejects H1/date context mismatches", () => {
+    const entityPost = ["---", 'title: "Entity Test"', "---", "", "A&#10;B", ""].join("\n");
+    assert.deepEqual(
+      findSourceLineRange({
+        rawFile: entityPost,
+        quote: { exact: "A\nB", prefix: "", suffix: "" },
+      }),
+      { startLine: 5, endLine: 5 },
+    );
+
+    const listCodePost = [
+      "---",
+      'title: "List Code"',
+      "---",
+      "",
+      "- ```bash",
+      "  echo inline-list-fence",
+      "  ```",
+      "- item",
+      "  ```bash",
+      "  echo nested-list-fence",
+      "  ```",
+      "",
+    ].join("\n");
+    assert.deepEqual(
+      findSourceLineRange({
+        rawFile: listCodePost,
+        quote: { exact: "echo inline-list-fence", prefix: "", suffix: "" },
+      }),
+      { startLine: 6, endLine: 6 },
+    );
+    assert.deepEqual(
+      findSourceLineRange({
+        rawFile: listCodePost,
+        quote: { exact: "echo nested-list-fence", prefix: "", suffix: "" },
+      }),
+      { startLine: 10, endLine: 10 },
+    );
+
+    const h1TitleMatchPost = [
+      "---",
+      'title: "Repeat me"',
+      "---",
+      "",
+      "Intro paragraph before Repeat me in the body.",
+      "",
+    ].join("\n");
+    // Selecting "Repeat me" inside <h1> gives suffix starting with publication date, which contradicts body neighbors
+    assert.equal(
+      findSourceLineRange({
+        rawFile: h1TitleMatchPost,
+        quote: { exact: "Repeat me", prefix: "", suffix: " 2026.01.01" },
+      }),
+      undefined,
+    );
+  });
+
+  it("emits quoted text literally in fenced blocks so Markdown/HTML in quotes cannot re-parse", () => {
+    const literalQuote = "Check [label](https://example.com), **literal stars**, <img src=x>, and ```fence```.";
+    const md = formatReviewMarkdown({
+      action: "submit",
+      generalComment: "",
+      pages: [
+        {
+          pagePath: "/posts/2026-01-01-literal",
+          pageTitle: "Literal Test",
+          sourcePath: "posts/2026-01-01-literal.md",
+          comments: [
+            {
+              id: "c1",
+              quote: literalQuote,
+              comment: "Keep literal syntax",
+            },
+          ],
+        },
+      ],
+    });
+
+    const tree = parseMarkdown(md);
+    const forbiddenTypes: string[] = [];
+    const codeValues: string[] = [];
+    visit(tree, (node) => {
+      if (node.type === "link" || node.type === "strong" || node.type === "html") {
+        forbiddenTypes.push(node.type);
+      }
+      if (node.type === "code") {
+        codeValues.push(node.value);
+      }
+    });
+    assert.deepEqual(forbiddenTypes, []);
+    assert.ok(
+      codeValues.includes(literalQuote),
+      `expected literal quote in a code block, got: ${JSON.stringify(codeValues)}`,
+    );
   });
 
   it("omits source lines for version-drifted or unfound snapshots and formats Markdown/JSON safely", () => {

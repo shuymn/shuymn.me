@@ -404,10 +404,10 @@ describe("CLAIM-R07 review CLI subprocess lifecycle and output contracts", () =>
     assert.doesNotMatch(hugeTimeoutCli.getStderr(), /Review preview ready/);
   });
 
-  it("handles closed stdout pipe (EPIPE) without crashing or publishing --out, returning 500 and staying cancellable", async () => {
+  it("handles closed stdout pipe (EPIPE) without crashing, preserves published --out, returns 500, and stays cancellable", async () => {
     const postsDir = await makeFixturePosts();
     const outDir = await makeTempDir("shuymn-review-epipe-");
-    const outFile = join(outDir, "should-not-exist.md");
+    const outFile = join(outDir, "published-before-epipe.md");
     const cli = spawnCli(process.execPath, [
       join(repoRoot, "scripts/review.ts"),
       "2026-01-01-cli-post",
@@ -440,9 +440,11 @@ describe("CLAIM-R07 review CLI subprocess lifecycle and output contracts", () =>
       }),
     });
     assert.equal(submitRes.status, 500);
-    // Neither target --out nor sibling temp file may exist after EPIPE
+    // Already-published --out file stays intact with zero leftover temp files, and stderr logs the write failure
     const entries = await readdir(outDir);
-    assert.deepEqual(entries, []);
+    assert.deepEqual(entries, ["published-before-epipe.md"]);
+    assert.match(await readFile(outFile, "utf8"), /# Review Feedback/);
+    assert.match(cli.getStderr(), /Review output delivery failed:/);
 
     // Server must still be alive and cleanly cancellable after recoverable EPIPE 500
     const cancelRes = await fetch(`${origin}/__review/cancel`, {

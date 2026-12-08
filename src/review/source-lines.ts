@@ -1,4 +1,4 @@
-import type { Content, Root } from "mdast";
+import type { Content, FootnoteDefinition, Root } from "mdast";
 import { toString as mdastToString } from "mdast-util-to-string";
 import { parseMarkdown } from "../core/markdown/parse.ts";
 import type { SourceLineRange, TextQuote } from "./types.ts";
@@ -188,6 +188,9 @@ function collectRawChars(
 ): RawChar[] {
   const out: RawChar[] = [];
   let currentHeading: string | undefined;
+  const footnoteOrder: string[] = [];
+  const footnoteSeen = new Set<string>();
+  const footnoteDefs = new Map<string, FootnoteDefinition>();
 
   const pushSep = () => {
     if (!includeBlockSeps || out.length === 0) return;
@@ -202,8 +205,24 @@ function collectRawChars(
       case "html":
       case "thematicBreak":
       case "yaml":
-      case "footnoteReference":
         return;
+
+      case "footnoteReference": {
+        const id = node.identifier.toLowerCase();
+        if (!footnoteSeen.has(id)) {
+          footnoteSeen.add(id);
+          footnoteOrder.push(id);
+        }
+        return;
+      }
+
+      case "footnoteDefinition": {
+        const id = node.identifier.toLowerCase();
+        if (!footnoteDefs.has(id)) {
+          footnoteDefs.set(id, node);
+        }
+        return;
+      }
 
       case "heading": {
         pushSep();
@@ -226,7 +245,6 @@ function collectRawChars(
       case "list":
       case "listItem":
       case "table":
-      case "footnoteDefinition":
       case "emphasis":
       case "strong":
       case "delete":
@@ -258,6 +276,13 @@ function collectRawChars(
 
   for (const child of root.children) {
     visit(child);
+  }
+  for (let i = 0; i < footnoteOrder.length; i++) {
+    const def = footnoteDefs.get(footnoteOrder[i]!);
+    if (!def) continue;
+    for (const child of def.children) {
+      visit(child);
+    }
   }
   return out;
 }

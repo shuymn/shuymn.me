@@ -189,7 +189,9 @@ async function main(): Promise<void> {
         }
         await writeStdout(formatted);
       } catch (error) {
-        await prepared?.rollback();
+        await prepared?.cleanup();
+        const message = error instanceof Error ? error.message : String(error);
+        process.stderr.write(`Review output delivery failed: ${message}\n`);
         throw error;
       }
     },

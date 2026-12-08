@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { lstatSync, realpathSync, statSync } from "node:fs";
-import { link, lstat, open, unlink } from "node:fs/promises";
+import { link, open, unlink } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { parsePostFileName, parseSlug } from "../core/content/filename.ts";
 import { postDirectories } from "../core/content/file-source.ts";
@@ -211,23 +211,19 @@ export function validateOutputPath(
 export type PreparedAtomicOutput = {
   readonly tempPath: string;
   readonly publish: () => Promise<void>;
-  readonly rollback: () => Promise<void>;
+  readonly cleanup: () => Promise<void>;
 };
 
 export async function prepareAtomicOutput(outPath: string, content: string): Promise<PreparedAtomicOutput> {
   const dir = dirname(outPath);
   const tempPath = join(dir, `.review-tmp-${process.pid}-${randomBytes(8).toString("hex")}`);
   let tempActive = false;
-  let published = false;
-  let publishedId: { readonly dev: bigint; readonly ino: bigint } | undefined;
   try {
     const handle = await open(tempPath, "wx", 0o600);
     tempActive = true;
     try {
       await handle.writeFile(content, "utf8");
       await handle.sync();
-      const stat = await handle.stat({ bigint: true });
-      publishedId = { dev: stat.dev, ino: stat.ino };
     } finally {
       await handle.close();
     }
@@ -239,22 +235,10 @@ export async function prepareAtomicOutput(outPath: string, content: string): Pro
     throw error;
   }
 
-  const rollback = async (): Promise<void> => {
-    if (tempActive) {
-      tempActive = false;
-      await unlink(tempPath).catch(() => {});
-    }
-    if (published && publishedId !== undefined) {
-      published = false;
-      try {
-        const current = await lstat(outPath, { bigint: true });
-        if (current.dev === publishedId.dev && current.ino === publishedId.ino) {
-          await unlink(outPath);
-        }
-      } catch {
-        // Ignore ENOENT or race where file was already removed.
-      }
-    }
+  const cleanup = async (): Promise<void> => {
+    if (!tempActive) return;
+    tempActive = false;
+    await unlink(tempPath).catch(() => {});
   };
 
   const publish = async (): Promise<void> => {
@@ -262,16 +246,15 @@ export async function prepareAtomicOutput(outPath: string, content: string): Pro
     try {
       // Atomic POSIX hard link fails with EEXIST if outPath exists (including dangling symlinks), never clobbering.
       await link(tempPath, outPath);
-      published = true;
       await unlink(tempPath);
       tempActive = false;
     } catch (error) {
-      await rollback();
+      await cleanup();
       throw error;
     }
   };
 
-  return { tempPath, publish, rollback };
+  return { tempPath, publish, cleanup };
 }
 
 export async function writeFileAtomicallyNoClobber(outPath: string, content: string): Promise<void> {

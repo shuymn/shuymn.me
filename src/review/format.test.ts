@@ -250,6 +250,34 @@ describe("CLAIM-R03 source-lines mapping and deterministic formatters", () => {
       }),
       { startLine: 7, endLine: 7 },
     );
+
+    // Footnote definitions follow first footnoteReference order (matching remark-rehype DOM order)
+    const reorderedFootnotes = [
+      "---",
+      'title: "Reordered Footnotes"',
+      "---",
+      "",
+      "See[^b] and[^a].",
+      "",
+      "[^a]: Same footnote.",
+      "",
+      "[^b]: Same footnote.",
+      "",
+    ].join("\n");
+    assert.deepEqual(
+      findSourceLineRange({
+        rawFile: reorderedFootnotes,
+        quote: { exact: "Same footnote.", prefix: "See and. ", suffix: " Same footnote." },
+      }),
+      { startLine: 9, endLine: 9 },
+    );
+    assert.deepEqual(
+      findSourceLineRange({
+        rawFile: reorderedFootnotes,
+        quote: { exact: "Same footnote.", prefix: "Same footnote. ", suffix: "" },
+      }),
+      { startLine: 7, endLine: 7 },
+    );
   });
 
   it("emits quoted text literally in fenced blocks so Markdown/HTML in quotes cannot re-parse", () => {

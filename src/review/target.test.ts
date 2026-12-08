@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -230,23 +230,23 @@ describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
     await assert.rejects(() => writeFileAtomicallyNoClobber(outPath, '{"overwrite":true}\n'));
   });
 
-  it("prepareAtomicOutput rollback removes only the file it published (matching dev/ino) and spares replacements", async () => {
-    const ws = await makeWorkspace();
+  it("prepareAtomicOutput cleanup removes unpublished temp files and never unlinks an already-published target", async () => {
+    const outDir = await mkdtemp(join(tmpdir(), "shuymn-review-atomic-"));
+    tempDirs.push(outDir);
 
-    // Unreplaced published file is removed on rollback
-    const ownedPath = join(ws.root, "owned.json");
-    const owned = await prepareAtomicOutput(ownedPath, '{"owned":true}\n');
-    await owned.publish();
-    await owned.rollback();
-    await assert.rejects(() => readFile(ownedPath, "utf8"));
+    // Before publish: cleanup removes the sibling temp file
+    const unpublishedPath = join(outDir, "unpublished.json");
+    const unpublished = await prepareAtomicOutput(unpublishedPath, '{"pending":true}\n');
+    assert.equal((await readdir(outDir)).length, 1);
+    await unpublished.cleanup();
+    assert.deepEqual(await readdir(outDir), []);
 
-    // Replaced file (different inode) at the same path is left untouched on rollback
-    const replacedPath = join(ws.root, "replaced.json");
-    const prepared = await prepareAtomicOutput(replacedPath, '{"first":true}\n');
-    await prepared.publish();
-    await rm(replacedPath);
-    await writeFile(replacedPath, '{"replacement":true}\n', "utf8");
-    await prepared.rollback();
-    assert.equal(await readFile(replacedPath, "utf8"), '{"replacement":true}\n');
+    // After publish: cleanup never unlinks the published target file
+    const publishedPath = join(outDir, "published.json");
+    const published = await prepareAtomicOutput(publishedPath, '{"published":true}\n');
+    await published.publish();
+    await published.cleanup();
+    assert.equal(await readFile(publishedPath, "utf8"), '{"published":true}\n');
+    assert.deepEqual(await readdir(outDir), ["published.json"]);
   });
 });

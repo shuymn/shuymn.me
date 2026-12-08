@@ -28,7 +28,7 @@ description: Write, revise, or audit the `description` frontmatter (search snipp
 
 ## frontmatter の書き方
 
-`title` の直後にダブルクォートで囲んだ 1 行で書き（例: `description: "…"`）、行末の空白は入れない。
+`title` の直後にダブルクォートで囲んだ 1 行で書く（例: `description: "…"`）。中の `"` と `\` はエスケープし、行末の空白は入れない。
 
 ## 手順
 
@@ -39,7 +39,7 @@ description: Write, revise, or audit the `description` frontmatter (search snipp
 - **編集:**
     1. 下書きと同じ手順で案を作り、frontmatter に書く。
     2. `pnpm test` と `pnpm run build` を通す。
-    3. 書いた文と次の値が一致することを確かめる: `dist/posts/<slug>.html` の `<meta name="description">`・`og:description`・`twitter:description` をデコードした値。Articles では、`dist/rss.xml` を XML として解析した該当 `<item>` の `description` と、`dist/llms.txt` を Markdown として読んだ該当エントリの説明文（空白は 1 つにまとまる）も。
+    3. `dist/` の各出力先（`docs/design.md` §2.1・§2.4。HTML はデコード、XML・Markdown は解析した値）で、該当記事の説明文が書いた文と一致することを確かめる。
     4. 対象のすべての記事で 3 が一致したら完了。案と根拠の箇所をオーナーに見せる。
 
 `description` は作者の名前で公開される文なので、公開（例: push、PR、マージ）は、オーナーが承認した文面に対して、依頼で許可された操作だけを行う。

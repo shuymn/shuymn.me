@@ -1,3 +1,10 @@
+import {
+  MAX_COMMENTS,
+  MAX_COMMENT_LENGTH,
+  MAX_GENERAL_COMMENT_LENGTH,
+  MAX_QUOTE_LENGTH,
+  MAX_REVIEW_BODY_BYTES,
+} from "../limits.ts";
 import type { PageReviewPayload, ReviewAction, ReviewClientConfig, ReviewComment, ReviewSubmission } from "../types.ts";
 import {
   type CapturedDomAnchor,
@@ -382,6 +389,89 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
     launcher.hidden = terminalState !== null && isDrawerOpen();
   }
 
+  const encoder = new TextEncoder();
+
+  function buildPayloadFromDraft(candidate: SessionDraft, action: ReviewAction): ReviewSubmission {
+    const pages: PageReviewPayload[] = [];
+    for (const page of Object.values(candidate.pages)) {
+      if (page.comments.length === 0) continue;
+      pages.push({
+        pagePath: page.pagePath,
+        pageTitle: page.pageTitle,
+        pageVersion: page.pageVersion,
+        comments: page.comments.map(({ textHash: _omit, ...rest }) => rest),
+      });
+    }
+    if (pages.length === 0) {
+      pages.push({
+        pagePath: config.pagePath,
+        pageTitle: config.pageTitle,
+        pageVersion: config.pageVersion,
+        comments: [],
+      });
+    }
+    return {
+      action,
+      generalComment: candidate.generalComment,
+      pages,
+    };
+  }
+
+  function validateCandidateDraft(candidate: SessionDraft): string | null {
+    if (candidate.generalComment.length > MAX_GENERAL_COMMENT_LENGTH) {
+      return `全体コメントは ${MAX_GENERAL_COMMENT_LENGTH.toLocaleString()} 文字以内にしてください。`;
+    }
+    let total = 0;
+    for (const page of Object.values(candidate.pages)) {
+      total += page.comments.length;
+      for (const item of page.comments) {
+        if (item.quote.exact.length > MAX_QUOTE_LENGTH) {
+          return `引用テキストは ${MAX_QUOTE_LENGTH.toLocaleString()} 文字以内にしてください。`;
+        }
+        if (item.comment.length > MAX_COMMENT_LENGTH) {
+          return `コメントは ${MAX_COMMENT_LENGTH.toLocaleString()} 文字以内にしてください。`;
+        }
+      }
+    }
+    if (total > MAX_COMMENTS) {
+      return `コメント総数は最大 ${MAX_COMMENTS} 件までです。`;
+    }
+    const payload = buildPayloadFromDraft(candidate, "submit");
+    const byteLength = encoder.encode(JSON.stringify(payload)).byteLength;
+    if (byteLength > MAX_REVIEW_BODY_BYTES) {
+      return `レビュー全体のサイズ上限 (${Math.floor(MAX_REVIEW_BODY_BYTES / 1024)} KiB) を超えています。コメントを短くしてください。`;
+    }
+    return null;
+  }
+
+  function cloneDraftWithCurrentComments(nextComments: StoredComment[]): SessionDraft {
+    const nextPages: Record<string, StoredPageDraft> = { ...draft.pages };
+    if (nextComments.length === 0) {
+      delete nextPages[config.pagePath];
+    } else {
+      nextPages[config.pagePath] = {
+        pagePath: config.pagePath,
+        pageTitle: config.pageTitle,
+        pageVersion: config.pageVersion,
+        comments: nextComments,
+      };
+    }
+    return { pages: nextPages, generalComment: draft.generalComment };
+  }
+
+  function reloadFromStorage(): void {
+    draft = store.load();
+    const restoredPage = draft.pages[config.pagePath];
+    if (restoredPage) {
+      restoredPage.pageTitle = config.pageTitle;
+      restoredPage.pageVersion = config.pageVersion;
+    }
+    generalInput.value = draft.generalComment;
+    if (mainEl) stream = buildMainTextStream(mainEl);
+    syncHighlights();
+    renderDrawerBody();
+  }
+
   function renderDrawerBody(): void {
     drawerBody.textContent = "";
 
@@ -466,7 +556,6 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
           textarea.focus();
           return;
         }
-        const page = ensureCurrentPageDraft();
         const newComment: StoredComment = {
           id: createCommentId(),
           quote: anchor.quote,
@@ -479,6 +568,14 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
           ...(anchor.headingId !== undefined ? { headingId: anchor.headingId } : {}),
           createdAt: new Date().toISOString(),
         };
+        const candidate = cloneDraftWithCurrentComments([...getCurrentComments(), newComment]);
+        const limitError = validateCandidateDraft(candidate);
+        if (limitError) {
+          statusNotice = { kind: "error", message: limitError };
+          renderDrawerBody();
+          return;
+        }
+        const page = ensureCurrentPageDraft();
         page.comments.push(newComment);
         store.save(draft);
         pendingAnchor = null;
@@ -563,7 +660,11 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
       quoteBtn.addEventListener("click", () => {
         activeCommentId = comment.id;
         syncHighlights();
-        renderDrawerBody();
+        if (window.matchMedia("(max-width: 40rem)").matches) {
+          closeDrawer();
+        } else {
+          renderDrawerBody();
+        }
         if (stream && resolved) {
           scrollToRanges(buildRangesForOffset(stream, resolved));
         }
@@ -596,12 +697,20 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
             editArea.focus();
             return;
           }
+          const nextComments = getCurrentComments().map((c) => (c.id === comment.id ? { ...c, comment: nextText } : c));
+          const limitError = validateCandidateDraft(cloneDraftWithCurrentComments(nextComments));
+          if (limitError) {
+            statusNotice = { kind: "error", message: limitError };
+            renderDrawerBody();
+            return;
+          }
           const page = draft.pages[config.pagePath];
           if (page) {
-            page.comments = page.comments.map((c) => (c.id === comment.id ? { ...c, comment: nextText } : c));
+            page.comments = nextComments;
             store.save(draft);
           }
           editingCommentId = null;
+          statusNotice = null;
           renderDrawerBody();
         };
 
@@ -665,29 +774,7 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
   }
 
   function buildSubmissionPayload(action: ReviewAction): ReviewSubmission {
-    const pages: PageReviewPayload[] = [];
-    for (const page of Object.values(draft.pages)) {
-      if (page.comments.length === 0) continue;
-      pages.push({
-        pagePath: page.pagePath,
-        pageTitle: page.pageTitle,
-        pageVersion: page.pageVersion,
-        comments: page.comments.map(({ textHash: _omit, ...rest }) => rest),
-      });
-    }
-    if (pages.length === 0) {
-      pages.push({
-        pagePath: config.pagePath,
-        pageTitle: config.pageTitle,
-        pageVersion: config.pageVersion,
-        comments: [],
-      });
-    }
-    return {
-      action,
-      generalComment: draft.generalComment,
-      pages,
-    };
+    return buildPayloadFromDraft(draft, action);
   }
 
   async function postReviewAction(action: ReviewAction): Promise<void> {
@@ -846,9 +933,31 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
   generalInput.addEventListener(
     "input",
     () => {
+      const candidate: SessionDraft = { pages: draft.pages, generalComment: generalInput.value };
+      const limitError = validateCandidateDraft(candidate);
+      if (limitError) {
+        generalInput.value = draft.generalComment;
+        statusNotice = { kind: "error", message: limitError };
+        renderDrawerBody();
+        return;
+      }
       draft.generalComment = generalInput.value;
       store.save(draft);
-      updateFooterControls();
+      if (statusNotice?.kind === "error") {
+        statusNotice = null;
+        renderDrawerBody();
+      } else {
+        updateFooterControls();
+      }
+    },
+    { signal },
+  );
+
+  window.addEventListener(
+    "pageshow",
+    (event) => {
+      if (!event.persisted || terminalState) return;
+      reloadFromStorage();
     },
     { signal },
   );

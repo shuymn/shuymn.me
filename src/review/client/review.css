@@ -160,6 +160,12 @@
   flex-direction: column;
 }
 
+@media (min-width: 72rem) {
+  body:has(.rv-drawer:popover-open) {
+    padding-inline-end: 26rem;
+  }
+}
+
 .rv-drawer-header {
   display: flex;
   align-items: flex-start;

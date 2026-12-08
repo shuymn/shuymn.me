@@ -337,6 +337,7 @@ async function main() {
   let cdp;
   let cli1;
   let cli2;
+  let cli3;
 
   try {
     cdp = await launchChrome(chromeProfile);
@@ -417,12 +418,38 @@ async function main() {
       document.dispatchEvent(new KeyboardEvent("keydown", { altKey: true, shiftKey: true, code: "KeyC", bubbles: true }));
     })()`);
     await cdp.waitFor('Boolean(document.querySelector(".rv-composer textarea"))', "element-endpoint composer");
+    const elementEndpointQuote = await cdp.evaluate('document.querySelector(".rv-composer .rv-quote")?.textContent');
+    assert.equal(elementEndpointQuote, "トリプルクリック相当の要素境界選択をテストする段落です。");
     await cdp.evaluate(`(() => {
       const ta = document.querySelector(".rv-composer textarea");
       ta.value = "要素境界テスト（削除対象）";
       document.querySelector(".rv-composer").requestSubmit();
     })()`);
     await cdp.waitFor('document.querySelectorAll(".rv-card").length === 3', "third comment card");
+
+    // 3b. Client-side field limit & 256 KiB payload guard before Submit
+    await cdp.evaluate(`(() => {
+      const p = [...document.querySelectorAll(".prose p")].find((el) => el.textContent.includes("クッション"));
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.dispatchEvent(new KeyboardEvent("keydown", { altKey: true, shiftKey: true, code: "KeyC", bubbles: true }));
+    })()`);
+    await cdp.waitFor('Boolean(document.querySelector(".rv-composer textarea"))', "oversized composer");
+    await cdp.evaluate(`(() => {
+      const ta = document.querySelector(".rv-composer textarea");
+      ta.value = "x".repeat(16001);
+      document.querySelector(".rv-composer").requestSubmit();
+    })()`);
+    await cdp.waitFor('Boolean(document.querySelector(".rv-status[data-kind=\\"error\\"]"))', "oversized draft error");
+    const countAfterRejectedDraft = await cdp.evaluate(`(() => {
+      const discard = [...document.querySelectorAll(".rv-composer button")].find((b) => b.textContent === "やめる");
+      discard?.click();
+      return document.querySelectorAll(".rv-card").length;
+    })()`);
+    assert.equal(countAfterRejectedDraft, 3, "oversized comment must not be saved");
 
     // 4. Duplicate paragraph: select the SECOND occurrence
     const secondDupOffset = await cdp.evaluate(`(() => {
@@ -525,7 +552,7 @@ async function main() {
     assert.equal(afterReload.highlightsSecondDuplicate, true, "Duplicate must re-anchor to 2nd occurrence");
     assert.equal(afterReload.highlightsFirstDuplicate, false, "Duplicate must NOT highlight 1st occurrence");
 
-    // 9. Navigate to Page B -> verify other-pages summary -> add comment -> Submit from Page B
+    // 9. Navigate A -> B -> add comment + general note -> history.back() to A (bfcache/pageshow) -> Submit from A
     await navigateAndWait(cdp, `${origin}/posts/2026-01-02-page-b`);
     const otherPagesSummary = await cdp.evaluate(`(() => {
       document.querySelector(".rv-launcher").click();
@@ -551,6 +578,28 @@ async function main() {
       general.dispatchEvent(new Event("input", { bubbles: true }));
     })()`);
     await cdp.waitFor('document.querySelector(".rv-btn-primary")?.textContent === "送信 (全4件)"', "submit count 4");
+
+    // Navigate back to Page A via history.back() and verify draft sync (including pageshow bfcache restore)
+    await cdp.evaluate(`window.history.back();`);
+    await cdp.waitFor(
+      'location.pathname === "/posts/2026-01-01-page-a" && Boolean(document.querySelector(".rv-launcher"))',
+      "back to page A",
+    );
+    const backState = await cdp.evaluate(`(() => {
+      // Also exercise the persisted pageshow path directly in case no-store disabled bfcache
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      const drawer = document.querySelector(".rv-drawer");
+      if (!drawer.matches(":popover-open")) document.querySelector(".rv-launcher").click();
+      return {
+        otherPages: document.querySelector(".rv-other-pages")?.textContent ?? "",
+        submitLabel: document.querySelector(".rv-footer-actions .rv-btn-primary")?.textContent ?? "",
+        general: document.querySelector("#rv-general-comment")?.value ?? "",
+      };
+    })()`);
+    assert.match(backState.otherPages, /\/posts\/2026-01-02-page-b \(1件\)/);
+    assert.equal(backState.submitLabel, "送信 (全4件)");
+    assert.equal(backState.general, "全体メモ：2記事まとめて確認しました");
+
     await cdp.evaluate(`document.querySelector(".rv-footer-actions .rv-btn-primary").click();`);
     await cdp.waitFor(
       'document.querySelector(".rv-terminal")?.textContent?.includes("送信しました")',
@@ -575,7 +624,7 @@ async function main() {
     assert.equal(pageB.comments.length, 1);
     assert.deepEqual(pageB.comments[0].sourceLines, { startLine: 7, endLine: 7 });
 
-    // 10. Same-port restart isolation: start Session 2 on exact same fixedPort
+    // 10. Same-port restart isolation after an UNSUBMITTED session (storage NOT cleared by browser)
     cli2 = spawnReviewCli([
       "2026-01-01-page-a",
       "--no-open",
@@ -589,7 +638,42 @@ async function main() {
     const pageAUrl2 = await cli2.waitForUrl();
     assert.equal(pageAUrl2, pageAUrl);
     await navigateAndWait(cdp, pageAUrl2);
-    const session2Clean = await cdp.evaluate(`(() => {
+    // Add an unsubmitted draft in Session 2, then terminate CLI with SIGTERM without clearing sessionStorage
+    await cdp.evaluate(`(() => {
+      const p = document.querySelector(".prose p");
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.dispatchEvent(new KeyboardEvent("keydown", { altKey: true, shiftKey: true, code: "KeyC", bubbles: true }));
+    })()`);
+    await cdp.waitFor('Boolean(document.querySelector(".rv-composer textarea"))', "session 2 composer");
+    await cdp.evaluate(`(() => {
+      document.querySelector(".rv-composer textarea").value = "未送信のまま終了する下書き";
+      document.querySelector(".rv-composer").requestSubmit();
+    })()`);
+    await cdp.waitFor('document.querySelectorAll(".rv-card").length === 1', "session 2 unsent draft saved");
+    cli2.child.kill("SIGTERM");
+    const exit2 = await cli2.waitForExit();
+    assert.equal(exit2.code, 143);
+    assert.equal(cli2.getStdout(), "");
+
+    // Start Session 3 on the EXACT same port and verify Session 2's lingering sessionStorage key does NOT leak
+    cli3 = spawnReviewCli([
+      "2026-01-01-page-a",
+      "--no-open",
+      "--format",
+      "json",
+      "--port",
+      String(fixedPort),
+      "--posts",
+      postsDir,
+    ]);
+    const pageAUrl3 = await cli3.waitForUrl();
+    assert.equal(pageAUrl3, pageAUrl);
+    await navigateAndWait(cdp, pageAUrl3);
+    const session3Clean = await cdp.evaluate(`(() => {
       document.querySelector(".rv-launcher").click();
       return {
         badge: document.querySelector(".rv-launcher-badge")?.textContent,
@@ -597,9 +681,9 @@ async function main() {
         general: document.querySelector("#rv-general-comment")?.value,
       };
     })()`);
-    assert.deepEqual(session2Clean, { badge: "0", cards: 0, general: "" });
+    assert.deepEqual(session3Clean, { badge: "0", cards: 0, general: "" });
 
-    // Cancel Session 2 via browser Cancel button
+    // Cancel Session 3 via browser Cancel button
     await cdp.evaluate(`(() => {
       const btn = [...document.querySelectorAll(".rv-footer-actions button")].find((b) => b.textContent === "キャンセル");
       btn.click();
@@ -608,9 +692,9 @@ async function main() {
       'document.querySelector(".rv-terminal")?.textContent?.includes("キャンセルしました")',
       "cancel confirmation",
     );
-    const exit2 = await cli2.waitForExit();
-    assert.equal(exit2.code, 130);
-    assert.equal(cli2.getStdout(), "");
+    const exit3 = await cli3.waitForExit();
+    assert.equal(exit3.code, 130);
+    assert.equal(cli3.getStdout(), "");
 
     console.log(`Browser E2E verification PASSED. Screenshots saved to ${VISUAL_DIR}`);
   } finally {
@@ -619,7 +703,12 @@ async function main() {
     } catch {
       // ignore
     }
-    await Promise.all([stopProcess(cdp?.proc), stopProcess(cli1?.child), stopProcess(cli2?.child)]);
+    await Promise.all([
+      stopProcess(cdp?.proc),
+      stopProcess(cli1?.child),
+      stopProcess(cli2?.child),
+      stopProcess(cli3?.child),
+    ]);
     await rm(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
   }
 }

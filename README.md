@@ -15,7 +15,7 @@ pnpm run dev
 
 Add `posts/YYYY-MM-DD-<slug>.md` with a `title` in the frontmatter. The filename provides the URL (`/posts/<slug>`) and the publication date. Optional keys are `description`, `section` (`articles` by default or `notes`), and `statusNote`. English translations go in `posts/en/` under the same filename.
 
-To preview rendered HTML locally and collect inline comments on selected passages (local-only, never built into `dist/`):
+To run a local HTML preview review and collect inline comments on selected passages (local-only, never built into `dist/`):
 
 ```bash
 pnpm run review [target]

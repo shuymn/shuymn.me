@@ -115,6 +115,13 @@ export function captureSelectionAnchor(
   }
 
   if (!firstNode || !Number.isFinite(streamStart) || streamEnd <= streamStart) return null;
+  // Triple-click element endpoints can span inter-element formatting newlines; shrink offsets cleanly.
+  while (streamStart < streamEnd && (stream.text[streamStart] === "\n" || stream.text[streamStart] === "\r")) {
+    streamStart++;
+  }
+  while (streamEnd > streamStart && (stream.text[streamEnd - 1] === "\n" || stream.text[streamEnd - 1] === "\r")) {
+    streamEnd--;
+  }
   const captured = captureAnchorFromOffsets(stream, streamStart, streamEnd);
   if (!captured) return null;
 

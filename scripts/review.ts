@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { lstat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -118,16 +117,6 @@ function writeStdout(content: string): Promise<void> {
   });
 }
 
-async function ensureOutputMissing(outPath: string): Promise<void> {
-  try {
-    await lstat(outPath);
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return;
-    throw error;
-  }
-  throw new Error(`Refusing to overwrite existing output path: "${outPath}"`);
-}
-
 function exitCodeForCancel(reason: CancelReason): number {
   if (reason === "browser" || reason === "sigint") return 130;
   if (reason === "sigterm") return 143;
@@ -196,14 +185,11 @@ async function main(): Promise<void> {
       try {
         if (resolvedOut !== undefined) {
           prepared = await prepareAtomicOutput(resolvedOut, formatted);
-          await ensureOutputMissing(resolvedOut);
-        }
-        await writeStdout(formatted);
-        if (prepared !== undefined) {
           await prepared.publish();
         }
+        await writeStdout(formatted);
       } catch (error) {
-        await prepared?.cleanup();
+        await prepared?.rollback();
         throw error;
       }
     },

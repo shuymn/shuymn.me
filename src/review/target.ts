@@ -3,6 +3,7 @@ import { lstatSync, realpathSync, statSync } from "node:fs";
 import { link, open, unlink } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { parsePostFileName, parseSlug } from "../core/content/filename.ts";
+import { postDirectories } from "../core/content/file-source.ts";
 import type { ContentSnapshot, Post } from "../core/content/types.ts";
 import { homePath, postPath, sectionPath } from "../core/site/routes.ts";
 
@@ -175,20 +176,28 @@ export function validateOutputPath(
   const realOut = join(realpathSync(parentDir), basename(absoluteOut));
   const distDir = canonicalPath(options.distDir ?? join(options.repoRoot, "dist"));
   const defaultPostsDir = join(options.repoRoot, "posts");
-  const postsDirs = [
+  const basePostsDirs = [
     ...new Set([
       defaultPostsDir,
       ...(options.postsDir ? [options.postsDir] : []),
       ...(options.protectedPostsDirs ?? []),
     ]),
-  ].map((dir) => canonicalPath(dir));
+  ];
+  const protectedDirs = basePostsDirs.flatMap((dir) => postDirectories(dir).map(([, localeDir]) => localeDir));
   const gitDir = canonicalPath(join(options.repoRoot, ".git"));
 
   if (containsPath(distDir, realOut) || containsPath(realOut, distDir)) {
     throw new ReviewTargetError(`Refusing to write review output inside dist/: "${outPath}"`);
   }
-  for (const protectedDir of postsDirs) {
-    if (containsPath(protectedDir, realOut) || containsPath(realOut, protectedDir)) {
+  for (const protectedDir of protectedDirs) {
+    const resolvedDir = resolve(protectedDir);
+    const realDir = canonicalPath(resolvedDir);
+    if (
+      containsPath(resolvedDir, absoluteOut) ||
+      containsPath(absoluteOut, resolvedDir) ||
+      containsPath(realDir, realOut) ||
+      containsPath(realOut, realDir)
+    ) {
       throw new ReviewTargetError(`Refusing to write review output inside posts/: "${outPath}"`);
     }
   }
@@ -202,16 +211,17 @@ export function validateOutputPath(
 export type PreparedAtomicOutput = {
   readonly tempPath: string;
   readonly publish: () => Promise<void>;
-  readonly cleanup: () => Promise<void>;
+  readonly rollback: () => Promise<void>;
 };
 
 export async function prepareAtomicOutput(outPath: string, content: string): Promise<PreparedAtomicOutput> {
   const dir = dirname(outPath);
   const tempPath = join(dir, `.review-tmp-${process.pid}-${randomBytes(8).toString("hex")}`);
-  let active = false;
+  let tempActive = false;
+  let published = false;
   try {
     const handle = await open(tempPath, "wx", 0o600);
-    active = true;
+    tempActive = true;
     try {
       await handle.writeFile(content, "utf8");
       await handle.sync();
@@ -219,33 +229,39 @@ export async function prepareAtomicOutput(outPath: string, content: string): Pro
       await handle.close();
     }
   } catch (error) {
-    if (active) {
+    if (tempActive) {
       await unlink(tempPath).catch(() => {});
-      active = false;
+      tempActive = false;
     }
     throw error;
   }
 
-  const cleanup = async (): Promise<void> => {
-    if (!active) return;
-    active = false;
-    await unlink(tempPath).catch(() => {});
+  const rollback = async (): Promise<void> => {
+    if (tempActive) {
+      tempActive = false;
+      await unlink(tempPath).catch(() => {});
+    }
+    if (published) {
+      published = false;
+      await unlink(outPath).catch(() => {});
+    }
   };
 
   const publish = async (): Promise<void> => {
-    if (!active) throw new Error("Prepared atomic output already finalized");
+    if (!tempActive) throw new Error("Prepared atomic output already finalized");
     try {
       // Atomic POSIX hard link fails with EEXIST if outPath exists (including dangling symlinks), never clobbering.
       await link(tempPath, outPath);
+      published = true;
       await unlink(tempPath);
-      active = false;
+      tempActive = false;
     } catch (error) {
-      await cleanup();
+      await rollback();
       throw error;
     }
   };
 
-  return { tempPath, publish, cleanup };
+  return { tempPath, publish, rollback };
 }
 
 export async function writeFileAtomicallyNoClobber(outPath: string, content: string): Promise<void> {

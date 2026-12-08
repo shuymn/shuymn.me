@@ -191,6 +191,30 @@ describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
         }),
       ReviewTargetError,
     );
+
+    // Symlinked posts/en pointing outside postsDir must protect both the symlink path and resolved target dir
+    const externalEnTarget = await mkdtemp(join(tmpdir(), "shuymn-review-en-target-"));
+    tempDirs.push(externalEnTarget);
+    const linkedEn = join(customPosts, "en");
+    await symlink(externalEnTarget, linkedEn);
+    assert.throws(
+      () =>
+        validateOutputPath(join(linkedEn, "2099-01-01-review-output.md"), {
+          repoRoot: ws.root,
+          distDir: ws.distDir,
+          postsDir: customPosts,
+        }),
+      ReviewTargetError,
+    );
+    assert.throws(
+      () =>
+        validateOutputPath(join(externalEnTarget, "2099-01-01-review-output.md"), {
+          repoRoot: ws.root,
+          distDir: ws.distDir,
+          postsDir: customPosts,
+        }),
+      ReviewTargetError,
+    );
   });
 
   it("writeFileAtomicallyNoClobber publishes atomically and never overwrites existing files", async () => {

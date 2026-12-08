@@ -263,12 +263,14 @@ describe("CLAIM-R07 review CLI subprocess lifecycle and output contracts", () =>
     assert.equal(failCli.getStdout(), "");
     assert.equal(await readFile(existingOut, "utf8"), "do not clobber");
 
-    // Submit-time collision returns 500, does not clobber, leaves no temp files, and allows retry
-    const raceOut = join(outDir, "race-out.md");
+    // Submit-time collision returns 500, does not clobber, leaves no temp files, emits no partial stdout, and allows clean JSON retry
+    const raceOut = join(outDir, "race-out.json");
     const cli = spawnCli(process.execPath, [
       join(repoRoot, "scripts/review.ts"),
       "2026-01-01-cli-post",
       "--no-open",
+      "--format",
+      "json",
       "--posts",
       postsDir,
       "--out",
@@ -299,7 +301,7 @@ describe("CLAIM-R07 review CLI subprocess lifecycle and output contracts", () =>
     const entriesAfterFail = await readdir(outDir);
     assert.ok(!entriesAfterFail.some((name) => name.startsWith(".review-tmp-")));
 
-    // Remove blocking file and retry -> succeeds with 200
+    // Remove blocking file and retry -> succeeds with 200 and emits exactly one valid JSON document on stdout
     await rm(raceOut);
     const secondTry = await fetch(`${origin}/__review/submit`, {
       method: "POST",
@@ -311,7 +313,8 @@ describe("CLAIM-R07 review CLI subprocess lifecycle and output contracts", () =>
     assert.equal(exit.code, 0);
     const written = await readFile(raceOut, "utf8");
     assert.equal(written, cli.getStdout());
-    assert.match(written, /# Review Feedback/);
+    const parsedRetry: unknown = JSON.parse(cli.getStdout());
+    assert.ok(isRecord(parsedRetry) && parsedRetry["action"] === "approve");
   });
 
   it("exits 130 with empty stdout on browser Cancel", async () => {

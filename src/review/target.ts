@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { lstatSync, realpathSync, statSync } from "node:fs";
-import { link, open, unlink } from "node:fs/promises";
+import { link, lstat, open, unlink } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { parsePostFileName, parseSlug } from "../core/content/filename.ts";
 import { postDirectories } from "../core/content/file-source.ts";
@@ -219,12 +219,15 @@ export async function prepareAtomicOutput(outPath: string, content: string): Pro
   const tempPath = join(dir, `.review-tmp-${process.pid}-${randomBytes(8).toString("hex")}`);
   let tempActive = false;
   let published = false;
+  let publishedId: { readonly dev: bigint; readonly ino: bigint } | undefined;
   try {
     const handle = await open(tempPath, "wx", 0o600);
     tempActive = true;
     try {
       await handle.writeFile(content, "utf8");
       await handle.sync();
+      const stat = await handle.stat({ bigint: true });
+      publishedId = { dev: stat.dev, ino: stat.ino };
     } finally {
       await handle.close();
     }
@@ -241,9 +244,16 @@ export async function prepareAtomicOutput(outPath: string, content: string): Pro
       tempActive = false;
       await unlink(tempPath).catch(() => {});
     }
-    if (published) {
+    if (published && publishedId !== undefined) {
       published = false;
-      await unlink(outPath).catch(() => {});
+      try {
+        const current = await lstat(outPath, { bigint: true });
+        if (current.dev === publishedId.dev && current.ino === publishedId.ino) {
+          await unlink(outPath);
+        }
+      } catch {
+        // Ignore ENOENT or race where file was already removed.
+      }
     }
   };
 

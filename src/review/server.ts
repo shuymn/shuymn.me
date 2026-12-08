@@ -8,7 +8,14 @@ import { serializeScriptJson } from "../core/site/jsonld.ts";
 import { type EnrichedReviewSubmission, resolveSubmissionEnrichments } from "./format.ts";
 import { REVIEW_CONFIG_ELEMENT_ID, injectReviewOverlay } from "./html.ts";
 import { findPostForRoute } from "./target.ts";
-import { MAX_REQUEST_BODY_BYTES, type PageSnapshot, type ReviewAction, safeParseReviewSubmission } from "./types.ts";
+import {
+  MAX_PAGE_TITLE_LENGTH,
+  MAX_REQUEST_BODY_BYTES,
+  type PageSnapshot,
+  type ReviewAction,
+  clampTextSafe,
+  safeParseReviewSubmission,
+} from "./types.ts";
 
 export type CancelReason = "browser" | "sigint" | "sigterm" | "timeout";
 
@@ -272,7 +279,7 @@ export async function startReviewServer(options: ReviewServerOptions): Promise<R
             post.repoPath !== undefined && !post.repoPath.startsWith("..") ? post.repoPath : defaultSourcePath;
           rawFile = ctx.rawPosts.get(`${post.locale}/${post.slug}`);
         }
-        const pageTitle = post?.title ?? extractHtmlTitle(html);
+        const pageTitle = clampTextSafe(post?.title ?? extractHtmlTitle(html), MAX_PAGE_TITLE_LENGTH);
         const pageVersion = createHash("sha256")
           .update(JSON.stringify({ pagePath: ctx.pathname, content: rawFile ?? html }))
           .digest("hex")

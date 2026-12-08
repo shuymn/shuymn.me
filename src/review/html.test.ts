@@ -4,7 +4,14 @@ import { fromHtml } from "hast-util-from-html";
 import { select } from "hast-util-select";
 import { toString as hastToString } from "hast-util-to-string";
 import { REVIEW_CONFIG_ELEMENT_ID, injectReviewOverlay } from "./html.ts";
-import type { ReviewClientConfig } from "./types.ts";
+import { hasLoneSurrogate } from "./client/text-stream.ts";
+import {
+  MAX_PAGES,
+  MAX_TITLE_LENGTH,
+  type ReviewClientConfig,
+  parseReviewSubmission,
+  safeParseReviewSubmission,
+} from "./types.ts";
 
 describe("CLAIM-R04 injectReviewOverlay", () => {
   it("injects ?direct CSS, < -escaped JSON config, and module script before the last </body>", () => {
@@ -71,5 +78,53 @@ describe("CLAIM-R04 injectReviewOverlay", () => {
     const configScript = select(`script#${REVIEW_CONFIG_ELEMENT_ID}[type="application/json"]`, tree);
     assert.ok(configScript);
     assert.deepEqual(JSON.parse(hastToString(configScript)), config);
+  });
+
+  it("clamps >500-char pageTitle surrogate-safely so submitted payloads stay schema-valid", () => {
+    // 250 emoji pairs (500 code units) + 1 extra emoji pair -> slicing at 500 or 499 must not leave a lone surrogate
+    const longTitle = `${"a".repeat(MAX_TITLE_LENGTH - 1)}🚀extra`;
+    const config: ReviewClientConfig = {
+      sessionId: "sess-long",
+      sessionToken: "tok-long",
+      pagePath: "/posts/2026-01-01-long",
+      pageTitle: longTitle,
+      pageVersion: "v1",
+      targetPath: "/posts/2026-01-01-long",
+    };
+
+    const output = injectReviewOverlay("<html><body><main></main></body></html>", config);
+    const tree = fromHtml(output);
+    const configScript = select(`script#${REVIEW_CONFIG_ELEMENT_ID}[type="application/json"]`, tree);
+    assert.ok(configScript);
+    const parsed: unknown = JSON.parse(hastToString(configScript));
+    assert.ok(parsed !== null && typeof parsed === "object" && "pageTitle" in parsed);
+    const title = String(parsed.pageTitle);
+    assert.ok(title.length <= MAX_TITLE_LENGTH, `expected length <= ${MAX_TITLE_LENGTH}, got ${title.length}`);
+    assert.equal(hasLoneSurrogate(title), false);
+
+    // Clamped title passes parseReviewSubmission cleanly
+    const submitted = parseReviewSubmission({
+      action: "approve",
+      generalComment: "",
+      pages: [{ pagePath: config.pagePath, pageTitle: title, pageVersion: config.pageVersion, comments: [] }],
+    });
+    assert.equal(submitted.pages[0]?.pageTitle, title);
+
+    // Verify MAX_PAGES boundary
+    const pagesAtLimit = Array.from({ length: MAX_PAGES }, (_, i) => ({
+      pagePath: `/posts/p-${i}`,
+      pageTitle: title,
+      pageVersion: "v1",
+      comments: [],
+    }));
+    assert.equal(safeParseReviewSubmission({ action: "approve", generalComment: "", pages: pagesAtLimit }).ok, true);
+    assert.equal(
+      safeParseReviewSubmission({
+        action: "approve",
+        generalComment: "",
+        pages: [...pagesAtLimit, { pagePath: "/posts/p-overflow", pageTitle: title, pageVersion: "v1", comments: [] }],
+      }).ok,
+      false,
+    );
   });
 });

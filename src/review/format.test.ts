@@ -229,9 +229,10 @@ describe("CLAIM-R03 source-lines mapping and deterministic formatters", () => {
       'title: "Footnote Test"',
       "---",
       "",
-      "First target.[^1] Second phrase follows.",
+      "First target.[^1] Second phrase follows.[^2]",
       "",
-      "[^1]: Footnote body.",
+      "[^1]: First footnote body.",
+      "[^2]: Second footnote body.",
       "",
     ].join("\n");
     assert.deepEqual(
@@ -240,6 +241,14 @@ describe("CLAIM-R03 source-lines mapping and deterministic formatters", () => {
         quote: { exact: "First target.", prefix: "", suffix: " Second phrase follows." },
       }),
       { startLine: 5, endLine: 5 },
+    );
+    // Footnote body without backref ↩ in suffix resolves to its exact source line
+    assert.deepEqual(
+      findSourceLineRange({
+        rawFile: footnotePost,
+        quote: { exact: "First footnote body.", prefix: "Second phrase follows. ", suffix: " Second footnote body." },
+      }),
+      { startLine: 7, endLine: 7 },
     );
   });
 

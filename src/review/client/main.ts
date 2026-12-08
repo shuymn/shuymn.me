@@ -1,9 +1,13 @@
 import {
-  MAX_COMMENTS,
+  MAX_COMMENTS_PER_PAGE,
   MAX_COMMENT_LENGTH,
   MAX_GENERAL_COMMENT_LENGTH,
+  MAX_PAGES,
+  MAX_PAGE_TITLE_LENGTH,
   MAX_QUOTE_LENGTH,
   MAX_REVIEW_BODY_BYTES,
+  MAX_TOTAL_COMMENTS,
+  clampTextSafe,
 } from "../limits.ts";
 import type { PageReviewPayload, ReviewAction, ReviewClientConfig, ReviewComment, ReviewSubmission } from "../types.ts";
 import {
@@ -66,7 +70,7 @@ function readConfig(): ReviewClientConfig | null {
       sessionId: parsed["sessionId"],
       sessionToken: parsed["sessionToken"],
       pagePath: parsed["pagePath"],
-      pageTitle: parsed["pageTitle"],
+      pageTitle: clampTextSafe(parsed["pageTitle"], MAX_PAGE_TITLE_LENGTH),
       pageVersion: parsed["pageVersion"],
       targetPath: parsed["targetPath"],
       ...(sourcePath !== undefined ? { sourcePath } : {}),
@@ -97,7 +101,7 @@ function createDraftStore(sessionId: string) {
           ) {
             pages[pageKey] = {
               pagePath: entry["pagePath"],
-              pageTitle: entry["pageTitle"],
+              pageTitle: clampTextSafe(entry["pageTitle"], MAX_PAGE_TITLE_LENGTH),
               pageVersion: entry["pageVersion"],
               comments: entry["comments"].filter((item): item is StoredComment => isRecord(item)),
             };
@@ -424,8 +428,15 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
     if (candidate.generalComment.length > MAX_GENERAL_COMMENT_LENGTH) {
       return `全体コメントは ${MAX_GENERAL_COMMENT_LENGTH.toLocaleString()} 文字以内にしてください。`;
     }
+    const pagesWithComments = Object.values(candidate.pages).filter((page) => page.comments.length > 0);
+    if (pagesWithComments.length > MAX_PAGES) {
+      return `コメント対象ページ数は最大 ${MAX_PAGES} ページまでです。`;
+    }
     let total = 0;
-    for (const page of Object.values(candidate.pages)) {
+    for (const page of pagesWithComments) {
+      if (page.comments.length > MAX_COMMENTS_PER_PAGE) {
+        return `1ページあたりのコメント数は最大 ${MAX_COMMENTS_PER_PAGE} 件までです。`;
+      }
       total += page.comments.length;
       for (const item of page.comments) {
         if (item.quote.exact.length > MAX_QUOTE_LENGTH) {
@@ -436,8 +447,8 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
         }
       }
     }
-    if (total > MAX_COMMENTS) {
-      return `コメント総数は最大 ${MAX_COMMENTS} 件までです。`;
+    if (total > MAX_TOTAL_COMMENTS) {
+      return `コメント総数は最大 ${MAX_TOTAL_COMMENTS} 件までです。`;
     }
     // Validate against the longest action name ("approve") so passing drafts fit both submit and approve.
     const payload = buildPayloadFromDraft(candidate, "approve");

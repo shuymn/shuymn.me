@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { ReviewTargetError, resolveReviewTarget, validateOutputPath, writeFileAtomicallyNoClobber } from "./target.ts";
+import {
+  ReviewTargetError,
+  prepareAtomicOutput,
+  resolveReviewTarget,
+  validateOutputPath,
+  writeFileAtomicallyNoClobber,
+} from "./target.ts";
 
 const tempDirs: string[] = [];
 
@@ -222,5 +228,25 @@ describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
     const outPath = join(ws.root, "feedback.json");
     await writeFileAtomicallyNoClobber(outPath, '{"ok":true}\n');
     await assert.rejects(() => writeFileAtomicallyNoClobber(outPath, '{"overwrite":true}\n'));
+  });
+
+  it("prepareAtomicOutput rollback removes only the file it published (matching dev/ino) and spares replacements", async () => {
+    const ws = await makeWorkspace();
+
+    // Unreplaced published file is removed on rollback
+    const ownedPath = join(ws.root, "owned.json");
+    const owned = await prepareAtomicOutput(ownedPath, '{"owned":true}\n');
+    await owned.publish();
+    await owned.rollback();
+    await assert.rejects(() => readFile(ownedPath, "utf8"));
+
+    // Replaced file (different inode) at the same path is left untouched on rollback
+    const replacedPath = join(ws.root, "replaced.json");
+    const prepared = await prepareAtomicOutput(replacedPath, '{"first":true}\n');
+    await prepared.publish();
+    await rm(replacedPath);
+    await writeFile(replacedPath, '{"replacement":true}\n', "utf8");
+    await prepared.rollback();
+    assert.equal(await readFile(replacedPath, "utf8"), '{"replacement":true}\n');
   });
 });

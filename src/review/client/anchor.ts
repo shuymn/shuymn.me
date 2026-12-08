@@ -1,4 +1,4 @@
-import { MAX_HEADING_LENGTH } from "../limits.ts";
+import { MAX_HEADING_LENGTH, clampTextSafe } from "../limits.ts";
 import type { TextOffsetRange } from "../types.ts";
 import {
   type CapturedTextAnchor,
@@ -9,7 +9,7 @@ import {
 } from "./text-stream.ts";
 
 const EXCLUDED_SELECTOR =
-  "[hidden], .sr-only, button, .code-header, .code-copy-status, .heading-anchor, sup:has(> a[data-footnote-ref]), a[data-footnote-ref], script, style, .rv-root";
+  "[hidden], .sr-only, button, .code-header, .code-copy-status, .heading-anchor, sup:has(> a[data-footnote-ref]), a[data-footnote-ref], a[data-footnote-backref], script, style, .rv-root";
 
 export type CapturedDomAnchor = CapturedTextAnchor & {
   readonly inProse: boolean;
@@ -17,16 +17,6 @@ export type CapturedDomAnchor = CapturedTextAnchor & {
   readonly headingId?: string;
   readonly rect: DOMRect;
 };
-
-function clampTextSafe(value: string, maxLength: number): string {
-  if (value.length <= maxLength) return value;
-  let end = maxLength;
-  const lastCode = value.charCodeAt(end - 1);
-  if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
-    end -= 1;
-  }
-  return value.slice(0, end).trimEnd();
-}
 
 export function buildMainTextStream(mainEl: HTMLElement): TextStream<Text> {
   const inputs: { readonly node: Text; readonly text: string }[] = [];

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "review": "node scripts/review.ts",
     "build": "node scripts/build.ts",
     "preview": "wrangler dev",
     "deploy:dry-run": "pnpm run build && wrangler deploy --dry-run",

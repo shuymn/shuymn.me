@@ -1,0 +1,205 @@
+import { spawn } from "node:child_process";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { FileContentSource } from "../src/core/content/file-source.ts";
+import { loadSnapshot } from "../src/core/content/snapshot.ts";
+import { formatReviewJson, formatReviewMarkdown } from "../src/review/format.ts";
+import { type CancelReason, startReviewServer } from "../src/review/server.ts";
+import {
+  resolveReviewTarget,
+  siteRoutesForSnapshot,
+  validateOutputPath,
+  writeFileAtomicallyNoClobber,
+} from "../src/review/target.ts";
+
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+const defaultPostsDir = join(repoRoot, "posts");
+
+function printUsage(): void {
+  process.stderr.write(
+    [
+      "Usage: pnpm --silent run review [target] [options]",
+      "",
+      "Options:",
+      "  --format <markdown|json>  Output format (default: markdown)",
+      "  --out <file>              Write feedback atomically to a new file (no overwrite)",
+      "  --port <port>             Bind 127.0.0.1 port (default: 0 for ephemeral)",
+      "  --no-open                 Do not launch the default browser",
+      "  --timeout <seconds>       Abort after N seconds with exit code 1",
+      "  --posts <dir>             Override posts directory (default: posts/)",
+      "  -h, --help                Show this help message",
+      "",
+    ].join("\n"),
+  );
+}
+
+function parsePort(raw: string | undefined): number {
+  if (raw === undefined) return 0;
+  if (!/^\d+$/.test(raw)) throw new Error(`Invalid --port value "${raw}": expected 0..65535`);
+  const port = Number(raw);
+  if (!Number.isSafeInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`Invalid --port value "${raw}": expected 0..65535`);
+  }
+  return port;
+}
+
+function parseTimeoutMs(raw: string | undefined): number | undefined {
+  if (raw === undefined) return undefined;
+  const seconds = Number(raw);
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    throw new Error(`Invalid --timeout value "${raw}": expected a positive number of seconds`);
+  }
+  return Math.ceil(seconds * 1000);
+}
+
+function parseFormat(raw: string | undefined): "markdown" | "json" {
+  const format = raw ?? "markdown";
+  if (format !== "markdown" && format !== "json") {
+    throw new Error(`Invalid --format value "${format}": expected "markdown" or "json"`);
+  }
+  return format;
+}
+
+function openBrowser(url: string): void {
+  const command = process.platform === "darwin" ? "open" : process.platform === "linux" ? "xdg-open" : undefined;
+  if (!command) {
+    process.stderr.write(`Open this URL in your browser: ${url}\n`);
+    return;
+  }
+  try {
+    const child = spawn(command, [url], { stdio: "ignore", detached: true });
+    child.on("error", (error) => {
+      process.stderr.write(`Warning: could not launch browser (${error.message}). Open manually: ${url}\n`);
+    });
+    child.unref();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`Warning: could not launch browser (${message}). Open manually: ${url}\n`);
+  }
+}
+
+function writeStdout(content: string): Promise<void> {
+  return new Promise((resolveWrite, rejectWrite) => {
+    process.stdout.write(content, "utf8", (error) => {
+      if (error) rejectWrite(error);
+      else resolveWrite();
+    });
+  });
+}
+
+function exitCodeForCancel(reason: CancelReason): number {
+  if (reason === "browser" || reason === "sigint") return 130;
+  if (reason === "sigterm") return 143;
+  return 1;
+}
+
+async function main(): Promise<void> {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    strict: true,
+    options: {
+      out: { type: "string" },
+      format: { type: "string" },
+      port: { type: "string" },
+      "no-open": { type: "boolean", default: false },
+      timeout: { type: "string" },
+      posts: { type: "string" },
+      help: { type: "boolean", short: "h", default: false },
+    },
+  });
+
+  if (values.help) {
+    printUsage();
+    return;
+  }
+
+  if (positionals.length > 1) {
+    throw new Error(`Expected at most 1 positional target argument, got ${positionals.length}`);
+  }
+
+  const format = parseFormat(values.format);
+  const port = parsePort(values.port);
+  const timeoutMs = parseTimeoutMs(values.timeout);
+  const postsDir = values.posts !== undefined ? resolve(process.cwd(), values.posts) : defaultPostsDir;
+
+  const resolvedOut =
+    values.out !== undefined
+      ? validateOutputPath(values.out, {
+          repoRoot,
+          postsDir,
+          distDir: join(repoRoot, "dist"),
+          cwd: process.cwd(),
+        })
+      : undefined;
+
+  const snapshot = await loadSnapshot(new FileContentSource({ postsDir, repoRoot }));
+  const routes = siteRoutesForSnapshot(snapshot);
+  const targetPath = resolveReviewTarget({
+    ...(positionals[0] !== undefined ? { target: positionals[0] } : {}),
+    repoRoot,
+    postsDir,
+    routes,
+    cwd: process.cwd(),
+  });
+
+  const server = await startReviewServer({
+    repoRoot,
+    postsDir,
+    port,
+    targetPath,
+    stderr: process.stderr,
+    async onSubmit(submission) {
+      const formatted = format === "json" ? formatReviewJson(submission) : formatReviewMarkdown(submission);
+      if (resolvedOut !== undefined) {
+        await writeFileAtomicallyNoClobber(resolvedOut, formatted);
+      }
+      await writeStdout(formatted);
+    },
+  });
+
+  const onSigInt = () => {
+    void server.cancel("sigint");
+  };
+  const onSigTerm = () => {
+    void server.cancel("sigterm");
+  };
+  process.on("SIGINT", onSigInt);
+  process.on("SIGTERM", onSigTerm);
+
+  const timeoutTimer =
+    timeoutMs !== undefined
+      ? setTimeout(() => {
+          process.stderr.write("Review session timed out.\n");
+          void server.cancel("timeout");
+        }, timeoutMs)
+      : undefined;
+
+  try {
+    process.stderr.write(`Review preview ready: ${server.url}\n`);
+    process.stderr.write("Press Ctrl+C or click Cancel in the browser to abort.\n");
+    if (!values["no-open"]) {
+      openBrowser(server.url);
+    }
+
+    const result = await server.done;
+    if (result.status === "submitted") {
+      process.exitCode = 0;
+    } else {
+      process.exitCode = exitCodeForCancel(result.reason);
+    }
+  } finally {
+    if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
+    process.off("SIGINT", onSigInt);
+    process.off("SIGTERM", onSigTerm);
+    await server.close();
+  }
+}
+
+try {
+  await main();
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stderr.write(`Error: ${message}\n`);
+  process.exitCode = 1;
+}

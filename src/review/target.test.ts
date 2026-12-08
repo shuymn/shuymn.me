@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, it } from "node:test";
+import { ReviewTargetError, resolveReviewTarget, validateOutputPath, writeFileAtomicallyNoClobber } from "./target.ts";
+
+const tempDirs: string[] = [];
+
+async function makeWorkspace() {
+  const root = await mkdtemp(join(tmpdir(), "shuymn-review-target-"));
+  tempDirs.push(root);
+  const postsDir = join(root, "posts");
+  const enDir = join(postsDir, "en");
+  const distDir = join(root, "dist");
+  const outsideDir = await mkdtemp(join(tmpdir(), "shuymn-review-outside-"));
+  tempDirs.push(outsideDir);
+  await mkdir(enDir, { recursive: true });
+  await mkdir(distDir, { recursive: true });
+  await writeFile(join(postsDir, "2020-04-02-hello-world.md"), "---\ntitle: Hello\n---\n\nBody\n");
+  await writeFile(join(enDir, "2020-04-02-hello-world.md"), "---\ntitle: Hello EN\n---\n\nBody EN\n");
+  await writeFile(join(enDir, "2026-01-02-english-only.md"), "---\ntitle: EN Only\n---\n\nBody\n");
+  await writeFile(join(outsideDir, "2020-04-02-escaped.md"), "---\ntitle: Escaped\n---\n\nBody\n");
+  await symlink(join(outsideDir, "2020-04-02-escaped.md"), join(postsDir, "2020-04-02-escaped.md"));
+
+  const routes = new Set([
+    "/",
+    "/articles",
+    "/notes",
+    "/en",
+    "/posts/2020-04-02-hello-world",
+    "/en/posts/2020-04-02-hello-world",
+    "/en/posts/2026-01-02-english-only",
+  ]);
+  return { root, postsDir, distDir, outsideDir, routes };
+}
+
+afterEach(async () => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+    if (dir) await rm(dir, { recursive: true, force: true });
+  }
+});
+
+describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
+  it("maps omitted target to /", async () => {
+    const ws = await makeWorkspace();
+    assert.equal(resolveReviewTarget({ repoRoot: ws.root, postsDir: ws.postsDir, routes: ws.routes }), "/");
+  });
+
+  it("maps JA and EN post file paths to canonical routes", async () => {
+    const ws = await makeWorkspace();
+    assert.equal(
+      resolveReviewTarget({
+        target: "posts/2020-04-02-hello-world.md",
+        repoRoot: ws.root,
+        postsDir: ws.postsDir,
+        routes: ws.routes,
+      }),
+      "/posts/2020-04-02-hello-world",
+    );
+    assert.equal(
+      resolveReviewTarget({
+        target: "posts/en/2020-04-02-hello-world.md",
+        repoRoot: ws.root,
+        postsDir: ws.postsDir,
+        routes: ws.routes,
+      }),
+      "/en/posts/2020-04-02-hello-world",
+    );
+    assert.equal(
+      resolveReviewTarget({
+        target: join(ws.postsDir, "en/2026-01-02-english-only.md"),
+        repoRoot: ws.root,
+        postsDir: ws.postsDir,
+        routes: ws.routes,
+      }),
+      "/en/posts/2026-01-02-english-only",
+    );
+  });
+
+  it("maps bare slugs with JA precedence and EN fallback", async () => {
+    const ws = await makeWorkspace();
+    assert.equal(
+      resolveReviewTarget({
+        target: "2020-04-02-hello-world",
+        repoRoot: ws.root,
+        postsDir: ws.postsDir,
+        routes: ws.routes,
+      }),
+      "/posts/2020-04-02-hello-world",
+    );
+    assert.equal(
+      resolveReviewTarget({
+        target: "2026-01-02-english-only",
+        repoRoot: ws.root,
+        postsDir: ws.postsDir,
+        routes: ws.routes,
+      }),
+      "/en/posts/2026-01-02-english-only",
+    );
+  });
+
+  it("maps valid site paths against actual routes", async () => {
+    const ws = await makeWorkspace();
+    for (const route of ["/", "/articles", "/notes", "/en", "/posts/2020-04-02-hello-world"]) {
+      assert.equal(
+        resolveReviewTarget({ target: route, repoRoot: ws.root, postsDir: ws.postsDir, routes: ws.routes }),
+        route,
+      );
+    }
+  });
+
+  it("rejects missing slugs/routes, encoded separators, traversal, and symlink escapes", async () => {
+    const ws = await makeWorkspace();
+    const invalidTargets = [
+      "",
+      "   ",
+      "/nonexistent",
+      "/posts/2020-04-02-missing",
+      "2020-04-02-missing",
+      "/posts/2020-04-02-hello-world%2f..",
+      "/posts/%2e%2e/articles",
+      "/posts/..%5csecret",
+      "/../articles",
+      "posts/2020-04-02-escaped.md",
+      "../outside.md",
+      "posts/2020-04-02-hello-world.md?x=1",
+    ];
+    for (const target of invalidTargets) {
+      assert.throws(
+        () => resolveReviewTarget({ target, repoRoot: ws.root, postsDir: ws.postsDir, routes: ws.routes }),
+        ReviewTargetError,
+        `expected target "${target}" to be rejected`,
+      );
+    }
+  });
+
+  it("validateOutputPath rejects dist/, posts/, existing files, directories, and dangling symlinks", async () => {
+    const ws = await makeWorkspace();
+    const existingFile = join(ws.root, "existing.md");
+    await writeFile(existingFile, "keep");
+    const danglingLink = join(ws.root, "dangling.md");
+    await symlink(join(ws.root, "does-not-exist.md"), danglingLink);
+
+    for (const bad of [
+      "",
+      join(ws.distDir, "review.md"),
+      ws.distDir,
+      join(ws.postsDir, "review.md"),
+      join(ws.postsDir, "en", "review.md"),
+      existingFile,
+      ws.root,
+      danglingLink,
+      join(ws.root, "missing-dir", "review.md"),
+    ]) {
+      assert.throws(
+        () =>
+          validateOutputPath(bad, {
+            repoRoot: ws.root,
+            distDir: ws.distDir,
+            postsDir: ws.postsDir,
+          }),
+        ReviewTargetError,
+        `expected outPath "${bad}" to be rejected`,
+      );
+    }
+
+    const okPath = join(ws.root, "review-output.md");
+    assert.equal(validateOutputPath(okPath, { repoRoot: ws.root, distDir: ws.distDir, postsDir: ws.postsDir }), okPath);
+  });
+
+  it("writeFileAtomicallyNoClobber publishes atomically and never overwrites existing files", async () => {
+    const ws = await makeWorkspace();
+    const outPath = join(ws.root, "feedback.json");
+    await writeFileAtomicallyNoClobber(outPath, '{"ok":true}\n');
+    await assert.rejects(() => writeFileAtomicallyNoClobber(outPath, '{"overwrite":true}\n'));
+  });
+});

@@ -1,19 +1,15 @@
 ---
 name: post-description
-description: Write, revise, or audit the `description` frontmatter of Japanese posts (`posts/*.md`) for search snippets and link previews. Use when adding a Japanese post or changing or reviewing its description.
+description: Write, revise, or audit the `description` frontmatter (search snippets and link previews) of Japanese posts (`posts/*.md`), including when adding a new Japanese post.
 ---
 
 # post-description
 
 日本語の記事（`posts/*.md`。`posts/en/` は対象外）の frontmatter `description` を書く・直す・監査するときの基準と手順。
 
-## 読み手
+## 基準
 
-`description` は記事のページには表示されず、記事を開く前の読み手が、検索結果、SNS やチャットのリンクプレビュー、RSS リーダーでタイトルと並べて読む。検索結果に出る文は検索サービスが選び、本文から別の箇所を使うこともある。
-
-執筆の基準: タイトルと `description` だけで、何の記事か・なぜ読むかが分かる。
-
-出力先は `docs/design.md` §2.1・§2.4、`description` が無いときに出る値は §2.4 にある。
+記事を開く前の読み手が検索結果・リンクプレビュー・RSS リーダーでタイトルと並べて読む前提で、**タイトルと `description` だけで何の記事か・なぜ読むかが分かる**ように書く（出力先と未設定時のフォールバックは `docs/design.md` §2.1・§2.4）。
 
 ## 内容
 
@@ -32,7 +28,7 @@ description: Write, revise, or audit the `description` frontmatter of Japanese p
 
 ## frontmatter の書き方
 
-`title` の直後に、`title` と同じくダブルクォートで囲んだ 1 行で書く（例: `description: "…"`）。中の `"` と `\` はエスケープし、改行と末尾の空白は入れない。
+`title` の直後にダブルクォートで囲んだ 1 行で書く（例: `description: "…"`）。中の `"` と `\` はエスケープし、行末の空白は入れない。
 
 ## 手順
 
@@ -43,7 +39,7 @@ description: Write, revise, or audit the `description` frontmatter of Japanese p
 - **編集:**
     1. 下書きと同じ手順で案を作り、frontmatter に書く。
     2. `pnpm test` と `pnpm run build` を通す。
-    3. 書いた文と次の値が一致することを確かめる: `dist/posts/<slug>.html` の `<meta name="description">`・`og:description`・`twitter:description` をデコードした値。Articles では、`dist/rss.xml` を XML として解析した該当 `<item>` の `description` と、`dist/llms.txt` を Markdown として読んだ該当エントリの説明文（空白は 1 つにまとまる）も。
+    3. `dist/` の該当する各出力先（`docs/design.md` §2.1・§2.4。HTML はデコード、XML・Markdown は解析した値）が、§2.1・§2.4 で定められた正規化後の書いた文と一致することを確かめる。
     4. 対象のすべての記事で 3 が一致したら完了。案と根拠の箇所をオーナーに見せる。
 
 `description` は作者の名前で公開される文なので、公開（例: push、PR、マージ）は、オーナーが承認した文面に対して、依頼で許可された操作だけを行う。

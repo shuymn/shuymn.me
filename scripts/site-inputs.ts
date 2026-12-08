@@ -15,6 +15,7 @@ export type SiteInputs = {
   readonly snapshot: ContentSnapshot;
   readonly ogAssets: OgAssets;
   readonly avatarWebp: Uint8Array;
+  readonly rawPosts: ReadonlyMap<string, string>;
 };
 
 async function bytes(path: string): Promise<Uint8Array> {
@@ -26,13 +27,22 @@ export async function loadSiteInputs(options: {
   readonly postsDir: string;
 }): Promise<SiteInputs> {
   const { repoRoot, postsDir } = options;
+  const rawPosts = new Map<string, string>();
   const [snapshot, title, brand, date, avatarPng, avatarWebp] = await Promise.all([
-    loadSnapshot(new FileContentSource({ postsDir, repoRoot })),
+    loadSnapshot(
+      new FileContentSource({
+        postsDir,
+        repoRoot,
+        onRawPost({ locale, slug, raw }) {
+          rawPosts.set(`${locale}/${slug}`, raw);
+        },
+      }),
+    ),
     bytes(join(repoRoot, FONT_FILES.title)),
     bytes(join(repoRoot, FONT_FILES.brand)),
     bytes(join(repoRoot, FONT_FILES.date)),
     bytes(join(repoRoot, "assets/avatar.png")),
     bytes(join(repoRoot, "assets/avatar.webp")),
   ]);
-  return { snapshot, ogAssets: { fonts: { title, brand, date }, avatarPng }, avatarWebp };
+  return { snapshot, ogAssets: { fonts: { title, brand, date }, avatarPng }, avatarWebp, rawPosts };
 }

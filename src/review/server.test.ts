@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
+import { Server as NetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, it, mock } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PassThrough } from "node:stream";
 import { createServer as createViteServer } from "vite";
 import { createSiteConfig } from "../../scripts/vite-site.ts";
+import { FileContentSource } from "../core/content/file-source.ts";
 import type { EnrichedReviewSubmission } from "./format.ts";
 import { REVIEW_CONFIG_ELEMENT_ID } from "./html.ts";
 import { startReviewServer } from "./server.ts";
@@ -287,6 +289,21 @@ describe("CLAIM-R06 review server security, validation, snapshots, and settlemen
         );
       }
 
+      // 413 on explicit Content-Length > 256 KiB
+      const oversizedPayload = "x".repeat(MAX_REQUEST_BODY_BYTES + 16);
+      const tooBigContentLength = await rawHttpRequest({
+        port: server.port,
+        method: "POST",
+        path: "/__review/submit",
+        headers: {
+          Origin: server.origin,
+          "X-Review-Token": server.sessionToken,
+          "Content-Length": String(Buffer.byteLength(oversizedPayload)),
+        },
+        body: oversizedPayload,
+      });
+      assert.equal(tooBigContentLength.status, 413);
+
       // 413 on oversized chunked streaming body (no Content-Length)
       const chunk = "a".repeat(64 * 1024);
       const tooBigRes = await rawHttpRequest({
@@ -302,6 +319,15 @@ describe("CLAIM-R06 review server security, validation, snapshots, and settlemen
       });
       assert.equal(tooBigRes.status, 413);
       assert.ok(MAX_REQUEST_BODY_BYTES === 256 * 1024);
+
+      // Non-GET requests to content routes do NOT inject the review overlay
+      const postPage = await rawHttpRequest({
+        port: server.port,
+        method: "POST",
+        path: "/posts/2026-01-01-alpha",
+        body: "",
+      });
+      assert.ok(!postPage.body.includes(REVIEW_CONFIG_ELEMENT_ID));
 
       // 400 on invalid JSON
       const badJson = await rawHttpRequest({
@@ -518,7 +544,109 @@ describe("CLAIM-R06 review server security, validation, snapshots, and settlemen
     }
   });
 
-  it("allows Cancel even when a post in postsDir has a render error", async () => {
+  it("binds only one listener strictly on 127.0.0.1 (no Vite secondary wildcard WS listener)", async () => {
+    const postsDir = await makeFixturePosts({ "2026-01-01-alpha.md": VALID_POST });
+    const spy = mock.method(NetServer.prototype, "listen");
+    const server = await startReviewServer({
+      repoRoot,
+      postsDir,
+      targetPath: "/posts/2026-01-01-alpha",
+      stderr: new PassThrough(),
+      onSubmit() {},
+    });
+    try {
+      const listenCalls = spy.mock.calls;
+      assert.equal(listenCalls.length, 1, `expected exactly 1 net.Server.listen call, got ${listenCalls.length}`);
+      const firstCall: readonly unknown[] = listenCalls[0]?.arguments ?? [];
+      const firstArg = firstCall[0];
+      const hostArg = isRecord(firstArg) ? firstArg["host"] : firstCall[1];
+      assert.equal(hostArg, "127.0.0.1");
+    } finally {
+      spy.mock.restore();
+      await server.close();
+    }
+  });
+
+  it("captures rawFile from the same read that rendered HTML (no GET-time TOCTOU re-read)", async () => {
+    const postsDir = await makeFixturePosts({ "2026-01-01-alpha.md": VALID_POST });
+    const received: EnrichedReviewSubmission[] = [];
+    const postFile = join(postsDir, "2026-01-01-alpha.md");
+    let mutated = false;
+    const loadSpy = mock.method(FileContentSource.prototype, "load", async function (this: FileContentSource) {
+      loadSpy.mock.restore();
+      const snap = await this.load();
+      mutated = true;
+      // Overwrite file immediately after load() finishes, before renderSite/transformHtml completes
+      await writeFile(
+        postFile,
+        [
+          "---",
+          'title: "Alpha Post"',
+          "---",
+          "",
+          "Shifted line 1.",
+          "Shifted line 2.",
+          "First line of alpha post.",
+          "Second line of alpha post.",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      return snap;
+    });
+
+    const server = await startReviewServer({
+      repoRoot,
+      postsDir,
+      targetPath: "/posts/2026-01-01-alpha",
+      stderr: new PassThrough(),
+      onSubmit(sub) {
+        received.push(sub);
+      },
+    });
+    try {
+      const res = await rawHttpRequest({ port: server.port, method: "GET", path: "/posts/2026-01-01-alpha" });
+      assert.equal(res.status, 200);
+      assert.equal(mutated, true);
+      const cfg = extractConfig(res.body);
+
+      const submitRes = await rawHttpRequest({
+        port: server.port,
+        method: "POST",
+        path: "/__review/submit",
+        headers: { Origin: server.origin, "X-Review-Token": server.sessionToken },
+        body: JSON.stringify({
+          action: "submit",
+          generalComment: "",
+          pages: [
+            {
+              pagePath: "/posts/2026-01-01-alpha",
+              pageTitle: "Alpha Post",
+              pageVersion: cfg.pageVersion,
+              comments: [
+                {
+                  id: "c-toctou",
+                  quote: { exact: "First line of alpha post.", prefix: "", suffix: " Second line of alpha post." },
+                  range: { startOffset: 0, endOffset: 25 },
+                  quoteAmbiguous: false,
+                  comment: "Must map to rendered v1 line 5, not post-edit line 7",
+                  pageVersion: cfg.pageVersion,
+                },
+              ],
+            },
+          ],
+        }),
+      });
+      assert.equal(submitRes.status, 200);
+      await server.done;
+      assert.deepEqual(received[0]?.pages[0]?.comments[0]?.sourceLines, { startLine: 5, endLine: 5 });
+    } finally {
+      loadSpy.mock.restore();
+      await server.close();
+    }
+  });
+
+  it("renders a cancellable 500 HTML error page when a post fails to render and allows Cancel from its token", async () => {
     const postsDir = await makeFixturePosts({
       "2026-01-01-broken.md": "---\ntitle: Broken\n---\n\n<div>raw html forbidden</div>\n",
     });
@@ -532,12 +660,19 @@ describe("CLAIM-R06 review server security, validation, snapshots, and settlemen
     try {
       const getRes = await rawHttpRequest({ port: server.port, method: "GET", path: "/" });
       assert.equal(getRes.status, 500);
+      assert.equal(getRes.headers["content-type"], "text/html; charset=utf-8");
+      assert.equal(getRes.headers["x-frame-options"], "DENY");
+      assert.equal(getRes.headers["content-security-policy"], "frame-ancestors 'none'");
+      assert.equal(getRes.headers["cache-control"], "no-store");
+      assert.match(getRes.body, /キャンセル/);
+      // Extract session token directly from the 500 HTML response (never from server handle)
+      const errorConfig = extractConfig(getRes.body);
 
       const cancelRes = await rawHttpRequest({
         port: server.port,
         method: "POST",
         path: "/__review/cancel",
-        headers: { Origin: server.origin, "X-Review-Token": server.sessionToken },
+        headers: { Origin: server.origin, "X-Review-Token": errorConfig.sessionToken },
         body: "{}",
       });
       assert.equal(cancelRes.status, 200);

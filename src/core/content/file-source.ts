@@ -7,6 +7,7 @@ import { ContentError, type ContentSnapshot, type ContentSource, type Locale, ty
 export type FileContentSourceOptions = {
   readonly postsDir: string;
   readonly repoRoot?: string;
+  readonly onRawPost?: (entry: { readonly locale: Locale; readonly slug: string; readonly raw: string }) => void;
 };
 
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -44,10 +45,12 @@ async function listMarkdown(dir: string): Promise<readonly string[]> {
 export class FileContentSource implements ContentSource {
   readonly #postsDir: string;
   readonly #repoRoot: string | undefined;
+  readonly #onRawPost: FileContentSourceOptions["onRawPost"];
 
   constructor(options: FileContentSourceOptions) {
     this.#postsDir = options.postsDir;
     this.#repoRoot = options.repoRoot;
+    this.#onRawPost = options.onRawPost;
   }
 
   async load(): Promise<ContentSnapshot> {
@@ -58,7 +61,9 @@ export class FileContentSource implements ContentSource {
         const sourcePath = relative(process.cwd(), path).split(sep).join("/");
         try {
           const { slug, publishedOn } = parsePostFileName(name);
-          const { frontmatter, body } = parsePostSource(decodeUtf8(await readFile(path), sourcePath), sourcePath);
+          const raw = decodeUtf8(await readFile(path), sourcePath);
+          const { frontmatter, body } = parsePostSource(raw, sourcePath);
+          this.#onRawPost?.({ locale, slug, raw });
           const repoPath =
             this.#repoRoot === undefined ? undefined : relative(this.#repoRoot, path).split(sep).join("/");
           posts.push({

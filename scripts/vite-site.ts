@@ -36,6 +36,7 @@ export type HtmlTransformContext = {
   readonly req: IncomingMessage;
   readonly res: ServerResponse;
   readonly snapshot: ContentSnapshot;
+  readonly rawPosts: ReadonlyMap<string, string>;
 };
 
 export type SiteConfigOptions = {
@@ -92,7 +93,7 @@ async function renderDevSite(
     ogCache,
     assets: { scripts, styles: [`/${CLIENT_ENTRIES.site}?direct`] },
   });
-  return { files, snapshot: inputs.snapshot };
+  return { files, snapshot: inputs.snapshot, rawPosts: inputs.rawPosts };
 }
 
 function send(res: ServerResponse, status: number, file: string, body: string | Uint8Array): void {
@@ -121,14 +122,17 @@ function devSite(options: {
         }
         const pathname = new URL(url, "http://localhost").pathname;
         renderDevSite(server, ogCache, options)
-          .then(async ({ files, snapshot }) => {
+          .then(async ({ files, snapshot, rawPosts }) => {
             const found = lookup(files, pathname);
             if (!found) {
               next();
               return;
             }
             const body =
-              options.transformHtml && found.file.endsWith(".html") && typeof found.body === "string"
+              options.transformHtml &&
+              req.method === "GET" &&
+              found.file.endsWith(".html") &&
+              typeof found.body === "string"
                 ? await options.transformHtml(found.body, {
                     pathname,
                     file: found.file,
@@ -136,6 +140,7 @@ function devSite(options: {
                     req,
                     res,
                     snapshot,
+                    rawPosts,
                   })
                 : found.body;
             send(res, 200, found.file, body);
@@ -149,10 +154,10 @@ function devSite(options: {
         server.middlewares.use((req, res, next) => {
           const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
           renderDevSite(server, ogCache, options)
-            .then(async ({ files, snapshot }) => {
+            .then(async ({ files, snapshot, rawPosts }) => {
               const raw = files.get("404.html") ?? "";
               const body =
-                options.transformHtml && typeof raw === "string"
+                options.transformHtml && req.method === "GET" && typeof raw === "string"
                   ? await options.transformHtml(raw, {
                       pathname,
                       file: "404.html",
@@ -160,6 +165,7 @@ function devSite(options: {
                       req,
                       res,
                       snapshot,
+                      rawPosts,
                     })
                   : raw;
               send(res, 404, "404.html", body);

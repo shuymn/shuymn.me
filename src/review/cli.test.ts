@@ -383,5 +383,72 @@ describe("CLAIM-R07 review CLI subprocess lifecycle and output contracts", () =>
     const timeoutExit = await timeoutCli.waitForExit();
     assert.equal(timeoutExit.code, 1);
     assert.equal(timeoutCli.getStdout(), "");
+
+    // --timeout above Node 32-bit timer max (> 2147483s) rejected upfront with exit 1
+    const hugeTimeoutCli = spawnCli(process.execPath, [
+      join(repoRoot, "scripts/review.ts"),
+      "2026-01-01-cli-post",
+      "--no-open",
+      "--timeout",
+      "2147484",
+      "--posts",
+      postsDir,
+    ]);
+    const hugeExit = await hugeTimeoutCli.waitForExit();
+    assert.equal(hugeExit.code, 1);
+    assert.equal(hugeTimeoutCli.getStdout(), "");
+    assert.match(hugeTimeoutCli.getStderr(), /Invalid --timeout/);
+    assert.doesNotMatch(hugeTimeoutCli.getStderr(), /Review preview ready/);
+  });
+
+  it("handles closed stdout pipe (EPIPE) without crashing or publishing --out, returning 500 and staying cancellable", async () => {
+    const postsDir = await makeFixturePosts();
+    const outDir = await makeTempDir("shuymn-review-epipe-");
+    const outFile = join(outDir, "should-not-exist.md");
+    const cli = spawnCli(process.execPath, [
+      join(repoRoot, "scripts/review.ts"),
+      "2026-01-01-cli-post",
+      "--no-open",
+      "--posts",
+      postsDir,
+      "--out",
+      outFile,
+    ]);
+    const url = await cli.waitForUrl();
+    const config = extractConfig(await (await fetch(url)).text());
+    const origin = new URL(url).origin;
+
+    // Close the child's stdout read end so writing to stdout triggers EPIPE
+    cli.child.stdout.destroy();
+
+    const submitRes = await fetch(`${origin}/__review/submit`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: origin,
+        "X-Review-Token": config.sessionToken,
+      },
+      body: JSON.stringify({
+        action: "approve",
+        generalComment: "EPIPE test",
+        pages: [
+          { pagePath: config.pagePath, pageTitle: config.pageTitle, pageVersion: config.pageVersion, comments: [] },
+        ],
+      }),
+    });
+    assert.equal(submitRes.status, 500);
+    // Neither target --out nor sibling temp file may exist after EPIPE
+    const entries = await readdir(outDir);
+    assert.deepEqual(entries, []);
+
+    // Server must still be alive and cleanly cancellable after recoverable EPIPE 500
+    const cancelRes = await fetch(`${origin}/__review/cancel`, {
+      method: "POST",
+      headers: { Origin: origin, "X-Review-Token": config.sessionToken },
+      body: "{}",
+    });
+    assert.equal(cancelRes.status, 200);
+    const exit = await cli.waitForExit();
+    assert.equal(exit.code, 130);
   });
 });

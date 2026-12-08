@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { lstat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -7,14 +8,16 @@ import { loadSnapshot } from "../src/core/content/snapshot.ts";
 import { formatReviewJson, formatReviewMarkdown } from "../src/review/format.ts";
 import { type CancelReason, startReviewServer } from "../src/review/server.ts";
 import {
+  type PreparedAtomicOutput,
+  prepareAtomicOutput,
   resolveReviewTarget,
   siteRoutesForSnapshot,
   validateOutputPath,
-  writeFileAtomicallyNoClobber,
 } from "../src/review/target.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const defaultPostsDir = join(repoRoot, "posts");
+const MAX_TIMEOUT_SECONDS = 2_147_483;
 
 function printUsage(): void {
   process.stderr.write(
@@ -47,8 +50,10 @@ function parsePort(raw: string | undefined): number {
 function parseTimeoutMs(raw: string | undefined): number | undefined {
   if (raw === undefined) return undefined;
   const seconds = Number(raw);
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    throw new Error(`Invalid --timeout value "${raw}": expected a positive number of seconds`);
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > MAX_TIMEOUT_SECONDS) {
+    throw new Error(
+      `Invalid --timeout value "${raw}": expected a positive number up to ${MAX_TIMEOUT_SECONDS} seconds`,
+    );
   }
   return Math.ceil(seconds * 1000);
 }
@@ -79,13 +84,48 @@ function openBrowser(url: string): void {
   }
 }
 
+let activeStdoutReject: ((error: Error) => void) | undefined;
+
+// Node can emit stdout "error" (e.g. EPIPE) on a tick after write() invokes its callback; keep a listener active.
+function onStdoutError(error: Error): void {
+  activeStdoutReject?.(error);
+}
+
 function writeStdout(content: string): Promise<void> {
   return new Promise((resolveWrite, rejectWrite) => {
+    if (process.stdout.destroyed || process.stdout.writableEnded) {
+      rejectWrite(new Error("stdout stream is closed"));
+      return;
+    }
+    let settled = false;
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      if (activeStdoutReject === fail) activeStdoutReject = undefined;
+      rejectWrite(error);
+    };
+    activeStdoutReject = fail;
     process.stdout.write(content, "utf8", (error) => {
-      if (error) rejectWrite(error);
-      else resolveWrite();
+      if (error) {
+        fail(error);
+        return;
+      }
+      if (settled) return;
+      settled = true;
+      if (activeStdoutReject === fail) activeStdoutReject = undefined;
+      resolveWrite();
     });
   });
+}
+
+async function ensureOutputMissing(outPath: string): Promise<void> {
+  try {
+    await lstat(outPath);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return;
+    throw error;
+  }
+  throw new Error(`Refusing to overwrite existing output path: "${outPath}"`);
 }
 
 function exitCodeForCancel(reason: CancelReason): number {
@@ -128,6 +168,7 @@ async function main(): Promise<void> {
       ? validateOutputPath(values.out, {
           repoRoot,
           postsDir,
+          protectedPostsDirs: [defaultPostsDir, postsDir],
           distDir: join(repoRoot, "dist"),
           cwd: process.cwd(),
         })
@@ -151,10 +192,20 @@ async function main(): Promise<void> {
     stderr: process.stderr,
     async onSubmit(submission) {
       const formatted = format === "json" ? formatReviewJson(submission) : formatReviewMarkdown(submission);
-      if (resolvedOut !== undefined) {
-        await writeFileAtomicallyNoClobber(resolvedOut, formatted);
+      let prepared: PreparedAtomicOutput | undefined;
+      try {
+        if (resolvedOut !== undefined) {
+          prepared = await prepareAtomicOutput(resolvedOut, formatted);
+          await ensureOutputMissing(resolvedOut);
+        }
+        await writeStdout(formatted);
+        if (prepared !== undefined) {
+          await prepared.publish();
+        }
+      } catch (error) {
+        await prepared?.cleanup();
+        throw error;
       }
-      await writeStdout(formatted);
     },
   });
 
@@ -166,6 +217,7 @@ async function main(): Promise<void> {
   };
   process.on("SIGINT", onSigInt);
   process.on("SIGTERM", onSigTerm);
+  process.stdout.on("error", onStdoutError);
 
   const timeoutTimer =
     timeoutMs !== undefined
@@ -192,6 +244,7 @@ async function main(): Promise<void> {
     if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
     process.off("SIGINT", onSigInt);
     process.off("SIGTERM", onSigTerm);
+    process.stdout.off("error", onStdoutError);
     await server.close();
   }
 }

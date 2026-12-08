@@ -124,6 +124,7 @@ describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
       "/posts/..%5csecret",
       "/../articles",
       "posts/2020-04-02-escaped.md",
+      "posts/../posts/2020-04-02-hello-world.md",
       "../outside.md",
       "posts/2020-04-02-hello-world.md?x=1",
     ];
@@ -168,6 +169,28 @@ describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
 
     const okPath = join(ws.root, "review-output.md");
     assert.equal(validateOutputPath(okPath, { repoRoot: ws.root, distDir: ws.distDir, postsDir: ws.postsDir }), okPath);
+
+    // Passing a custom postsDir must still protect the default repo posts/ directory too
+    const customPosts = join(ws.root, "custom-posts");
+    await mkdir(customPosts, { recursive: true });
+    assert.throws(
+      () =>
+        validateOutputPath(join(ws.postsDir, "2099-01-01-review-output.md"), {
+          repoRoot: ws.root,
+          distDir: ws.distDir,
+          postsDir: customPosts,
+        }),
+      ReviewTargetError,
+    );
+    assert.throws(
+      () =>
+        validateOutputPath(join(customPosts, "2099-01-01-review-output.md"), {
+          repoRoot: ws.root,
+          distDir: ws.distDir,
+          postsDir: customPosts,
+        }),
+      ReviewTargetError,
+    );
   });
 
   it("writeFileAtomicallyNoClobber publishes atomically and never overwrites existing files", async () => {

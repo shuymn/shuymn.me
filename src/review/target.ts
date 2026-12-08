@@ -74,6 +74,9 @@ export function resolveReviewTarget(options: {
   }
 
   if (target.endsWith(".md") || (!target.startsWith("/") && target.includes("/"))) {
+    if (target.split("/").includes("..")) {
+      throw new ReviewTargetError(`Path traversal is not allowed in review target "${target}"`);
+    }
     const baseDir = options.cwd ?? repoRoot;
     const candidate = resolve(baseDir, target);
     let realFile: string;
@@ -138,6 +141,7 @@ export function validateOutputPath(
     readonly repoRoot: string;
     readonly distDir?: string;
     readonly postsDir?: string;
+    readonly protectedPostsDirs?: readonly string[];
     readonly cwd?: string;
   },
 ): string {
@@ -170,14 +174,23 @@ export function validateOutputPath(
 
   const realOut = join(realpathSync(parentDir), basename(absoluteOut));
   const distDir = canonicalPath(options.distDir ?? join(options.repoRoot, "dist"));
-  const postsDir = canonicalPath(options.postsDir ?? join(options.repoRoot, "posts"));
+  const defaultPostsDir = join(options.repoRoot, "posts");
+  const postsDirs = [
+    ...new Set([
+      defaultPostsDir,
+      ...(options.postsDir ? [options.postsDir] : []),
+      ...(options.protectedPostsDirs ?? []),
+    ]),
+  ].map((dir) => canonicalPath(dir));
   const gitDir = canonicalPath(join(options.repoRoot, ".git"));
 
   if (containsPath(distDir, realOut) || containsPath(realOut, distDir)) {
     throw new ReviewTargetError(`Refusing to write review output inside dist/: "${outPath}"`);
   }
-  if (containsPath(postsDir, realOut) || containsPath(realOut, postsDir)) {
-    throw new ReviewTargetError(`Refusing to write review output inside posts/: "${outPath}"`);
+  for (const protectedDir of postsDirs) {
+    if (containsPath(protectedDir, realOut) || containsPath(realOut, protectedDir)) {
+      throw new ReviewTargetError(`Refusing to write review output inside posts/: "${outPath}"`);
+    }
   }
   if (containsPath(gitDir, realOut) || containsPath(realOut, gitDir)) {
     throw new ReviewTargetError(`Refusing to write review output inside .git/: "${outPath}"`);
@@ -186,27 +199,56 @@ export function validateOutputPath(
   return absoluteOut;
 }
 
-export async function writeFileAtomicallyNoClobber(outPath: string, content: string): Promise<void> {
+export type PreparedAtomicOutput = {
+  readonly tempPath: string;
+  readonly publish: () => Promise<void>;
+  readonly cleanup: () => Promise<void>;
+};
+
+export async function prepareAtomicOutput(outPath: string, content: string): Promise<PreparedAtomicOutput> {
   const dir = dirname(outPath);
   const tempPath = join(dir, `.review-tmp-${process.pid}-${randomBytes(8).toString("hex")}`);
-  let tempCreated = false;
+  let active = false;
   try {
     const handle = await open(tempPath, "wx", 0o600);
-    tempCreated = true;
+    active = true;
     try {
       await handle.writeFile(content, "utf8");
       await handle.sync();
     } finally {
       await handle.close();
     }
-    // Atomic POSIX hard link fails with EEXIST if outPath exists (including dangling symlinks), never clobbering.
-    await link(tempPath, outPath);
-    await unlink(tempPath);
-    tempCreated = false;
   } catch (error) {
-    if (tempCreated) {
+    if (active) {
       await unlink(tempPath).catch(() => {});
+      active = false;
     }
     throw error;
   }
+
+  const cleanup = async (): Promise<void> => {
+    if (!active) return;
+    active = false;
+    await unlink(tempPath).catch(() => {});
+  };
+
+  const publish = async (): Promise<void> => {
+    if (!active) throw new Error("Prepared atomic output already finalized");
+    try {
+      // Atomic POSIX hard link fails with EEXIST if outPath exists (including dangling symlinks), never clobbering.
+      await link(tempPath, outPath);
+      await unlink(tempPath);
+      active = false;
+    } catch (error) {
+      await cleanup();
+      throw error;
+    }
+  };
+
+  return { tempPath, publish, cleanup };
+}
+
+export async function writeFileAtomicallyNoClobber(outPath: string, content: string): Promise<void> {
+  const prepared = await prepareAtomicOutput(outPath, content);
+  await prepared.publish();
 }

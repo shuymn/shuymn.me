@@ -1,12 +1,12 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { Writable } from "node:stream";
 import { createServer as createViteServer, type Logger } from "vite";
 import { createSiteConfig } from "../../scripts/vite-site.ts";
+import { serializeScriptJson } from "../core/site/jsonld.ts";
 import { type EnrichedReviewSubmission, resolveSubmissionEnrichments } from "./format.ts";
-import { injectReviewOverlay } from "./html.ts";
+import { REVIEW_CONFIG_ELEMENT_ID, injectReviewOverlay } from "./html.ts";
 import { findPostForRoute } from "./target.ts";
 import { MAX_REQUEST_BODY_BYTES, type PageSnapshot, type ReviewAction, safeParseReviewSubmission } from "./types.ts";
 
@@ -88,6 +88,58 @@ function sendJson(
   if (options?.allow) res.setHeader("Allow", options.allow);
   if (options?.close) res.setHeader("Connection", "close");
   res.end(payload);
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function renderCancelErrorPage(options: {
+  readonly message: string;
+  readonly sessionId: string;
+  readonly sessionToken: string;
+  readonly pagePath: string;
+  readonly targetPath: string;
+}): string {
+  const configJson = serializeScriptJson({
+    sessionId: options.sessionId,
+    sessionToken: options.sessionToken,
+    pagePath: options.pagePath,
+    pageTitle: "Render Error",
+    pageVersion: "render-error",
+    targetPath: options.targetPath,
+  });
+  return [
+    "<!doctype html>",
+    '<html lang="ja">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="color-scheme" content="light dark">',
+    "<title>Preview Render Error</title>",
+    "<style>",
+    "body{font-family:system-ui,sans-serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6}",
+    "pre{padding:1rem;border-radius:6px;overflow-x:auto;border:1px solid currentColor;opacity:0.9}",
+    "button{padding:0.5rem 1rem;font:inherit;font-weight:600;cursor:pointer;border-radius:6px}",
+    "</style>",
+    "</head>",
+    "<body>",
+    "<h1>プレビューの描画エラー</h1>",
+    `<pre>${escapeHtml(options.message)}</pre>`,
+    '<p><button type="button" id="rv-error-cancel">キャンセル</button></p>',
+    '<p id="rv-error-status" role="status"></p>',
+    `<script type="application/json" id="${REVIEW_CONFIG_ELEMENT_ID}">${configJson}</script>`,
+    "<script>",
+    `const btn=document.getElementById("rv-error-cancel");const status=document.getElementById("rv-error-status");const cfg=JSON.parse(document.getElementById("${REVIEW_CONFIG_ELEMENT_ID}").textContent);btn.addEventListener("click",async()=>{btn.disabled=true;try{const r=await fetch("/__review/cancel",{method:"POST",headers:{"Content-Type":"application/json","X-Review-Token":cfg.sessionToken},body:"{}"});status.textContent=r.ok?"レビューをキャンセルしました。このタブを閉じてください。":"キャンセルに失敗しました (HTTP "+r.status+")";if(!r.ok)btn.disabled=false;}catch(e){status.textContent="通信エラー: "+String(e);btn.disabled=false;}});`,
+    "</script>",
+    "</body>",
+    "</html>",
+  ].join("\n");
 }
 
 function extractHtmlTitle(html: string): string {
@@ -204,8 +256,9 @@ export async function startReviewServer(options: ReviewServerOptions): Promise<R
         cors: false,
         allowedHosts: [],
         hmr: false,
+        ws: false,
       },
-      async transformHtml(html, ctx) {
+      transformHtml(html, ctx) {
         ctx.res.setHeader("X-Frame-Options", "DENY");
         ctx.res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
         ctx.res.setHeader("Cache-Control", "no-store");
@@ -214,15 +267,10 @@ export async function startReviewServer(options: ReviewServerOptions): Promise<R
         let rawFile: string | undefined;
         let sourcePath: string | undefined;
         if (post) {
-          const filePath = join(postsDir, post.locale === "en" ? "en" : "", `${post.slug}.md`);
           const defaultSourcePath = post.locale === "en" ? `posts/en/${post.slug}.md` : `posts/${post.slug}.md`;
           sourcePath =
             post.repoPath !== undefined && !post.repoPath.startsWith("..") ? post.repoPath : defaultSourcePath;
-          try {
-            rawFile = await readFile(filePath, "utf8");
-          } catch {
-            rawFile = undefined;
-          }
+          rawFile = ctx.rawPosts.get(`${post.locale}/${post.slug}`);
         }
         const pageTitle = post?.title ?? extractHtmlTitle(html);
         const pageVersion = createHash("sha256")
@@ -249,12 +297,28 @@ export async function startReviewServer(options: ReviewServerOptions): Promise<R
           targetPath,
         });
       },
-      onRenderError(error, _req, res) {
+      onRenderError(error, req, res) {
         const message = error instanceof Error ? error.message : String(error);
         stderr.write(`Review render error: ${message}\n`);
         res.statusCode = 500;
-        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader("X-Frame-Options", "DENY");
+        res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
         res.setHeader("Cache-Control", "no-store");
+        if (req.method === "GET") {
+          const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(
+            renderCancelErrorPage({
+              message,
+              sessionId,
+              sessionToken,
+              pagePath: pathname,
+              targetPath,
+            }),
+          );
+          return true;
+        }
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
         res.end(`Render error: ${message}\n`);
         return true;
       },

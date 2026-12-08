@@ -1,3 +1,4 @@
+import { MAX_HEADING_LENGTH } from "../limits.ts";
 import type { TextOffsetRange } from "../types.ts";
 import {
   type CapturedTextAnchor,
@@ -8,13 +9,24 @@ import {
 } from "./text-stream.ts";
 
 const EXCLUDED_SELECTOR =
-  "[hidden], .sr-only, button, .code-header, .code-copy-status, .heading-anchor, script, style, .rv-root";
+  "[hidden], .sr-only, button, .code-header, .code-copy-status, .heading-anchor, sup:has(> a[data-footnote-ref]), a[data-footnote-ref], script, style, .rv-root";
 
 export type CapturedDomAnchor = CapturedTextAnchor & {
+  readonly inProse: boolean;
   readonly heading?: string;
   readonly headingId?: string;
   readonly rect: DOMRect;
 };
+
+function clampTextSafe(value: string, maxLength: number): string {
+  if (value.length <= maxLength) return value;
+  let end = maxLength;
+  const lastCode = value.charCodeAt(end - 1);
+  if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+    end -= 1;
+  }
+  return value.slice(0, end).trimEnd();
+}
 
 export function buildMainTextStream(mainEl: HTMLElement): TextStream<Text> {
   const inputs: { readonly node: Text; readonly text: string }[] = [];
@@ -62,8 +74,9 @@ function findNearestPrecedingHeading(
       excluded.remove();
     }
   }
-  const text = (clone.textContent ?? "").replace(/\s+/g, " ").trim();
-  const id = nearest.id.trim();
+  const text = clampTextSafe((clone.textContent ?? "").replace(/\s+/g, " ").trim(), MAX_HEADING_LENGTH);
+  const rawId = nearest.id.trim();
+  const id = rawId.length <= MAX_HEADING_LENGTH ? rawId : "";
   return {
     ...(text.length > 0 ? { heading: text } : {}),
     ...(id.length > 0 ? { headingId: id } : {}),
@@ -91,6 +104,7 @@ export function captureSelectionAnchor(
   let streamStart = Number.POSITIVE_INFINITY;
   let streamEnd = -1;
   let firstNode: Text | undefined;
+  let lastNode: Text | undefined;
 
   for (const seg of stream.segments) {
     segRange.selectNodeContents(seg.node);
@@ -110,11 +124,12 @@ export function captureSelectionAnchor(
       }
       if (absEnd > streamEnd) {
         streamEnd = absEnd;
+        lastNode = seg.node;
       }
     }
   }
 
-  if (!firstNode || !Number.isFinite(streamStart) || streamEnd <= streamStart) return null;
+  if (!firstNode || !lastNode || !Number.isFinite(streamStart) || streamEnd <= streamStart) return null;
   // Triple-click element endpoints can span inter-element formatting newlines; shrink offsets cleanly.
   while (streamStart < streamEnd && (stream.text[streamStart] === "\n" || stream.text[streamStart] === "\r")) {
     streamStart++;
@@ -125,9 +140,12 @@ export function captureSelectionAnchor(
   const captured = captureAnchorFromOffsets(stream, streamStart, streamEnd);
   if (!captured) return null;
 
+  const proseEl = mainEl.querySelector<HTMLElement>(".prose");
+  const inProse = proseEl !== null && proseEl.contains(firstNode) && proseEl.contains(lastNode);
   const headingInfo = findNearestPrecedingHeading(mainEl, firstNode);
   return {
     ...captured,
+    inProse,
     ...headingInfo,
     rect: getSelectionRect(domRange),
   };

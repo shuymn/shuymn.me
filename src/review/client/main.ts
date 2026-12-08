@@ -221,6 +221,9 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
   closeBtn.textContent = "×";
   header.append(headingGroup, closeBtn);
 
+  const statusSlot = document.createElement("div");
+  statusSlot.className = "rv-status-slot";
+
   const drawerBody = document.createElement("div");
   drawerBody.className = "rv-drawer-body";
 
@@ -256,7 +259,7 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
   footerActions.append(submitBtn, approveBtn, cancelBtn);
   drawerFooter.append(generalWrap, footerActions);
 
-  drawer.append(header, drawerBody, drawerFooter);
+  drawer.append(header, statusSlot, drawerBody, drawerFooter);
   root.append(launcher, selectionPopover, drawer);
   document.body.append(root);
 
@@ -436,12 +439,29 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
     if (total > MAX_COMMENTS) {
       return `コメント総数は最大 ${MAX_COMMENTS} 件までです。`;
     }
-    const payload = buildPayloadFromDraft(candidate, "submit");
+    // Validate against the longest action name ("approve") so passing drafts fit both submit and approve.
+    const payload = buildPayloadFromDraft(candidate, "approve");
     const byteLength = encoder.encode(JSON.stringify(payload)).byteLength;
     if (byteLength > MAX_REVIEW_BODY_BYTES) {
       return `レビュー全体のサイズ上限 (${Math.floor(MAX_REVIEW_BODY_BYTES / 1024)} KiB) を超えています。コメントを短くしてください。`;
     }
     return null;
+  }
+
+  function renderStatusNotice(): void {
+    statusSlot.textContent = "";
+    if (!statusNotice || terminalState) return;
+    const notice = document.createElement("div");
+    notice.className = "rv-status";
+    notice.dataset["kind"] = statusNotice.kind;
+    notice.setAttribute("role", statusNotice.kind === "error" ? "alert" : "status");
+    notice.textContent = statusNotice.message;
+    statusSlot.append(notice);
+  }
+
+  function setStatusNotice(next: { readonly kind: "info" | "error"; readonly message: string } | null): void {
+    statusNotice = next;
+    renderStatusNotice();
   }
 
   function cloneDraftWithCurrentComments(nextComments: StoredComment[]): SessionDraft {
@@ -473,6 +493,7 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
   }
 
   function renderDrawerBody(): void {
+    renderStatusNotice();
     drawerBody.textContent = "";
 
     if (terminalState) {
@@ -485,15 +506,6 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
       drawerBody.append(panel);
       updateFooterControls();
       return;
-    }
-
-    if (statusNotice) {
-      const notice = document.createElement("div");
-      notice.className = "rv-status";
-      notice.dataset["kind"] = statusNotice.kind;
-      notice.setAttribute("role", statusNotice.kind === "error" ? "alert" : "status");
-      notice.textContent = statusNotice.message;
-      drawerBody.append(notice);
     }
 
     const otherPages = Object.values(draft.pages).filter(
@@ -561,6 +573,7 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
           quote: anchor.quote,
           range: anchor.range,
           quoteAmbiguous: anchor.quoteAmbiguous,
+          inProse: anchor.inProse,
           comment: text,
           pageVersion: config.pageVersion,
           textHash: anchor.textHash,
@@ -571,8 +584,8 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
         const candidate = cloneDraftWithCurrentComments([...getCurrentComments(), newComment]);
         const limitError = validateCandidateDraft(candidate);
         if (limitError) {
-          statusNotice = { kind: "error", message: limitError };
-          renderDrawerBody();
+          setStatusNotice({ kind: "error", message: limitError });
+          textarea.focus();
           return;
         }
         const page = ensureCurrentPageDraft();
@@ -580,7 +593,7 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
         store.save(draft);
         pendingAnchor = null;
         activeCommentId = newComment.id;
-        statusNotice = null;
+        setStatusNotice(null);
         window.getSelection()?.removeAllRanges();
         syncHighlights();
         renderDrawerBody();
@@ -700,8 +713,8 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
           const nextComments = getCurrentComments().map((c) => (c.id === comment.id ? { ...c, comment: nextText } : c));
           const limitError = validateCandidateDraft(cloneDraftWithCurrentComments(nextComments));
           if (limitError) {
-            statusNotice = { kind: "error", message: limitError };
-            renderDrawerBody();
+            setStatusNotice({ kind: "error", message: limitError });
+            editArea.focus();
             return;
           }
           const page = draft.pages[config.pagePath];
@@ -710,7 +723,7 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
             store.save(draft);
           }
           editingCommentId = null;
-          statusNotice = null;
+          setStatusNotice(null);
           renderDrawerBody();
         };
 
@@ -937,18 +950,15 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
       const limitError = validateCandidateDraft(candidate);
       if (limitError) {
         generalInput.value = draft.generalComment;
-        statusNotice = { kind: "error", message: limitError };
-        renderDrawerBody();
+        setStatusNotice({ kind: "error", message: limitError });
         return;
       }
       draft.generalComment = generalInput.value;
       store.save(draft);
       if (statusNotice?.kind === "error") {
-        statusNotice = null;
-        renderDrawerBody();
-      } else {
-        updateFooterControls();
+        setStatusNotice(null);
       }
+      updateFooterControls();
     },
     { signal },
   );

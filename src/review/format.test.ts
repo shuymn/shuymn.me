@@ -183,6 +183,64 @@ describe("CLAIM-R03 source-lines mapping and deterministic formatters", () => {
       }),
       undefined,
     );
+
+    // Selecting "Repeat me" outside .prose (inProse: false) skips body line mapping even without contradicting suffix
+    const h1Snapshots = new Map<string, PageSnapshot>([
+      [
+        "ver-h1",
+        {
+          pagePath: "/posts/2026-01-01-h1",
+          pageTitle: "Repeat me",
+          sourcePath: "posts/2026-01-01-h1.md",
+          rawFile: h1TitleMatchPost,
+        },
+      ],
+    ]);
+    const nonProseEnriched = resolveSubmissionEnrichments(
+      {
+        action: "submit",
+        generalComment: "",
+        pages: [
+          {
+            pagePath: "/posts/2026-01-01-h1",
+            pageTitle: "Repeat me",
+            pageVersion: "ver-h1",
+            comments: [
+              {
+                id: "c-h1",
+                quote: { exact: "Repeat me", prefix: "", suffix: "" },
+                range: { startOffset: 0, endOffset: 9 },
+                quoteAmbiguous: false,
+                inProse: false,
+                comment: "Title wording feedback",
+                pageVersion: "ver-h1",
+              },
+            ],
+          },
+        ],
+      },
+      h1Snapshots,
+    );
+    assert.equal(nonProseEnriched.pages[0]?.comments[0]?.sourceLines, undefined);
+
+    // Footnote reference omitted from context so passage adjacent to [^1] still resolves exact line
+    const footnotePost = [
+      "---",
+      'title: "Footnote Test"',
+      "---",
+      "",
+      "First target.[^1] Second phrase follows.",
+      "",
+      "[^1]: Footnote body.",
+      "",
+    ].join("\n");
+    assert.deepEqual(
+      findSourceLineRange({
+        rawFile: footnotePost,
+        quote: { exact: "First target.", prefix: "", suffix: " Second phrase follows." },
+      }),
+      { startLine: 5, endLine: 5 },
+    );
   });
 
   it("emits quoted text literally in fenced blocks so Markdown/HTML in quotes cannot re-parse", () => {

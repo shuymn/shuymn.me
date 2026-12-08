@@ -70,6 +70,7 @@ export const ReviewCommentSchema = v.strictObject({
   quote: TextQuoteSchema,
   range: TextOffsetRangeSchema,
   quoteAmbiguous: v.boolean(),
+  inProse: v.optional(v.boolean()),
   comment: nonBlankBounded(MAX_COMMENT_LENGTH, "comment"),
   pageVersion: nonBlankBounded(MAX_VERSION_LENGTH, "pageVersion"),
   heading: v.optional(nonBlankBounded(MAX_HEADING_LENGTH, "heading")),

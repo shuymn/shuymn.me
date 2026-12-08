@@ -427,7 +427,7 @@ async function main() {
     })()`);
     await cdp.waitFor('document.querySelectorAll(".rv-card").length === 3', "third comment card");
 
-    // 3b. Client-side field limit & 256 KiB payload guard before Submit
+    // 3b. Client-side field limit guard preserves composer textarea text and succeeds after shortening
     await cdp.evaluate(`(() => {
       const p = [...document.querySelectorAll(".prose p")].find((el) => el.textContent.includes("クッション"));
       const range = document.createRange();
@@ -444,12 +444,21 @@ async function main() {
       document.querySelector(".rv-composer").requestSubmit();
     })()`);
     await cdp.waitFor('Boolean(document.querySelector(".rv-status[data-kind=\\"error\\"]"))', "oversized draft error");
-    const countAfterRejectedDraft = await cdp.evaluate(`(() => {
-      const discard = [...document.querySelectorAll(".rv-composer button")].find((b) => b.textContent === "やめる");
-      discard?.click();
-      return document.querySelectorAll(".rv-card").length;
+    const preservedComposerLen = await cdp.evaluate('document.querySelector(".rv-composer textarea")?.value.length');
+    assert.equal(preservedComposerLen, 16001, "composer textarea must preserve user text on validation error");
+    // Shorten in place and save -> succeeds, then delete so remaining assertions keep 3 cards
+    await cdp.evaluate(`(() => {
+      const ta = document.querySelector(".rv-composer textarea");
+      ta.value = "短縮後のテストコメント";
+      document.querySelector(".rv-composer").requestSubmit();
     })()`);
-    assert.equal(countAfterRejectedDraft, 3, "oversized comment must not be saved");
+    await cdp.waitFor('document.querySelectorAll(".rv-card").length === 4', "shortened composer saved");
+    await cdp.evaluate(`(() => {
+      const card = [...document.querySelectorAll(".rv-card")].find((c) => c.textContent.includes("短縮後のテストコメント"));
+      const delBtn = [...card.querySelectorAll("button")].find((b) => b.textContent === "削除");
+      delBtn.click();
+    })()`);
+    await cdp.waitFor('document.querySelectorAll(".rv-card").length === 3', "shortened comment deleted");
 
     // 4. Duplicate paragraph: select the SECOND occurrence
     const secondDupOffset = await cdp.evaluate(`(() => {
@@ -472,13 +481,21 @@ async function main() {
     })()`);
     await cdp.waitFor('document.querySelectorAll(".rv-card").length === 4', "fourth comment card");
 
-    // 5. Edit comment #1 and Delete comment #3
+    // 5. Edit comment #1 (triggering validation error first to verify textarea text is preserved) and Delete comment #3
     await cdp.evaluate(`(() => {
       const firstCard = document.querySelectorAll(".rv-card")[0];
       const editBtn = [...firstCard.querySelectorAll("button")].find((b) => b.textContent === "編集");
       editBtn.click();
     })()`);
     await cdp.waitFor('Boolean(document.querySelector(".rv-card form textarea"))', "edit form");
+    await cdp.evaluate(`(() => {
+      const form = document.querySelector(".rv-card form");
+      form.querySelector("textarea").value = "y".repeat(16001);
+      form.requestSubmit();
+    })()`);
+    await cdp.waitFor('Boolean(document.querySelector(".rv-status[data-kind=\\"error\\"]"))', "oversized edit error");
+    const preservedEditLen = await cdp.evaluate('document.querySelector(".rv-card form textarea")?.value.length');
+    assert.equal(preservedEditLen, 16001, "inline edit textarea must preserve user text on validation error");
     await cdp.evaluate(`(() => {
       const form = document.querySelector(".rv-card form");
       form.querySelector("textarea").value = "編集後の初回コメント";
@@ -638,22 +655,51 @@ async function main() {
     const pageAUrl2 = await cli2.waitForUrl();
     assert.equal(pageAUrl2, pageAUrl);
     await navigateAndWait(cdp, pageAUrl2);
-    // Add an unsubmitted draft in Session 2, then terminate CLI with SIGTERM without clearing sessionStorage
-    await cdp.evaluate(`(() => {
+    // Test multi-comment 256 KiB total payload byte cap (each comment <= 16,000 chars individually)
+    const byteCapResult = await cdp.evaluate(`(() => {
       const p = document.querySelector(".prose p");
-      const range = document.createRange();
-      range.selectNodeContents(p);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      document.dispatchEvent(new KeyboardEvent("keydown", { altKey: true, shiftKey: true, code: "KeyC", bubbles: true }));
+      const openComposer = () => {
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.dispatchEvent(new KeyboardEvent("keydown", { altKey: true, shiftKey: true, code: "KeyC", bubbles: true }));
+      };
+      // 17 comments x 15,000 ASCII chars ~= 255 KB (+ JSON overhead > 256 KiB on 17th or 18th)
+      let rejectedOnIndex = -1;
+      let preservedTextLen = 0;
+      let errorText = "";
+      for (let i = 0; i < 18; i++) {
+        openComposer();
+        const ta = document.querySelector(".rv-composer textarea");
+        const chunk = "a".repeat(15000);
+        ta.value = chunk;
+        document.querySelector(".rv-composer").requestSubmit();
+        const err = document.querySelector('.rv-status[data-kind="error"]');
+        if (err) {
+          rejectedOnIndex = i;
+          preservedTextLen = document.querySelector(".rv-composer textarea")?.value.length ?? 0;
+          errorText = err.textContent ?? "";
+          break;
+        }
+      }
+      return {
+        rejectedOnIndex,
+        preservedTextLen,
+        errorText,
+        savedCards: document.querySelectorAll(".rv-card").length,
+      };
     })()`);
-    await cdp.waitFor('Boolean(document.querySelector(".rv-composer textarea"))', "session 2 composer");
-    await cdp.evaluate(`(() => {
-      document.querySelector(".rv-composer textarea").value = "未送信のまま終了する下書き";
-      document.querySelector(".rv-composer").requestSubmit();
-    })()`);
-    await cdp.waitFor('document.querySelectorAll(".rv-card").length === 1', "session 2 unsent draft saved");
+    assert.ok(
+      byteCapResult.rejectedOnIndex > 0,
+      `expected 256 KiB cap rejection, got ${JSON.stringify(byteCapResult)}`,
+    );
+    assert.equal(byteCapResult.preservedTextLen, 15000, "256 KiB cap error must preserve textarea text");
+    assert.match(byteCapResult.errorText, /256 KiB/);
+    assert.ok(byteCapResult.savedCards >= 15, "valid comments before byte cap must remain saved in sessionStorage");
+
+    // Terminate Session 2 via SIGTERM without clearing sessionStorage
     cli2.child.kill("SIGTERM");
     const exit2 = await cli2.waitForExit();
     assert.equal(exit2.code, 143);

@@ -45,7 +45,7 @@ export function resolveSubmissionEnrichments(
         resolvedSourcePath = commentSnap.sourcePath;
       }
       const sourceLines =
-        commentSnap?.rawFile !== undefined && commentSnap.pagePath === page.pagePath
+        comment.inProse !== false && commentSnap?.rawFile !== undefined && commentSnap.pagePath === page.pagePath
           ? findSourceLineRange({
               rawFile: commentSnap.rawFile,
               quote: comment.quote,

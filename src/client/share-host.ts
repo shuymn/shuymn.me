@@ -13,11 +13,11 @@ export function instanceHost(input: string): string | undefined {
       if (/[/?#]/.test(value)) return undefined;
     }
   }
-  const authority = (value.split(/[/?#]/)[0] ?? "").replace(/\.$/, "");
-  if (!authority || /[^\p{L}\p{M}\p{N}.-]/u.test(authority)) return undefined;
+  const authority = value.split(/[/?#]/)[0] ?? "";
+  if (!authority || /[@:[\]\\%\s]/.test(authority)) return undefined;
   let host: string;
   try {
-    host = new URL(`https://${authority}`).hostname;
+    host = new URL(`https://${authority}`).hostname.replace(/\.$/, "");
   } catch {
     return undefined;
   }

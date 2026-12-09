@@ -27,6 +27,8 @@ describe("CLAIM-41 Mastodon-family server hostname normalization", () => {
     ["bücher.example", "xn--bcher-kva.example"],
     ["xn--bcher-kva.example", "xn--bcher-kva.example"],
     ["https://bücher.example/@a", "xn--bcher-kva.example"],
+    ["https://l·l.example/@x", "xn--ll-0ea.example"],
+    ["mastodon。social", "mastodon.social"],
     ["a-b.c-d.example", "a-b.c-d.example"],
     [host253, host253],
   ];

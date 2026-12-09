@@ -71,6 +71,10 @@ describe("CLAIM-41 Mastodon-family server hostname normalization", () => {
     "a_b.com",
     "evil.com\\@mastodon.social",
     "mastodon%2esocial",
+    "https://example.org\u0000/@alice",
+    "example.org\u0007",
+    "mastodon\u007f.social",
+    "mastodon.social\u001f",
     `${"a".repeat(64)}.com`,
     `${host253.slice(0, -2)}abc`,
   ];

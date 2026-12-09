@@ -46,7 +46,7 @@ function NavItem(props: { readonly item: PostRef; readonly label: string; readon
 }
 
 function Share(props: { readonly view: PostView }) {
-  const { share, post } = props.view;
+  const { share, post, url } = props.view;
   const text = copy[post.locale].share;
   const external = { target: "_blank", rel: "noopener noreferrer" } as const;
   return (
@@ -54,7 +54,7 @@ function Share(props: { readonly view: PostView }) {
       class="share"
       role="group"
       aria-label={text.groupLabel}
-      data-share-url={share.url}
+      data-share-url={url}
       data-share-path={share.fediversePath}
     >
       <span class="share-label" lang="en" aria-hidden="true">

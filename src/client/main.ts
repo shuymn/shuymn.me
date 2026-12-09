@@ -98,11 +98,9 @@ if (share) {
   const error = dialog?.querySelector<HTMLElement>(".share-error");
   const cancel = dialog?.querySelector(".share-cancel");
   if (opener && dialog && form && input && error && cancel && sharePath.startsWith("/share?")) {
-    let lastError = "";
     const clearError = () => {
       error.textContent = "";
       input.removeAttribute("aria-invalid");
-      lastError = "";
     };
     opener.hidden = false;
     opener.addEventListener("click", () => {
@@ -110,7 +108,7 @@ if (share) {
       try {
         stored = localStorage.getItem(SHARE_HOST_STORAGE_KEY);
       } catch {
-        // Storage can be blocked; the dialog then opens without a remembered server.
+        // Blocked site storage throws.
       }
       input.value = stored ?? "";
       clearError();
@@ -122,10 +120,8 @@ if (share) {
       const host = instanceHost(input.value);
       if (!host) {
         event.preventDefault();
-        let message = error.dataset["message"] ?? "";
-        if (message === lastError) message += "\u00A0";
-        lastError = message;
-        error.textContent = message;
+        const message = error.dataset["message"] ?? "";
+        error.textContent = error.textContent === message ? `${message}\u00A0` : message;
         input.setAttribute("aria-invalid", "true");
         input.focus();
         return;
@@ -134,7 +130,7 @@ if (share) {
       try {
         localStorage.setItem(SHARE_HOST_STORAGE_KEY, host);
       } catch {
-        // Storage can be blocked; sharing still works without remembering the server.
+        // Blocked site storage throws.
       }
     });
   }

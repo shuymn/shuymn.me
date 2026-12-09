@@ -85,7 +85,7 @@ class FakeElement {
   textContent = "";
   value = "";
   readonly dataset: Record<string, string>;
-  readonly listeners = new Map<string, Listener>();
+  readonly listeners = new Map<string, { listener: Listener; once: boolean }>();
   readonly attributes = new Map<string, string>();
   readonly log: string[];
   readonly name: string;
@@ -94,8 +94,8 @@ class FakeElement {
     this.name = name;
     this.dataset = { ...dataset };
   }
-  addEventListener(type: string, listener: Listener) {
-    this.listeners.set(type, listener);
+  addEventListener(type: string, listener: Listener, options?: boolean | { once?: boolean }) {
+    this.listeners.set(type, { listener, once: typeof options === "object" && options.once === true });
   }
   setAttribute(name: string, value: string) {
     this.attributes.set(name, value);
@@ -117,9 +117,10 @@ class FakeElement {
   }
   dispatch(type: string) {
     let prevented = false;
-    const listener = this.listeners.get(type);
-    assert.ok(listener, `${this.name} has no ${type} listener`);
-    const result = listener({ preventDefault: () => (prevented = true) });
+    const entry = this.listeners.get(type);
+    assert.ok(entry, `${this.name} has no ${type} listener`);
+    if (entry.once) this.listeners.delete(type);
+    const result = entry.listener({ preventDefault: () => (prevented = true) });
     return { prevented, result };
   }
 }
@@ -241,6 +242,10 @@ describe("CLAIM-42 share dialog and Copy link in the built client", () => {
     assert.deepEqual(log, ["showModal:dialog"]);
     elements[".share-cancel"].dispatch("click");
     assert.deepEqual(log, ["showModal:dialog", "close:dialog"]);
+    input.value = "typed but cancelled";
+    elements[".share-fediverse"].dispatch("click");
+    assert.equal(input.value, "hachyderm.io");
+    assert.deepEqual(log, ["showModal:dialog", "close:dialog", "showModal:dialog"]);
   });
 
   it("keeps the dialog open on an invalid host without opening a tab or writing storage", () => {

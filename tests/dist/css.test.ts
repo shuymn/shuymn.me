@@ -211,7 +211,7 @@ describe("CLAIM-26 emitted CSS", () => {
             .at(-1) ?? "";
         if (!/(?:^|[^-\w])dialog(?![-\w])|\.share-dialog(?![-\w])/.test(subject)) continue;
         dialogRules++;
-        if (/\[open\]|:modal|::backdrop/.test(subject)) continue;
+        if (/\[open\]|:modal|::backdrop/.test(subject.replaceAll(/:not\([^)]*\)/g, ""))) continue;
         assert.doesNotMatch(declarations, /(?:^|;)\s*display\s*:/, part.trim());
       }
     }

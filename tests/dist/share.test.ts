@@ -29,13 +29,17 @@ describe("CLAIM-40 share row on post pages", () => {
   }
 
   it("CLAIM-43 loads nothing from another origin and makes no request before a share action", () => {
-    const tree = parseHtml("posts/2021-02-18-two.html");
-    for (const node of selectAll("script[src], link[href], iframe[src]", tree)) {
-      const url = attr(node, "src") ?? attr(node, "href") ?? "";
-      if (node.tagName === "link" && attr(node, "rel") !== "stylesheet" && attr(node, "rel") !== "preload") continue;
-      assert.equal(new URL(url, "https://shuymn.me/").origin, "https://shuymn.me", url);
+    const fetching = new Set(["stylesheet", "prefetch", "preload", "preconnect", "dns-prefetch", "modulepreload"]);
+    for (const file of htmlFiles()) {
+      const tree = parseHtml(file);
+      for (const node of selectAll("script[src], link[href], iframe[src]", tree)) {
+        const rel = (attr(node, "rel") ?? "").toLowerCase().split(/\s+/);
+        if (node.tagName === "link" && !rel.some((token) => fetching.has(token))) continue;
+        const url = attr(node, "src") ?? attr(node, "href") ?? "";
+        assert.equal(new URL(url, "https://shuymn.me/").origin, "https://shuymn.me", `${file}: ${url}`);
+      }
     }
-    const src = attr(select("script[src]", tree), "src") ?? "";
+    const src = attr(select("script[src]", parseHtml("posts/2021-02-18-two.html")), "src") ?? "";
     const script = readFileSync(join(distDir, src), "utf8");
     assert.doesNotMatch(script, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|new Image/);
   });

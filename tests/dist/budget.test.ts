@@ -100,17 +100,16 @@ describe("CLAIM-27 client JS budget and early theme script", () => {
     );
   });
 
-  it("ships buttons outside dialogs hidden and never disabled, and every dialog closed", () => {
-    for (const file of ["posts/2021-09-29-alt-docker-for-mac.html", "posts/2021-02-18-two.html", "index.html"]) {
+  it("ships buttons outside dialogs hidden, never disables a button, and ships every dialog closed", () => {
+    for (const file of htmlFiles()) {
       const tree = parseHtml(file);
+      const buttons = selectAll("button", tree);
       const inDialogs = new Set(selectAll("dialog button", tree));
-      const outside = selectAll("button", tree).filter((button) => !inDialogs.has(button));
+      const outside = buttons.filter((button) => !inDialogs.has(button));
       assert.ok(outside.length > 0, file);
-      for (const button of outside) {
-        assert.equal(button.properties["hidden"], true, file);
-        assert.equal(button.properties["disabled"], undefined, file);
-      }
-      for (const dialog of selectAll("dialog", tree)) assert.equal(dialog.properties["open"], undefined, file);
+      for (const button of outside) assert.equal(button.properties["hidden"], true, file);
+      for (const button of buttons) assert.equal(button.properties["disabled"] ?? false, false, file);
+      for (const dialog of selectAll("dialog", tree)) assert.equal(dialog.properties["open"] ?? false, false, file);
     }
     assert.ok(selectAll("dialog", parseHtml("posts/2021-02-18-two.html")).length > 0);
   });

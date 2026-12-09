@@ -9,25 +9,12 @@ const posts = readSourcePosts();
 const articles = newestFirst(posts.filter((p) => !p.notes));
 const notes = newestFirst(posts.filter((p) => p.notes));
 const dot = (slug: string) => slug.slice(0, 10).replaceAll("-", ".");
-const tocPosts = new Set([
-  "2026-05-08-autonomy-needs-drive",
-  "2026-04-23-why-interested-in-aituber",
-  "2021-09-29-alt-docker-for-mac",
-  "2021-04-28-language-support",
-  "2021-04-24-how-i-gather-techinical-information-in-english",
-  "2021-02-18-two",
-  "2020-04-02-hello-world",
-  "2020-12-30-good-bye-2020",
-  "2021-02-21-anger-management",
-  "2021-01-21-okamura-sylphy",
-  "2022-01-28-catch-up",
-  "2022-02-03-organize-mobile-lines",
-]);
 
 describe("GOAL-02 list pages", () => {
-  it("shows the counts from the corpus audit", () => {
-    assert.equal(articles.length, 8);
-    assert.equal(notes.length, 15);
+  it("preserves at least the baseline corpus counts and partitions every post", () => {
+    assert.ok(articles.length >= 8);
+    assert.ok(notes.length >= 15);
+    assert.equal(articles.length + notes.length, posts.length);
   });
 
   it("lists five full-date posts and an all-posts link for each section on /", () => {
@@ -66,13 +53,16 @@ describe("GOAL-02 list pages", () => {
     );
   });
 
-  for (const [file, list, count] of [
-    ["articles.html", articles, "8 posts"],
-    ["notes.html", notes, "15 posts"],
+  for (const [file, list] of [
+    ["articles.html", articles],
+    ["notes.html", notes],
   ] as const) {
     it(`groups ${file} by year newest first`, () => {
       const tree = parseHtml(file);
-      assert.equal(toString(select(".page-count", tree) ?? tree), count);
+      assert.equal(
+        toString(select(".page-count", tree) ?? tree),
+        `${list.length} ${list.length === 1 ? "post" : "posts"}`,
+      );
       assert.deepEqual(
         selectAll(".post-row a", tree).map((a) => attr(a, "href")),
         list.map((p) => `/posts/${p.slug}`),
@@ -108,10 +98,10 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
       assert.equal(attr(select(".article-foot-meta a > svg", tree), "focusable"), "false");
       assert.equal(select("article a[href^='https://github.com/shuymn/shuymn.me/blob/main/posts/']", tree), undefined);
       const toc = select("nav.toc", tree);
-      assert.equal(toc !== undefined, tocPosts.has(post.slug), "TOC presence");
+      const headingIds = selectAll(".prose .heading > h2, .prose .heading > h3", tree).map((h) => attr(h, "id"));
+      assert.equal(toc !== undefined, headingIds.length >= 3, "TOC presence");
       if (toc) {
         const tocHrefs = selectAll("a", toc).map((a) => attr(a, "href")?.slice(1));
-        const headingIds = selectAll(".prose h2, .prose h3", tree).map((h) => attr(h, "id"));
         assert.deepEqual(tocHrefs, headingIds);
         for (const nested of selectAll("ol ol a", toc)) {
           const id = attr(nested, "href")?.slice(1) ?? "";

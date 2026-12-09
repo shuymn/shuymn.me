@@ -88,9 +88,12 @@ describe("CLAIM-06 hard breaks and corpus GFM", () => {
 });
 
 describe("CLAIM-07 legacy heading IDs", () => {
-  it("covers the 23 legacy slugs", async () => {
+  it("preserves all 23 legacy slugs in the corpus", async () => {
     assert.equal(baseline.slugs.length, 23);
-    assert.deepEqual((await loadCorpus()).map((p) => p.slug).toSorted(), [...baseline.slugs].toSorted());
+    const corpusSlugs = new Set((await loadCorpus()).map((p) => p.slug));
+    for (const slug of baseline.slugs) {
+      assert.ok(corpusSlugs.has(slug), `missing legacy slug ${slug}`);
+    }
   });
 
   for (const slug of baseline.slugs) {

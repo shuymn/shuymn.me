@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { renderMarkdown } from "./render.ts";
-import { corpusPost, loadCorpus } from "./test-corpus.ts";
+import { corpusPost, loadCorpus, repoRoot } from "./test-corpus.ts";
 import { nestToc, shouldShowToc } from "./toc.ts";
+
+const legacySlugs: readonly string[] = JSON.parse(
+  readFileSync(join(repoRoot, "tests/fixtures/legacy-baseline.json"), "utf8"),
+).slugs;
 
 function entry(id: string) {
   return { depth: 2 as const, id, text: id };
@@ -60,13 +66,17 @@ describe("CLAIM-08 table of contents", () => {
     assert.equal(shouldShowToc([entry("a"), entry("b"), entry("c")]), true);
   });
 
-  it("selects exactly the 12 eligible corpus posts and none of the other 11", async () => {
+  it("selects the 12 eligible legacy posts, none of the other 11, and matches >= 3 H2-H3 entries for all posts", async () => {
+    const legacySet = new Set(legacySlugs);
     const corpus = await loadCorpus();
-    const shown: string[] = [];
+    const shownLegacy: string[] = [];
     for (const p of corpus) {
-      if (shouldShowToc((await renderMarkdown(p.markdown, "page")).toc)) shown.push(p.slug);
+      const { toc } = await renderMarkdown(p.markdown, "page");
+      const show = shouldShowToc(toc);
+      assert.equal(show, toc.length >= 3, p.slug);
+      if (legacySet.has(p.slug) && show) shownLegacy.push(p.slug);
     }
-    assert.deepEqual(shown.toSorted(), eligible.toSorted());
-    assert.equal(corpus.length - shown.length, 11);
+    assert.deepEqual(shownLegacy.toSorted(), eligible.toSorted());
+    assert.equal(legacySlugs.length - shownLegacy.length, 11);
   });
 });

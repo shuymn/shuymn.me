@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
-import { SITE, distDir, htmlFiles, urlPathForHtml } from "./helpers.ts";
+import { SITE, distDir, htmlFiles, readSourcePosts, urlPathForHtml } from "./helpers.ts";
 
 describe("CLAIM-14 sitemap and robots", () => {
   const xml = readFileSync(join(distDir, "sitemap.xml"), "utf8");
@@ -22,7 +22,7 @@ describe("CLAIM-14 sitemap and robots", () => {
       .filter((file) => file !== "404.html")
       .map((file) => new URL(urlPathForHtml(file), SITE).href);
     assert.deepEqual(locs.toSorted(), expected.toSorted());
-    assert.equal(locs.length, 26);
+    assert.equal(locs.length, 3 + readSourcePosts().length);
     assert.equal(
       locs.some((loc) => loc.includes("404")),
       false,

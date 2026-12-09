@@ -42,6 +42,7 @@ export function assertShareGroup(tree: Root, locale: keyof typeof LABELS, file: 
   assert.equal(attr(share, "dataShareUrl"), canonical, file);
   assert.equal(attr(share, "dataSharePath"), `/share?text=${enc(text)}`, file);
 
+  assert.equal(select("script, iframe, img, link, style, object, embed", share), undefined, file);
   const children = elementChildren(share);
   assert.deepEqual(
     children.map((child) => `${child.tagName}.${attr(child, "className")?.split(" ").at(-1) ?? ""}`),

@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fromHtml } from "hast-util-from-html";
-import { select } from "hast-util-select";
+import { select, selectAll } from "hast-util-select";
 import { runnerImport } from "vite";
 import type { Post } from "../../src/core/content/types.ts";
 import { ogAssets } from "../../src/core/og/test-assets.ts";
 import type { renderSite as RenderSite } from "../../src/render.ts";
-import { attr, htmlFiles, parseHtml, readSourcePosts, repoRoot } from "./helpers.ts";
+import { attr, distDir, htmlFiles, parseHtml, readSourcePosts, repoRoot } from "./helpers.ts";
 import { assertShareGroup, elementChildren } from "./share-checks.ts";
 
 describe("CLAIM-40 share row on post pages", () => {
@@ -27,6 +27,18 @@ describe("CLAIM-40 share row on post pages", () => {
       );
     });
   }
+
+  it("CLAIM-43 loads nothing from another origin and makes no request before a share action", () => {
+    const tree = parseHtml("posts/2021-02-18-two.html");
+    for (const node of selectAll("script[src], link[href], iframe[src]", tree)) {
+      const url = attr(node, "src") ?? attr(node, "href") ?? "";
+      if (node.tagName === "link" && attr(node, "rel") !== "stylesheet" && attr(node, "rel") !== "preload") continue;
+      assert.equal(new URL(url, "https://shuymn.me/").origin, "https://shuymn.me", url);
+    }
+    const src = attr(select("script[src]", tree), "src") ?? "";
+    const script = readFileSync(join(distDir, src), "utf8");
+    assert.doesNotMatch(script, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|new Image/);
+  });
 
   it("keeps share actions off every non-post page", () => {
     for (const file of htmlFiles().filter((f) => !f.startsWith("posts/"))) {

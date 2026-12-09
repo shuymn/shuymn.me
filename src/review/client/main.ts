@@ -205,6 +205,10 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
   drawer.setAttribute("popover", "manual");
   drawer.setAttribute("aria-labelledby", "rv-drawer-title");
 
+  const signalBar = document.createElement("div");
+  signalBar.className = "rv-signal-bar";
+  signalBar.setAttribute("aria-hidden", "true");
+
   const header = document.createElement("div");
   header.className = "rv-drawer-header";
   const headingGroup = document.createElement("div");
@@ -252,18 +256,21 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
   const submitBtn = document.createElement("button");
   submitBtn.type = "button";
   submitBtn.className = "rv-btn rv-btn-primary";
+  const footerSecondary = document.createElement("div");
+  footerSecondary.className = "rv-footer-secondary";
   const approveBtn = document.createElement("button");
   approveBtn.type = "button";
-  approveBtn.className = "rv-btn";
+  approveBtn.className = "rv-btn rv-btn-approve";
   approveBtn.textContent = "修正なしで完了";
   const cancelBtn = document.createElement("button");
   cancelBtn.type = "button";
-  cancelBtn.className = "rv-btn";
+  cancelBtn.className = "rv-btn rv-btn-quiet";
   cancelBtn.textContent = "キャンセル";
-  footerActions.append(submitBtn, approveBtn, cancelBtn);
+  footerSecondary.append(approveBtn, cancelBtn);
+  footerActions.append(submitBtn, footerSecondary);
   drawerFooter.append(generalWrap, footerActions);
 
-  drawer.append(header, statusSlot, drawerBody, drawerFooter);
+  drawer.append(signalBar, header, statusSlot, drawerBody, drawerFooter);
   root.append(launcher, selectionPopover, drawer);
   document.body.append(root);
 
@@ -657,21 +664,24 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
 
       const meta = document.createElement("div");
       meta.className = "rv-card-meta";
+      const metaLeft = document.createElement("div");
+      metaLeft.className = "rv-card-meta-left";
       const idxSpan = document.createElement("span");
       idxSpan.className = "rv-card-index";
       idxSpan.textContent = `#${i + 1}`;
-      meta.append(idxSpan);
+      metaLeft.append(idxSpan);
       if (comment.heading) {
         const headingSpan = document.createElement("span");
         headingSpan.textContent = comment.heading;
-        meta.append(headingSpan);
+        metaLeft.append(headingSpan);
       }
       if (!resolved) {
         const badge = document.createElement("span");
         badge.className = "rv-badge-unanchored";
         badge.textContent = "位置未特定";
-        meta.append(badge);
+        metaLeft.append(badge);
       }
+      meta.append(metaLeft);
 
       const quoteBtn = document.createElement("button");
       quoteBtn.type = "button";
@@ -760,11 +770,11 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
         textP.className = "rv-comment-text";
         textP.textContent = comment.comment;
 
-        const row = document.createElement("div");
-        row.className = "rv-row";
+        const actions = document.createElement("div");
+        actions.className = "rv-card-actions";
         const editBtn = document.createElement("button");
         editBtn.type = "button";
-        editBtn.className = "rv-btn";
+        editBtn.className = "rv-btn-ghost";
         editBtn.textContent = "編集";
         editBtn.addEventListener("click", () => {
           editingCommentId = comment.id;
@@ -772,7 +782,7 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
         });
         const deleteBtn = document.createElement("button");
         deleteBtn.type = "button";
-        deleteBtn.className = "rv-btn";
+        deleteBtn.className = "rv-btn-ghost";
         deleteBtn.textContent = "削除";
         deleteBtn.addEventListener("click", () => {
           const page = draft.pages[config.pagePath];
@@ -787,8 +797,9 @@ function mountReviewOverlay(config: ReviewClientConfig): () => void {
           syncHighlights();
           renderDrawerBody();
         });
-        row.append(editBtn, deleteBtn);
-        card.append(textP, row);
+        actions.append(editBtn, deleteBtn);
+        meta.append(actions);
+        card.append(textP);
       }
 
       drawerBody.append(card);

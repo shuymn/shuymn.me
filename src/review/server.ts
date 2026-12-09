@@ -5,6 +5,7 @@ import type { Writable } from "node:stream";
 import { createServer as createViteServer, type Logger } from "vite";
 import { createSiteConfig } from "../../scripts/vite-site.ts";
 import { serializeScriptJson } from "../core/site/jsonld.ts";
+import { tokensCss } from "../design/css.ts";
 import { type EnrichedReviewSubmission, resolveSubmissionEnrichments } from "./format.ts";
 import { REVIEW_CONFIG_ELEMENT_ID, injectReviewOverlay } from "./html.ts";
 import { MAX_PAGE_TITLE_LENGTH, MAX_REVIEW_BODY_BYTES, clampTextSafe } from "./limits.ts";
@@ -124,16 +125,24 @@ function renderCancelErrorPage(options: {
     '<meta name="color-scheme" content="light dark">',
     "<title>Preview Render Error</title>",
     "<style>",
-    "body{font-family:system-ui,sans-serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6}",
-    "pre{padding:1rem;border-radius:6px;overflow-x:auto;border:1px solid currentColor;opacity:0.9}",
-    "button{padding:0.5rem 1rem;font:inherit;font-weight:600;cursor:pointer;border-radius:6px}",
+    tokensCss(),
+    "body{margin:0;background:var(--bg-page);color:var(--text-primary);font-family:var(--font-sans);font-size:var(--text-base);line-height:var(--leading-body)}",
+    ".err-bar{block-size:var(--signal-bar-height);background:var(--signal-bar)}",
+    ".err-main{max-inline-size:var(--layout-content);margin:var(--space-12) auto;padding:0 var(--layout-gutter)}",
+    "h1{font-size:var(--text-xl);line-height:var(--leading-tight);margin:0 0 var(--space-4)}",
+    "pre{padding:var(--space-4);border-radius:var(--radius-md);overflow-x:auto;background:var(--bg-code);border:1px solid var(--border-subtle);font-family:var(--font-mono);font-size:var(--text-sm);line-height:var(--leading-code)}",
+    "button{padding:var(--space-2) var(--space-4);border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-page);color:var(--text-primary);font:inherit;font-size:var(--text-sm);font-weight:600;cursor:pointer}",
+    "button:hover:not(:disabled){background:var(--bg-subtle)}",
     "</style>",
     "</head>",
     "<body>",
+    '<div class="err-bar" aria-hidden="true"></div>',
+    '<main class="err-main">',
     "<h1>プレビューの描画エラー</h1>",
     `<pre>${escapeHtml(options.message)}</pre>`,
     '<p><button type="button" id="rv-error-cancel">キャンセル</button></p>',
     '<p id="rv-error-status" role="status"></p>',
+    "</main>",
     `<script type="application/json" id="${REVIEW_CONFIG_ELEMENT_ID}">${configJson}</script>`,
     "<script>",
     `const btn=document.getElementById("rv-error-cancel");const status=document.getElementById("rv-error-status");const cfg=JSON.parse(document.getElementById("${REVIEW_CONFIG_ELEMENT_ID}").textContent);btn.addEventListener("click",async()=>{btn.disabled=true;try{const r=await fetch("/__review/cancel",{method:"POST",headers:{"Content-Type":"application/json","X-Review-Token":cfg.sessionToken},body:"{}"});status.textContent=r.ok?"レビューをキャンセルしました。このタブを閉じてください。":"キャンセルに失敗しました (HTTP "+r.status+")";if(!r.ok)btn.disabled=false;}catch(e){status.textContent="通信エラー: "+String(e);btn.disabled=false;}});`,

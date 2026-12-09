@@ -88,14 +88,16 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
       assert.equal(attr(select('.meta-row a[type="text/markdown"]', tree), "href"), `/posts/${post.slug}.md`);
       assert.equal(toString(select("article h1", tree) ?? tree), post.title);
       assert.ok(select(".article-foot-meta + footer.author-box", tree));
+      assert.ok(select("article > .prose ~ .article-footer", tree));
+      assert.ok(select(".article-foot-meta > .share:first-child + a.muted-action", tree));
       assert.equal(toString(select(".author-name", tree) ?? tree), "Shu YAMANI");
       assert.equal(toString(select(".author-role", tree) ?? tree), "Software engineer");
       assert.equal(attr(select(".author-box .avatar", tree), "width"), "36");
       const history = select(".article-foot-meta a.muted-action", tree);
       assert.equal(attr(history, "href"), `https://github.com/shuymn/shuymn.me/commits/main/posts/${post.slug}.md`);
-      assert.equal(toString(select(".article-foot-meta a > span", tree) ?? tree), "History");
-      assert.equal(attr(select(".article-foot-meta a > svg", tree), "ariaHidden"), "true");
-      assert.equal(attr(select(".article-foot-meta a > svg", tree), "focusable"), "false");
+      assert.equal(toString(select(".article-foot-meta a.muted-action > span", tree) ?? tree), "History");
+      assert.equal(attr(select(".article-foot-meta a.muted-action > svg", tree), "ariaHidden"), "true");
+      assert.equal(attr(select(".article-foot-meta a.muted-action > svg", tree), "focusable"), "false");
       assert.equal(select("article a[href^='https://github.com/shuymn/shuymn.me/blob/main/posts/']", tree), undefined);
       const toc = select("nav.toc", tree);
       const headingIds = selectAll(".prose .heading > h2, .prose .heading > h3", tree).map((h) => attr(h, "id"));
@@ -170,6 +172,14 @@ describe("CLAIM-07 / CLAIM-08 complete-document IDs", () => {
         "",
         "## user-content-fn-a",
         "",
+        "## share-host",
+        "",
+        "## share-dialog-title",
+        "",
+        "## share-host-error",
+        "",
+        "## share-host-hint",
+        "",
         "Text[^a]",
         "",
         "[^a]: Note.",
@@ -198,7 +208,7 @@ describe("CLAIM-07 / CLAIM-08 complete-document IDs", () => {
     if (fixture) await rm(fixture.root, { recursive: true, force: true });
   });
 
-  it("keeps every ID unique, pairs the footnote, and lists the three authored H2s in the TOC", () => {
+  it("keeps every ID unique, pairs the footnote, and lists the authored H2s in the TOC", () => {
     assert.ok(fixture);
     const tree = parseHtml(`posts/${slug}.html`, fixture.out);
     const ids = selectAll("[id]", tree).map((node) => attr(node, "id") ?? "");
@@ -206,8 +216,27 @@ describe("CLAIM-07 / CLAIM-08 complete-document IDs", () => {
     assert.equal(select("main", tree)?.properties["id"], "main");
     assert.equal(attr(select("a.skip-link", tree), "href"), "#main");
     const tocTargets = selectAll("nav.toc a", tree).map((a) => attr(a, "href"));
-    assert.deepEqual(tocTargets, ["#main-1", "#footnote-label-1", "#user-content-fn-a-1"]);
+    assert.deepEqual(tocTargets, [
+      "#main-1",
+      "#footnote-label-1",
+      "#user-content-fn-a-1",
+      "#share-host-1",
+      "#share-dialog-title-1",
+      "#share-host-error-1",
+      "#share-host-hint-1",
+    ]);
     for (const target of tocTargets) assert.match(select(`[id="${target?.slice(1)}"]`, tree)?.tagName ?? "", /^h2$/);
+    const dialog = select("dialog.share-dialog", tree);
+    assert.ok(dialog);
+    const byId = (id: string) => select(`[id="${id}"]`, tree);
+    assert.equal(byId(attr(dialog, "ariaLabelledBy") ?? ""), select("h2", dialog));
+    const label = select("label", dialog);
+    const input = byId(attr(label, "htmlFor") ?? "");
+    assert.equal(input, select("input", dialog));
+    assert.deepEqual(
+      (attr(input, "ariaDescribedBy") ?? "").split(" ").map((id) => byId(id)),
+      [select(".share-error", dialog), select(".share-hint", dialog)],
+    );
     const ref = select("a[data-footnote-ref]", tree);
     assert.equal(select(`[id="${attr(ref, "href")?.slice(1)}"]`, tree)?.tagName, "li");
     const backref = select("a[data-footnote-backref]", tree);

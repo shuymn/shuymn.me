@@ -1,4 +1,7 @@
+import { instanceHost } from "./share-host.ts";
 import { THEME_STORAGE_KEY, themes, type Theme } from "./theme.ts";
+
+const SHARE_HOST_STORAGE_KEY = "share-host";
 
 const root = document.documentElement;
 
@@ -42,9 +45,7 @@ if (toggle) {
 
 let lastMessage = "";
 
-for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-button")) {
-  const status = button.parentElement?.querySelector<HTMLElement>(".code-copy-status");
-  if (!status) continue;
+function copyOnClick(button: HTMLButtonElement, status: HTMLElement, text: () => string): void {
   let frame: number | undefined;
   let timer: number | undefined;
   let latestClick = 0;
@@ -56,10 +57,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-button"
     frame = undefined;
     timer = undefined;
     status.textContent = "";
-    const code = button.closest("figure")?.querySelector("pre code")?.textContent ?? "";
     let message: string;
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(text());
       message = "Copied";
     } catch {
       message = "Failed";
@@ -77,4 +77,61 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-button"
       }, 2000);
     });
   });
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-button")) {
+  const status = button.parentElement?.querySelector<HTMLElement>(".code-copy-status");
+  if (status) copyOnClick(button, status, () => button.closest("figure")?.querySelector("pre code")?.textContent ?? "");
+}
+
+const share = document.querySelector<HTMLElement>(".share");
+if (share) {
+  const { shareUrl = "", sharePath = "" } = share.dataset;
+  const copyLink = share.querySelector<HTMLButtonElement>(".share-copy");
+  const copyStatus = share.querySelector<HTMLElement>(".share-copy-status");
+  if (copyLink && copyStatus) copyOnClick(copyLink, copyStatus, () => shareUrl);
+
+  const opener = share.querySelector<HTMLButtonElement>(".share-fediverse");
+  const dialog = share.querySelector("dialog");
+  const form = dialog?.querySelector("form");
+  const input = dialog?.querySelector("input");
+  const error = dialog?.querySelector<HTMLElement>(".share-error");
+  const cancel = dialog?.querySelector(".share-cancel");
+  if (opener && dialog && form && input && error && cancel && sharePath.startsWith("/share?")) {
+    const clearError = () => {
+      error.textContent = "";
+      input.removeAttribute("aria-invalid");
+    };
+    opener.hidden = false;
+    opener.addEventListener("click", () => {
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(SHARE_HOST_STORAGE_KEY);
+      } catch {
+        // Blocked site storage throws.
+      }
+      input.value = stored ?? "";
+      clearError();
+      dialog.showModal();
+    });
+    cancel.addEventListener("click", () => dialog.close());
+    input.addEventListener("input", clearError);
+    form.addEventListener("submit", (event) => {
+      const host = instanceHost(input.value);
+      if (!host) {
+        event.preventDefault();
+        const message = error.dataset["message"] ?? "";
+        error.textContent = error.textContent === message ? `${message}\u00A0` : message;
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
+        return;
+      }
+      window.open(`https://${host}${sharePath}`, "_blank", "noopener,noreferrer");
+      try {
+        localStorage.setItem(SHARE_HOST_STORAGE_KEY, host);
+      } catch {
+        // Blocked site storage throws.
+      }
+    });
+  }
 }

@@ -18,6 +18,7 @@ import {
   assertPersonalLinkPlacement,
   loadTrees,
 } from "./link-checks.ts";
+import { assertShareGroup } from "./share-checks.ts";
 
 const MD_RULES = {
   ja: [
@@ -191,6 +192,19 @@ describe("CLAIM-18 EN fixture build", () => {
         `/en/posts/${slug}.md`,
       );
     }
+  });
+
+  it("localizes the share row and uses each locale's canonical URL", () => {
+    for (const slug of [pair, lone, enNote]) {
+      const file = `en/posts/${slug}.html`;
+      assertShareGroup(parseHtml(file, out), "en", file);
+    }
+    for (const slug of [pair, control, jaNote]) {
+      const file = `posts/${slug}.html`;
+      assertShareGroup(parseHtml(file, out), "ja", file);
+    }
+    const share = select(".share", parseHtml(`en/posts/${pair}.html`, out));
+    assert.equal(attr(share, "dataShareUrl"), `${SITE}/en/posts/${pair}`);
   });
 
   it("reproduces the exact EN source body bytes under the generated frontmatter", () => {

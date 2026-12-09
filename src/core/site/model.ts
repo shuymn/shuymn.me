@@ -12,6 +12,7 @@ import { displayDate, yearOf } from "./dates.ts";
 import { publicHead, type Alternate, type HeadData } from "./head.ts";
 import { blogPostingJsonLd, homeJsonLd } from "./jsonld.ts";
 import { NOT_FOUND_PATH, homePath, markdownPath, postPath, sectionPath } from "./routes.ts";
+import { shareLinks, type PostShare } from "./share.ts";
 
 export const HOME_LATEST_COUNT = 5;
 
@@ -32,6 +33,7 @@ export type PostView = {
   readonly feedHtml: string;
   readonly toc: readonly TocEntry[];
   readonly og: OgImage;
+  readonly share: PostShare;
   readonly previous?: PostRef;
   readonly next?: PostRef;
   readonly translation?: PostRef;
@@ -138,6 +140,7 @@ async function buildPostView(snapshot: ContentSnapshot, post: Post, options: Ren
     feedHtml: feed.html,
     toc: page.toc,
     og,
+    share: shareLinks(post.title, url),
     ...(previous ? { previous: ref(previous) } : {}),
     ...(next ? { next: ref(next) } : {}),
     ...(translation ? { translation: ref(translation) } : {}),

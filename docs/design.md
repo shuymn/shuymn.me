@@ -429,6 +429,5 @@ Verification uses the artifacts themselves: `dist/`, `wrangler dev` serving `dis
 These are not claims; each is an accepted limit.
 
 - The 5 external post images (`pbs.twimg.com`, `i.gyazo.com`) stay as-is. Media hosting is deferred. (Owner-approved.)
-- The bio text on `/` and in the author row is a temporary placeholder. (Owner-approved.)
 - Browsers without `text-wrap: pretty` or `balance` fall back to normal wrapping. (Owner-approved.)
 - Japanese heading IDs change when the heading text changes. Legacy fragment links survive only while headings stay unchanged.

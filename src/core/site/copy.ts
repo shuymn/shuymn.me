@@ -2,10 +2,10 @@ import type { Locale } from "../content/types.ts";
 
 export const copy = {
   ja: {
-    siteDescription: "Shu YAMANI の個人ブログ。ソフトウェア開発、設計・検証、自律エージェントについて書いています。",
+    siteDescription: "Shu YAMANIの個人サイト。作ったものや考えたことを書いています。",
     articlesDescription: "shuymn.me の記事一覧。",
     notesDescription: "shuymn.me のノート一覧。",
-    bio: ["ソフトウェアエンジニア。", "Kopje などの個人開発と、設計・検証・自律エージェントについて書いています。"],
+    bio: ["バックエンド育ちのソフトウェアエンジニア。", "作ったものや考えたことの整理を兼ねて書いています。"],
     role: "Software engineer",
     skipLink: "本文へスキップ",
     navLabel: "サイト",
@@ -27,11 +27,10 @@ export const copy = {
     feedTitle: "shuymn.me",
   },
   en: {
-    siteDescription:
-      "English posts on shuymn.me, a personal blog about software, design, verification, and autonomous agents.",
+    siteDescription: "Personal site of Shu YAMANI, a software engineer with a backend background.",
     articlesDescription: "English posts on shuymn.me.",
     notesDescription: "English notes on shuymn.me.",
-    bio: ["Software engineer.", "Writing about side projects like Kopje, design, verification, and autonomous agents."],
+    bio: ["Software engineer with a backend background.", "Writing to organize what I build and think through."],
     role: "Software engineer",
     skipLink: "Skip to content",
     navLabel: "Site",

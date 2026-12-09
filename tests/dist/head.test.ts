@@ -19,7 +19,7 @@ describe("CLAIM-16 / GOAL-09 head metadata", () => {
   it("describes the Japanese home in the author's name", () => {
     assert.equal(
       meta(parseHtml("index.html"), "description"),
-      "Shu YAMANI の個人ブログ。ソフトウェア開発、設計・検証、自律エージェントについて書いています。",
+      "Shu YAMANIの個人サイト。作ったものや考えたことを書いています。",
     );
   });
 

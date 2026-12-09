@@ -183,7 +183,6 @@ describe("CLAIM-26 emitted CSS", () => {
     for (const selector of [".brand span", ".nav-list a", ".footer-name", ".footer-license", ".muted-action span"]) {
       assert.match(block(selector), /text-box:\s*trim-both cap alphabetic/, selector);
     }
-    assert.match(block(".article-foot-meta"), /justify-content:\s*space-between/);
     assert.match(block(".article-foot-meta"), /flex-wrap:\s*wrap/);
     assert.match(block(".muted-action"), /margin-inline-start:\s*auto/);
     assert.match(block(".share-link"), /min-inline-size:\s*1\.5rem/);

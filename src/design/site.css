@@ -154,24 +154,30 @@ h4 {
 }
 
 .theme-toggle,
-.copy-button {
+.copy-button,
+.share-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
   min-inline-size: 1.5rem;
   min-block-size: 1.5rem;
-  padding: var(--space-1);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
   cursor: pointer;
 }
 
+.theme-toggle,
+.copy-button {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  color: var(--text-secondary);
+  font: inherit;
+}
+
 .theme-toggle:hover,
-.copy-button:hover {
+.copy-button:hover,
+.share-link:hover {
   background: var(--bg-subtle);
   color: var(--text-primary);
 }
@@ -810,7 +816,6 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-1) var(--space-3);
 }
 
@@ -849,22 +854,8 @@ main {
 }
 
 .share-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 1.5rem;
-  min-block-size: 1.5rem;
   padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
   color: var(--text-muted);
-  cursor: pointer;
-}
-
-.share-link:hover {
-  background: var(--bg-subtle);
-  color: var(--text-primary);
 }
 
 .share-link svg,

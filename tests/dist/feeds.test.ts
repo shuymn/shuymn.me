@@ -30,8 +30,9 @@ describe("CLAIM-13 / GOAL-05 rss.xml", () => {
     assert.equal(parsed.rss.channel["atom:link"]["@_rel"], "self");
   });
 
-  it("contains exactly the 8 Articles in order and no Notes post", () => {
-    assert.equal(items.length, 8);
+  it("contains exactly all Articles in order and no Notes post", () => {
+    assert.ok(main.length >= 8);
+    assert.equal(items.length, main.length);
     assert.deepEqual(
       items.map((item) => item.guid["#text"]),
       main.map((p) => `${SITE}/posts/${p.slug}`),

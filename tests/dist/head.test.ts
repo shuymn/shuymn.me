@@ -13,7 +13,7 @@ const listPages: Record<string, { title: string; ogTitle: string; jsonLdTypes: s
 
 describe("CLAIM-16 / GOAL-09 head metadata", () => {
   it("walks every emitted public page", () => {
-    assert.equal(pages.length, 26);
+    assert.equal(pages.length, Object.keys(listPages).length + titles.size);
   });
 
   it("describes the Japanese home in the author's name", () => {

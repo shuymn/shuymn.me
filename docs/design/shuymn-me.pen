@@ -13327,6 +13327,3302 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "C72mgC",
+          "x": 0,
+          "y": 15400,
+          "name": "Review Preview — Desktop (Light)",
+          "theme": {
+            "mode": "light"
+          },
+          "clip": true,
+          "width": 1440,
+          "height": 1120,
+          "fill": "$bg-page",
+          "children": [
+            {
+              "type": "frame",
+              "id": "Cwu1Y",
+              "name": "Article Viewport",
+              "width": "fill_container",
+              "height": "fill_container",
+              "fill": "$bg-page",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "fok2e",
+                  "name": "Site Signal Bar",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": -90,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#063b59",
+                        "position": 0
+                      },
+                      {
+                        "color": "#063b59",
+                        "position": 0.1528
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.1528
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.3681
+                      },
+                      {
+                        "color": "#00a87e",
+                        "position": 0.3681
+                      },
+                      {
+                        "color": "#00a87e",
+                        "position": 0.6319
+                      },
+                      {
+                        "color": "#64ebd8",
+                        "position": 0.6319
+                      },
+                      {
+                        "color": "#64ebd8",
+                        "position": 0.7778
+                      },
+                      {
+                        "color": "#b4fbf4",
+                        "position": 0.7778
+                      },
+                      {
+                        "color": "#b4fbf4",
+                        "position": 0.8611
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.8611
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "width": "fill_container",
+                  "height": 0
+                },
+                {
+                  "type": "frame",
+                  "id": "QJEvd",
+                  "name": "Site Header",
+                  "width": "fill_container",
+                  "stroke": "$border-subtle",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "padding": 20,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "hDj6x",
+                      "name": "Header Inner",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ERa8R",
+                          "name": "Brand",
+                          "fill": "$text-primary",
+                          "content": "shuymn.me",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-mono",
+                          "fontSize": "$text-base",
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GBUqb",
+                          "name": "Nav",
+                          "gap": "$space-5",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "a7j5E8",
+                              "name": "Nav Articles",
+                              "fill": "$text-secondary",
+                              "content": "Articles",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-md",
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "y9dpaH",
+                              "name": "Nav Notes",
+                              "fill": "$text-secondary",
+                              "content": "Notes",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-md",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "j0GQb",
+                  "name": "Main Area",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "layout": "vertical",
+                  "gap": "$space-6",
+                  "padding": [
+                    40,
+                    20
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "CvgKJ",
+                      "name": "Article Column",
+                      "width": 720,
+                      "layout": "vertical",
+                      "gap": "$space-5",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "j1JsGH",
+                          "name": "Article Header",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-3",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "iscCg",
+                              "name": "Article Title",
+                              "fill": "$text-primary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "shuymn.meをVite + hono/jsxとCloudflare Static Assetsで作り直した話",
+                              "lineHeight": "$leading-tight",
+                              "textAlign": "center",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-2xl",
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "FJ3de",
+                              "name": "Article Date",
+                              "fill": "$text-muted",
+                              "content": "2026.12.09",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-mono",
+                              "fontSize": "$text-sm",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "zNJSm",
+                          "name": "H2 Heading",
+                          "fill": "$text-primary",
+                          "content": "「レールに乗る」前提が崩れた",
+                          "lineHeight": "$leading-tight",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xl",
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "D963o",
+                          "name": "Paragraph with Saved Highlight",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-2",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "c88Hf",
+                              "name": "Saved Comment Highlight Sample",
+                              "fill": "#D4E6E3",
+                              "stroke": "$border-strong",
+                              "strokeWidth": {
+                                "bottom": 2
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                2,
+                                4
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "i6Mag",
+                                  "name": "Saved Highlight Text",
+                                  "fill": "$text-primary",
+                                  "content": "フレームワークのレールに乗れば、専門外で熟達していなくてもある程度どうにかなる",
+                                  "lineHeight": "$leading-body",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-base",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "rTFMU",
+                          "name": "Paragraph with Active Highlight",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-2",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "X5DDM",
+                              "name": "Active Comment Highlight Sample",
+                              "fill": "#B7D6D0",
+                              "stroke": "$accent",
+                              "strokeWidth": {
+                                "bottom": 2
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                2,
+                                4
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "uNwI7",
+                                  "name": "Active Highlight Text",
+                                  "fill": "$text-primary",
+                                  "content": "src/render.tsがサイト全体の出力ファイルをMapとして返し",
+                                  "lineHeight": "$leading-body",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-base",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "a5KHv1",
+                          "name": "Floating Controls Showcase",
+                          "width": "fill_container",
+                          "gap": "$space-4",
+                          "padding": [
+                            16,
+                            0,
+                            0,
+                            0
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "sFqET",
+                              "name": "Selection Popover Button",
+                              "height": 32,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$accent",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "RihcB",
+                                  "name": "Selection Popover Label",
+                                  "fill": "$accent",
+                                  "content": "コメント",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "g8WVDr",
+                              "name": "Collapsed Launcher Button",
+                              "height": 36,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-md",
+                              "stroke": "$border-strong",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "gap": "$space-2",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "XOJOS",
+                                  "name": "Launcher Label",
+                                  "fill": "$text-primary",
+                                  "content": "レビュー",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-sm",
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "geT5F",
+                                  "name": "Launcher Count Badge",
+                                  "height": 20,
+                                  "fill": "$accent",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    0,
+                                    6
+                                  ],
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "SNTwV",
+                                      "name": "Badge Number",
+                                      "fill": "$bg-page",
+                                      "content": "2",
+                                      "lineHeight": 1,
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "700"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "BKiR4",
+              "name": "Review Drawer",
+              "width": 400,
+              "height": "fill_container",
+              "fill": "$bg-page",
+              "stroke": "$border-subtle",
+              "strokeWidth": {
+                "left": 1
+              },
+              "strokeAlignment": "inner",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "qn4Aw",
+                  "name": "Drawer Signal Bar",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": -90,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#063b59",
+                        "position": 0
+                      },
+                      {
+                        "color": "#063b59",
+                        "position": 0.1528
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.1528
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.3681
+                      },
+                      {
+                        "color": "#00a87e",
+                        "position": 0.3681
+                      },
+                      {
+                        "color": "#00a87e",
+                        "position": 0.6319
+                      },
+                      {
+                        "color": "#64ebd8",
+                        "position": 0.6319
+                      },
+                      {
+                        "color": "#64ebd8",
+                        "position": 0.7778
+                      },
+                      {
+                        "color": "#b4fbf4",
+                        "position": 0.7778
+                      },
+                      {
+                        "color": "#b4fbf4",
+                        "position": 0.8611
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.8611
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "width": "fill_container",
+                  "height": 0
+                },
+                {
+                  "type": "frame",
+                  "id": "CULdY",
+                  "name": "Drawer Header",
+                  "width": "fill_container",
+                  "fill": "$bg-subtle",
+                  "stroke": "$border-subtle",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "gap": "$space-3",
+                  "padding": [
+                    16,
+                    20
+                  ],
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "pjfyL",
+                      "name": "Header Text",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-1",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "quZE9",
+                          "name": "Drawer Title",
+                          "fill": "$text-primary",
+                          "content": "レビュー",
+                          "lineHeight": "$leading-tight",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-base",
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "F73Of",
+                          "name": "Drawer Path",
+                          "fill": "$text-muted",
+                          "content": "posts/2026-12-09-rebuild-vite-hono.md",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-mono",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lJqp3",
+                      "name": "Close Button",
+                      "width": 28,
+                      "height": 28,
+                      "cornerRadius": "$radius-sm",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "zDWCP",
+                          "name": "Close Glyph",
+                          "fill": "$text-secondary",
+                          "content": "×",
+                          "lineHeight": 1,
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-base",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "P2Bfz9",
+                  "name": "Drawer Body",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$bg-page",
+                  "layout": "vertical",
+                  "gap": "$space-4",
+                  "padding": [
+                    16,
+                    20
+                  ],
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "pdxHu",
+                      "name": "Comment Item #1",
+                      "width": "fill_container",
+                      "fill": "$bg-page",
+                      "cornerRadius": "$radius-md",
+                      "stroke": "$border-subtle",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": "$space-2",
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ohv64",
+                          "name": "Item Meta",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "tmvE1",
+                              "name": "Meta Left",
+                              "width": "fill_container",
+                              "gap": "$space-2",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "LQ2aY",
+                                  "name": "Index",
+                                  "fill": "$text-secondary",
+                                  "content": "#1",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "INOL3",
+                                  "name": "Heading",
+                                  "fill": "$text-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "導入",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "LE30u",
+                              "name": "Item Actions",
+                              "gap": "$space-2",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "fktcV",
+                                  "name": "Action 編集",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "feLge",
+                                      "name": "編集 Label",
+                                      "fill": "$text-secondary",
+                                      "content": "編集",
+                                      "lineHeight": "$leading-snug",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "qPUT2",
+                                  "name": "Action 削除",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "R6X1FU",
+                                      "name": "削除 Label",
+                                      "fill": "$text-secondary",
+                                      "content": "削除",
+                                      "lineHeight": "$leading-snug",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "j7qr1V",
+                          "name": "Quote Box",
+                          "width": "fill_container",
+                          "fill": "$bg-subtle",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$border-strong",
+                          "strokeWidth": {
+                            "left": 2
+                          },
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "G7glu",
+                              "name": "Quote Text",
+                              "fill": "$text-secondary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "フレームワークのレールに乗れば、専門外で熟達していなくてもある程度どうにかなる",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "UzKIv",
+                          "name": "Comment Body",
+                          "fill": "$text-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "ここ、2020年の記事への言及と少し言い回しが被るので簡潔にしたい。",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-md",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "UAl9E",
+                      "name": "Comment Item #2",
+                      "width": "fill_container",
+                      "fill": "$bg-subtle",
+                      "cornerRadius": "$radius-md",
+                      "stroke": "$accent",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": "$space-2",
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "k4aaan",
+                          "name": "Item Meta",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "gyVgs",
+                              "name": "Meta Left",
+                              "width": "fill_container",
+                              "gap": "$space-2",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "e1IBwe",
+                                  "name": "Index",
+                                  "fill": "$accent",
+                                  "content": "#2",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "gu8Me",
+                                  "name": "Heading",
+                                  "fill": "$text-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "素のTypeScriptと薄いビルダーで組んだ構成",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "KRnoE",
+                              "name": "Item Actions",
+                              "gap": "$space-2",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "k6yLCk",
+                                  "name": "Action 編集",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "TBWxo",
+                                      "name": "編集 Label",
+                                      "fill": "$text-secondary",
+                                      "content": "編集",
+                                      "lineHeight": "$leading-snug",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "OqsjI",
+                                  "name": "Action 削除",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "o5abZj",
+                                      "name": "削除 Label",
+                                      "fill": "$text-secondary",
+                                      "content": "削除",
+                                      "lineHeight": "$leading-snug",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Z9Cd7",
+                          "name": "Quote Box",
+                          "width": "fill_container",
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$accent",
+                          "strokeWidth": {
+                            "left": 2
+                          },
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "z1uUu",
+                              "name": "Quote Text",
+                              "fill": "$text-secondary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "src/render.tsがサイト全体の出力ファイルをMapとして返し",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "BEzwg",
+                          "name": "Comment Body",
+                          "fill": "$text-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "実ファイル名より「単一の関数が全出力を返す」くらいに抽象度を上げてもよさそう。",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-md",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Vpk1t",
+                      "name": "New Comment Composer",
+                      "width": "fill_container",
+                      "fill": "$bg-subtle",
+                      "cornerRadius": "$radius-md",
+                      "stroke": "$border-strong",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": "$space-2",
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Bs9wM",
+                          "name": "Composer Label",
+                          "fill": "$text-secondary",
+                          "content": "新規コメント",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "i6Rr5L",
+                          "name": "Composer Quote",
+                          "width": "fill_container",
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$accent",
+                          "strokeWidth": {
+                            "left": 2
+                          },
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "c0CODY",
+                              "name": "Composer Quote Text",
+                              "fill": "$text-secondary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "記事が50本にも満たないうちに上限へ到達してしまう",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "m9aVT",
+                          "name": "Composer Input",
+                          "width": "fill_container",
+                          "height": 64,
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$focus-ring",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "G0nvw",
+                              "name": "Composer Placeholder",
+                              "fill": "$text-muted",
+                              "content": "コメントを入力...",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-md",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "waV1k",
+                          "name": "Composer Actions",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "jBcS4",
+                              "name": "Save Button",
+                              "height": 32,
+                              "fill": "$accent",
+                              "cornerRadius": "$radius-sm",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "t1BON",
+                                  "name": "Save Label",
+                                  "fill": "$bg-page",
+                                  "content": "追加",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "N8ZPjI",
+                              "name": "Discard Button",
+                              "height": 32,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$border-subtle",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "z7RRUC",
+                                  "name": "Discard Label",
+                                  "fill": "$text-secondary",
+                                  "content": "キャンセル",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "WoYOL",
+                  "name": "Drawer Footer",
+                  "width": "fill_container",
+                  "fill": "$bg-subtle",
+                  "stroke": "$border-subtle",
+                  "strokeWidth": {
+                    "top": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": "$space-3",
+                  "padding": [
+                    16,
+                    20
+                  ],
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ny3ee",
+                      "name": "Overall Note Group",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-1",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "UVWpz",
+                          "name": "Overall Label",
+                          "fill": "$text-secondary",
+                          "content": "全体コメント（任意）",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "vxF9g",
+                          "name": "Overall Input",
+                          "width": "fill_container",
+                          "height": 60,
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "CrTXd",
+                              "name": "Overall Placeholder",
+                              "fill": "$text-muted",
+                              "content": "記事全体へのコメントがあれば入力...",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-sm",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "yo4EX",
+                      "name": "Footer Actions",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-2",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "yMmf7",
+                          "name": "Submit Button",
+                          "width": "fill_container",
+                          "height": 36,
+                          "fill": "$accent",
+                          "cornerRadius": "$radius-sm",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "p8vnnM",
+                              "name": "Submit Label",
+                              "fill": "$bg-page",
+                              "content": "送信 (2件)",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-sm",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "wOP3h",
+                          "name": "Secondary Footer Actions",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "esI2Z",
+                              "name": "Approve Button",
+                              "width": "fill_container",
+                              "height": 36,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$border-strong",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "dqiE6",
+                                  "name": "Approve Label",
+                                  "fill": "$text-primary",
+                                  "content": "修正なしで完了",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dtUAz",
+                              "name": "Abort Button",
+                              "height": 36,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$border-subtle",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "vykMU",
+                                  "name": "Abort Label",
+                                  "fill": "$text-secondary",
+                                  "content": "キャンセル",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "WIGeX",
+          "x": 1560,
+          "y": 15400,
+          "name": "Review Preview — Desktop (Dark)",
+          "theme": {
+            "mode": "dark"
+          },
+          "clip": true,
+          "width": 1440,
+          "height": 1120,
+          "fill": "$bg-page",
+          "children": [
+            {
+              "type": "frame",
+              "id": "kfK7n",
+              "name": "Article Viewport",
+              "width": "fill_container",
+              "height": "fill_container",
+              "fill": "$bg-page",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "I0drl",
+                  "name": "Site Signal Bar",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": -90,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#063b59",
+                        "position": 0
+                      },
+                      {
+                        "color": "#063b59",
+                        "position": 0.1528
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.1528
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.3681
+                      },
+                      {
+                        "color": "#00a87e",
+                        "position": 0.3681
+                      },
+                      {
+                        "color": "#00a87e",
+                        "position": 0.6319
+                      },
+                      {
+                        "color": "#64ebd8",
+                        "position": 0.6319
+                      },
+                      {
+                        "color": "#64ebd8",
+                        "position": 0.7778
+                      },
+                      {
+                        "color": "#b4fbf4",
+                        "position": 0.7778
+                      },
+                      {
+                        "color": "#b4fbf4",
+                        "position": 0.8611
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.8611
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "width": "fill_container",
+                  "height": 0
+                },
+                {
+                  "type": "frame",
+                  "id": "VHMnD",
+                  "name": "Site Header",
+                  "width": "fill_container",
+                  "stroke": "$border-subtle",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "padding": 20,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "IEyjn",
+                      "name": "Header Inner",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "I99kx",
+                          "name": "Brand",
+                          "fill": "$text-primary",
+                          "content": "shuymn.me",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-mono",
+                          "fontSize": "$text-base",
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "JfFUc",
+                          "name": "Nav",
+                          "gap": "$space-5",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "SxCLA",
+                              "name": "Nav Articles",
+                              "fill": "$text-secondary",
+                              "content": "Articles",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-md",
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Fp6QQ",
+                              "name": "Nav Notes",
+                              "fill": "$text-secondary",
+                              "content": "Notes",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-md",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Z3gsM",
+                  "name": "Main Area",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "layout": "vertical",
+                  "gap": "$space-6",
+                  "padding": [
+                    40,
+                    20
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "l6fsJ",
+                      "name": "Article Column",
+                      "width": 720,
+                      "layout": "vertical",
+                      "gap": "$space-5",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "iyGru",
+                          "name": "Article Header",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-3",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "WovK4",
+                              "name": "Article Title",
+                              "fill": "$text-primary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "shuymn.meをVite + hono/jsxとCloudflare Static Assetsで作り直した話",
+                              "lineHeight": "$leading-tight",
+                              "textAlign": "center",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-2xl",
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "kM11z",
+                              "name": "Article Date",
+                              "fill": "$text-muted",
+                              "content": "2026.12.09",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-mono",
+                              "fontSize": "$text-sm",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "sVhrh",
+                          "name": "H2 Heading",
+                          "fill": "$text-primary",
+                          "content": "「レールに乗る」前提が崩れた",
+                          "lineHeight": "$leading-tight",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xl",
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "H7lsL",
+                          "name": "Paragraph with Saved Highlight",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-2",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "ugKIY",
+                              "name": "Saved Comment Highlight Sample",
+                              "fill": "#113230",
+                              "stroke": "$border-strong",
+                              "strokeWidth": {
+                                "bottom": 2
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                2,
+                                4
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "NNsUk",
+                                  "name": "Saved Highlight Text",
+                                  "fill": "$text-primary",
+                                  "content": "フレームワークのレールに乗れば、専門外で熟達していなくてもある程度どうにかなる",
+                                  "lineHeight": "$leading-body",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-base",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "kCrmQ",
+                          "name": "Paragraph with Active Highlight",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-2",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Q00ZNE",
+                              "name": "Active Comment Highlight Sample",
+                              "fill": "#194D47",
+                              "stroke": "$accent",
+                              "strokeWidth": {
+                                "bottom": 2
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                2,
+                                4
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Slgsu",
+                                  "name": "Active Highlight Text",
+                                  "fill": "$text-primary",
+                                  "content": "src/render.tsがサイト全体の出力ファイルをMapとして返し",
+                                  "lineHeight": "$leading-body",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-base",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "CO1A1",
+                          "name": "Floating Controls Showcase",
+                          "width": "fill_container",
+                          "gap": "$space-4",
+                          "padding": [
+                            16,
+                            0,
+                            0,
+                            0
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Ej4Z4",
+                              "name": "Selection Popover Button",
+                              "height": 32,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$accent",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "i5DUf",
+                                  "name": "Selection Popover Label",
+                                  "fill": "$accent",
+                                  "content": "コメント",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "OyJSs",
+                              "name": "Collapsed Launcher Button",
+                              "height": 36,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-md",
+                              "stroke": "$border-strong",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "gap": "$space-2",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "TEq5b",
+                                  "name": "Launcher Label",
+                                  "fill": "$text-primary",
+                                  "content": "レビュー",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-sm",
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "YQZlJ",
+                                  "name": "Launcher Count Badge",
+                                  "height": 20,
+                                  "fill": "$accent",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    0,
+                                    6
+                                  ],
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "q03EeS",
+                                      "name": "Badge Number",
+                                      "fill": "$bg-page",
+                                      "content": "2",
+                                      "lineHeight": 1,
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "700"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "WkwYt",
+              "name": "Review Drawer",
+              "width": 400,
+              "height": "fill_container",
+              "fill": "$bg-page",
+              "stroke": "$border-subtle",
+              "strokeWidth": {
+                "left": 1
+              },
+              "strokeAlignment": "inner",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "hsVFN",
+                  "name": "Drawer Signal Bar",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": -90,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#063b59",
+                        "position": 0
+                      },
+                      {
+                        "color": "#063b59",
+                        "position": 0.1528
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.1528
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.3681
+                      },
+                      {
+                        "color": "#00a87e",
+                        "position": 0.3681
+                      },
+                      {
+                        "color": "#00a87e",
+                        "position": 0.6319
+                      },
+                      {
+                        "color": "#64ebd8",
+                        "position": 0.6319
+                      },
+                      {
+                        "color": "#64ebd8",
+                        "position": 0.7778
+                      },
+                      {
+                        "color": "#b4fbf4",
+                        "position": 0.7778
+                      },
+                      {
+                        "color": "#b4fbf4",
+                        "position": 0.8611
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 0.8611
+                      },
+                      {
+                        "color": "#0a5c4b",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "width": "fill_container",
+                  "height": 0
+                },
+                {
+                  "type": "frame",
+                  "id": "EuHqy",
+                  "name": "Drawer Header",
+                  "width": "fill_container",
+                  "fill": "$bg-subtle",
+                  "stroke": "$border-subtle",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "gap": "$space-3",
+                  "padding": [
+                    16,
+                    20
+                  ],
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "BhqOC",
+                      "name": "Header Text",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-1",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ap3xb",
+                          "name": "Drawer Title",
+                          "fill": "$text-primary",
+                          "content": "レビュー",
+                          "lineHeight": "$leading-tight",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-base",
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "pSF5y",
+                          "name": "Drawer Path",
+                          "fill": "$text-muted",
+                          "content": "posts/2026-12-09-rebuild-vite-hono.md",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-mono",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "B1tZts",
+                      "name": "Close Button",
+                      "width": 28,
+                      "height": 28,
+                      "cornerRadius": "$radius-sm",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "uCEaK",
+                          "name": "Close Glyph",
+                          "fill": "$text-secondary",
+                          "content": "×",
+                          "lineHeight": 1,
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-base",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "OSIUh",
+                  "name": "Drawer Body",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$bg-page",
+                  "layout": "vertical",
+                  "gap": "$space-4",
+                  "padding": [
+                    16,
+                    20
+                  ],
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "X7C51m",
+                      "name": "Comment Item #1",
+                      "width": "fill_container",
+                      "fill": "$bg-page",
+                      "cornerRadius": "$radius-md",
+                      "stroke": "$border-subtle",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": "$space-2",
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "bb0BE",
+                          "name": "Item Meta",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "cMWR1",
+                              "name": "Meta Left",
+                              "width": "fill_container",
+                              "gap": "$space-2",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "uN1yu",
+                                  "name": "Index",
+                                  "fill": "$text-secondary",
+                                  "content": "#1",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "pDJf4",
+                                  "name": "Heading",
+                                  "fill": "$text-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "導入",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dFYrE",
+                              "name": "Item Actions",
+                              "gap": "$space-2",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "X4pKE",
+                                  "name": "Action 編集",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "FRaVB",
+                                      "name": "編集 Label",
+                                      "fill": "$text-secondary",
+                                      "content": "編集",
+                                      "lineHeight": "$leading-snug",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "J7kRM",
+                                  "name": "Action 削除",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "zfc8F",
+                                      "name": "削除 Label",
+                                      "fill": "$text-secondary",
+                                      "content": "削除",
+                                      "lineHeight": "$leading-snug",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "F9bluI",
+                          "name": "Quote Box",
+                          "width": "fill_container",
+                          "fill": "$bg-subtle",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$border-strong",
+                          "strokeWidth": {
+                            "left": 2
+                          },
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "jwHRB",
+                              "name": "Quote Text",
+                              "fill": "$text-secondary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "フレームワークのレールに乗れば、専門外で熟達していなくてもある程度どうにかなる",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "Q1F0O",
+                          "name": "Comment Body",
+                          "fill": "$text-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "ここ、2020年の記事への言及と少し言い回しが被るので簡潔にしたい。",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-md",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "BaVPu",
+                      "name": "Comment Item #2",
+                      "width": "fill_container",
+                      "fill": "$bg-subtle",
+                      "cornerRadius": "$radius-md",
+                      "stroke": "$accent",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": "$space-2",
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "CbENi",
+                          "name": "Item Meta",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "ZAlc4",
+                              "name": "Meta Left",
+                              "width": "fill_container",
+                              "gap": "$space-2",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "LJRNO",
+                                  "name": "Index",
+                                  "fill": "$accent",
+                                  "content": "#2",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-mono",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "q8NaVd",
+                                  "name": "Heading",
+                                  "fill": "$text-muted",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "素のTypeScriptと薄いビルダーで組んだ構成",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "BzOlC",
+                              "name": "Item Actions",
+                              "gap": "$space-2",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "j7BDqQ",
+                                  "name": "Action 編集",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "B4zzS",
+                                      "name": "編集 Label",
+                                      "fill": "$text-secondary",
+                                      "content": "編集",
+                                      "lineHeight": "$leading-snug",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "SMe0M",
+                                  "name": "Action 削除",
+                                  "cornerRadius": "$radius-sm",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "DEtKL",
+                                      "name": "削除 Label",
+                                      "fill": "$text-secondary",
+                                      "content": "削除",
+                                      "lineHeight": "$leading-snug",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": "$text-xs",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "a4b90h",
+                          "name": "Quote Box",
+                          "width": "fill_container",
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$accent",
+                          "strokeWidth": {
+                            "left": 2
+                          },
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lReRQ",
+                              "name": "Quote Text",
+                              "fill": "$text-secondary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "src/render.tsがサイト全体の出力ファイルをMapとして返し",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "YihqF",
+                          "name": "Comment Body",
+                          "fill": "$text-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "実ファイル名より「単一の関数が全出力を返す」くらいに抽象度を上げてもよさそう。",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-md",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "O7GHT",
+                      "name": "New Comment Composer",
+                      "width": "fill_container",
+                      "fill": "$bg-subtle",
+                      "cornerRadius": "$radius-md",
+                      "stroke": "$border-strong",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "layout": "vertical",
+                      "gap": "$space-2",
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "gJs5K",
+                          "name": "Composer Label",
+                          "fill": "$text-secondary",
+                          "content": "新規コメント",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "JKPRM",
+                          "name": "Composer Quote",
+                          "width": "fill_container",
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$accent",
+                          "strokeWidth": {
+                            "left": 2
+                          },
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xQX8A",
+                              "name": "Composer Quote Text",
+                              "fill": "$text-secondary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "記事が50本にも満たないうちに上限へ到達してしまう",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "D7leX",
+                          "name": "Composer Input",
+                          "width": "fill_container",
+                          "height": 64,
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$focus-ring",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "eJh8h",
+                              "name": "Composer Placeholder",
+                              "fill": "$text-muted",
+                              "content": "コメントを入力...",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-md",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "i5TNLO",
+                          "name": "Composer Actions",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "ihsbA",
+                              "name": "Save Button",
+                              "height": 32,
+                              "fill": "$accent",
+                              "cornerRadius": "$radius-sm",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "RGmPS",
+                                  "name": "Save Label",
+                                  "fill": "$bg-page",
+                                  "content": "追加",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "FtLtW",
+                              "name": "Discard Button",
+                              "height": 32,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$border-subtle",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "msbaT",
+                                  "name": "Discard Label",
+                                  "fill": "$text-secondary",
+                                  "content": "キャンセル",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "bhRvH",
+                  "name": "Drawer Footer",
+                  "width": "fill_container",
+                  "fill": "$bg-subtle",
+                  "stroke": "$border-subtle",
+                  "strokeWidth": {
+                    "top": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": "$space-3",
+                  "padding": [
+                    16,
+                    20
+                  ],
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ur5bt",
+                      "name": "Overall Note Group",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-1",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "f95RXI",
+                          "name": "Overall Label",
+                          "fill": "$text-secondary",
+                          "content": "全体コメント（任意）",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "s82tD",
+                          "name": "Overall Input",
+                          "width": "fill_container",
+                          "height": 60,
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            8,
+                            12
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "oY8zl",
+                              "name": "Overall Placeholder",
+                              "fill": "$text-muted",
+                              "content": "記事全体へのコメントがあれば入力...",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-sm",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "YhaV0",
+                      "name": "Footer Actions",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-2",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "sHiJy",
+                          "name": "Submit Button",
+                          "width": "fill_container",
+                          "height": 36,
+                          "fill": "$accent",
+                          "cornerRadius": "$radius-sm",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "uNX7n",
+                              "name": "Submit Label",
+                              "fill": "$bg-page",
+                              "content": "送信 (2件)",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-sm",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "EJ1nH",
+                          "name": "Secondary Footer Actions",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "x9bK5w",
+                              "name": "Approve Button",
+                              "width": "fill_container",
+                              "height": 36,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$border-strong",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "a6oomz",
+                                  "name": "Approve Label",
+                                  "fill": "$text-primary",
+                                  "content": "修正なしで完了",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "KtFgR",
+                              "name": "Abort Button",
+                              "height": 36,
+                              "fill": "$bg-page",
+                              "cornerRadius": "$radius-sm",
+                              "stroke": "$border-subtle",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                12
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "HXVW9",
+                                  "name": "Abort Label",
+                                  "fill": "$text-secondary",
+                                  "content": "キャンセル",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "eDHpu",
+          "x": 3120,
+          "y": 15400,
+          "name": "Review Preview — Mobile (Light)",
+          "theme": {
+            "mode": "light"
+          },
+          "clip": true,
+          "width": 390,
+          "height": 1120,
+          "fill": "$bg-page",
+          "layout": "vertical",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "Uxl7H",
+              "name": "Drawer Signal Bar",
+              "fill": {
+                "type": "gradient",
+                "gradientType": "linear",
+                "enabled": true,
+                "rotation": -90,
+                "size": {
+                  "height": 1
+                },
+                "colors": [
+                  {
+                    "color": "#063b59",
+                    "position": 0
+                  },
+                  {
+                    "color": "#063b59",
+                    "position": 0.1528
+                  },
+                  {
+                    "color": "#0a5c4b",
+                    "position": 0.1528
+                  },
+                  {
+                    "color": "#0a5c4b",
+                    "position": 0.3681
+                  },
+                  {
+                    "color": "#00a87e",
+                    "position": 0.3681
+                  },
+                  {
+                    "color": "#00a87e",
+                    "position": 0.6319
+                  },
+                  {
+                    "color": "#64ebd8",
+                    "position": 0.6319
+                  },
+                  {
+                    "color": "#64ebd8",
+                    "position": 0.7778
+                  },
+                  {
+                    "color": "#b4fbf4",
+                    "position": 0.7778
+                  },
+                  {
+                    "color": "#b4fbf4",
+                    "position": 0.8611
+                  },
+                  {
+                    "color": "#0a5c4b",
+                    "position": 0.8611
+                  },
+                  {
+                    "color": "#0a5c4b",
+                    "position": 1
+                  }
+                ]
+              },
+              "width": "fill_container",
+              "height": 0
+            },
+            {
+              "type": "frame",
+              "id": "NV2uA",
+              "name": "Drawer Header",
+              "width": "fill_container",
+              "fill": "$bg-subtle",
+              "stroke": "$border-subtle",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": "$space-3",
+              "padding": [
+                16,
+                20
+              ],
+              "justifyContent": "space_between",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "xnyA4",
+                  "name": "Header Text",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": "$space-1",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "nEs7p",
+                      "name": "Drawer Title",
+                      "fill": "$text-primary",
+                      "content": "レビュー",
+                      "lineHeight": "$leading-tight",
+                      "fontFamily": "$font-sans",
+                      "fontSize": "$text-base",
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "text",
+                      "id": "ENRJ5",
+                      "name": "Drawer Path",
+                      "fill": "$text-muted",
+                      "content": "posts/2026-12-09-rebuild-vite-hono.md",
+                      "lineHeight": "$leading-snug",
+                      "fontFamily": "$font-mono",
+                      "fontSize": "$text-xs",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "SDLKg",
+                  "name": "Close Button",
+                  "width": 28,
+                  "height": 28,
+                  "cornerRadius": "$radius-sm",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "GpQV8",
+                      "name": "Close Glyph",
+                      "fill": "$text-secondary",
+                      "content": "×",
+                      "lineHeight": 1,
+                      "fontFamily": "$font-sans",
+                      "fontSize": "$text-base",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "UPjBI",
+              "name": "Drawer Body",
+              "width": "fill_container",
+              "height": "fill_container",
+              "fill": "$bg-page",
+              "layout": "vertical",
+              "gap": "$space-4",
+              "padding": [
+                16,
+                20
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "BnmEy",
+                  "name": "Comment Item #1",
+                  "width": "fill_container",
+                  "fill": "$bg-page",
+                  "cornerRadius": "$radius-md",
+                  "stroke": "$border-subtle",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": "$space-2",
+                  "padding": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Oo4DJ",
+                      "name": "Item Meta",
+                      "width": "fill_container",
+                      "gap": "$space-2",
+                      "justifyContent": "space_between",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "u5qxN",
+                          "name": "Meta Left",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "eRngU",
+                              "name": "Index",
+                              "fill": "$text-secondary",
+                              "content": "#1",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-mono",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "k08NX",
+                              "name": "Heading",
+                              "fill": "$text-muted",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "導入",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "A9MKi6",
+                          "name": "Item Actions",
+                          "gap": "$space-2",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "w04ZT6",
+                              "name": "Action 編集",
+                              "cornerRadius": "$radius-sm",
+                              "padding": [
+                                2,
+                                6
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "BZU5F",
+                                  "name": "編集 Label",
+                                  "fill": "$text-secondary",
+                                  "content": "編集",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "gxZpD",
+                              "name": "Action 削除",
+                              "cornerRadius": "$radius-sm",
+                              "padding": [
+                                2,
+                                6
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "HBkQJ",
+                                  "name": "削除 Label",
+                                  "fill": "$text-secondary",
+                                  "content": "削除",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ZuqK0",
+                      "name": "Quote Box",
+                      "width": "fill_container",
+                      "fill": "$bg-subtle",
+                      "cornerRadius": "$radius-sm",
+                      "stroke": "$border-strong",
+                      "strokeWidth": {
+                        "left": 2
+                      },
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        8,
+                        12
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "pPOpk",
+                          "name": "Quote Text",
+                          "fill": "$text-secondary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "フレームワークのレールに乗れば、専門外で熟達していなくてもある程度どうにかなる",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "ibGQN",
+                      "name": "Comment Body",
+                      "fill": "$text-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "ここ、2020年の記事への言及と少し言い回しが被るので簡潔にしたい。",
+                      "lineHeight": "$leading-snug",
+                      "fontFamily": "$font-sans",
+                      "fontSize": "$text-md",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "F9QKBA",
+                  "name": "Comment Item #2",
+                  "width": "fill_container",
+                  "fill": "$bg-subtle",
+                  "cornerRadius": "$radius-md",
+                  "stroke": "$accent",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": "$space-2",
+                  "padding": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ipQW8",
+                      "name": "Item Meta",
+                      "width": "fill_container",
+                      "gap": "$space-2",
+                      "justifyContent": "space_between",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "gvlQE",
+                          "name": "Meta Left",
+                          "width": "fill_container",
+                          "gap": "$space-2",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "nQ74Y",
+                              "name": "Index",
+                              "fill": "$accent",
+                              "content": "#2",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-mono",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "WAdGG",
+                              "name": "Heading",
+                              "fill": "$text-muted",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "素のTypeScriptと薄いビルダーで組んだ構成",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lYW2y",
+                          "name": "Item Actions",
+                          "gap": "$space-2",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "NREHe",
+                              "name": "Action 編集",
+                              "cornerRadius": "$radius-sm",
+                              "padding": [
+                                2,
+                                6
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wVRu6",
+                                  "name": "編集 Label",
+                                  "fill": "$text-secondary",
+                                  "content": "編集",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "K3FfvR",
+                              "name": "Action 削除",
+                              "cornerRadius": "$radius-sm",
+                              "padding": [
+                                2,
+                                6
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "henHq",
+                                  "name": "削除 Label",
+                                  "fill": "$text-secondary",
+                                  "content": "削除",
+                                  "lineHeight": "$leading-snug",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": "$text-xs",
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "X9tr2U",
+                      "name": "Quote Box",
+                      "width": "fill_container",
+                      "fill": "$bg-page",
+                      "cornerRadius": "$radius-sm",
+                      "stroke": "$accent",
+                      "strokeWidth": {
+                        "left": 2
+                      },
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        8,
+                        12
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "t9li1",
+                          "name": "Quote Text",
+                          "fill": "$text-secondary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "src/render.tsがサイト全体の出力ファイルをMapとして返し",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "UiJ4I",
+                      "name": "Comment Body",
+                      "fill": "$text-primary",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "実ファイル名より「単一の関数が全出力を返す」くらいに抽象度を上げてもよさそう。",
+                      "lineHeight": "$leading-snug",
+                      "fontFamily": "$font-sans",
+                      "fontSize": "$text-md",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "oYQ8T",
+                  "name": "New Comment Composer",
+                  "width": "fill_container",
+                  "fill": "$bg-subtle",
+                  "cornerRadius": "$radius-md",
+                  "stroke": "$border-strong",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": "$space-2",
+                  "padding": 12,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "CAsCx",
+                      "name": "Composer Label",
+                      "fill": "$text-secondary",
+                      "content": "新規コメント",
+                      "lineHeight": "$leading-snug",
+                      "fontFamily": "$font-sans",
+                      "fontSize": "$text-xs",
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "o9C18A",
+                      "name": "Composer Quote",
+                      "width": "fill_container",
+                      "fill": "$bg-page",
+                      "cornerRadius": "$radius-sm",
+                      "stroke": "$accent",
+                      "strokeWidth": {
+                        "left": 2
+                      },
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        8,
+                        12
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "n1eCLH",
+                          "name": "Composer Quote Text",
+                          "fill": "$text-secondary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "記事が50本にも満たないうちに上限へ到達してしまう",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-xs",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "t0N86r",
+                      "name": "Composer Input",
+                      "width": "fill_container",
+                      "height": 64,
+                      "fill": "$bg-page",
+                      "cornerRadius": "$radius-sm",
+                      "stroke": "$focus-ring",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        8,
+                        12
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "j3FnY",
+                          "name": "Composer Placeholder",
+                          "fill": "$text-muted",
+                          "content": "コメントを入力...",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-md",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "yZt7o",
+                      "name": "Composer Actions",
+                      "width": "fill_container",
+                      "gap": "$space-2",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "SglcF",
+                          "name": "Save Button",
+                          "height": 32,
+                          "fill": "$accent",
+                          "cornerRadius": "$radius-sm",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "DqY8U",
+                              "name": "Save Label",
+                              "fill": "$bg-page",
+                              "content": "追加",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "v5ofs5",
+                          "name": "Discard Button",
+                          "height": 32,
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$border-subtle",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "R8mOnI",
+                              "name": "Discard Label",
+                              "fill": "$text-secondary",
+                              "content": "キャンセル",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ghklm",
+              "name": "Drawer Footer",
+              "width": "fill_container",
+              "fill": "$bg-subtle",
+              "stroke": "$border-subtle",
+              "strokeWidth": {
+                "top": 1
+              },
+              "strokeAlignment": "inner",
+              "layout": "vertical",
+              "gap": "$space-3",
+              "padding": [
+                16,
+                20
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "UMYLJ",
+                  "name": "Overall Note Group",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": "$space-1",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "cCXB3",
+                      "name": "Overall Label",
+                      "fill": "$text-secondary",
+                      "content": "全体コメント（任意）",
+                      "lineHeight": "$leading-snug",
+                      "fontFamily": "$font-sans",
+                      "fontSize": "$text-xs",
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "D7lH4",
+                      "name": "Overall Input",
+                      "width": "fill_container",
+                      "height": 60,
+                      "fill": "$bg-page",
+                      "cornerRadius": "$radius-sm",
+                      "stroke": "$border-strong",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        8,
+                        12
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "H9U2i",
+                          "name": "Overall Placeholder",
+                          "fill": "$text-muted",
+                          "content": "記事全体へのコメントがあれば入力...",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-sm",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "E3e5Fx",
+                  "name": "Footer Actions",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": "$space-2",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "a5oEL",
+                      "name": "Submit Button",
+                      "width": "fill_container",
+                      "height": 36,
+                      "fill": "$accent",
+                      "cornerRadius": "$radius-sm",
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Ztm9e",
+                          "name": "Submit Label",
+                          "fill": "$bg-page",
+                          "content": "送信 (2件)",
+                          "lineHeight": "$leading-snug",
+                          "fontFamily": "$font-sans",
+                          "fontSize": "$text-sm",
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "mWcgO",
+                      "name": "Secondary Footer Actions",
+                      "width": "fill_container",
+                      "gap": "$space-2",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "C28qdl",
+                          "name": "Approve Button",
+                          "width": "fill_container",
+                          "height": 36,
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "TIwUA",
+                              "name": "Approve Label",
+                              "fill": "$text-primary",
+                              "content": "修正なしで完了",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "sKyFD",
+                          "name": "Abort Button",
+                          "height": 36,
+                          "fill": "$bg-page",
+                          "cornerRadius": "$radius-sm",
+                          "stroke": "$border-subtle",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "eY8f7",
+                              "name": "Abort Label",
+                              "fill": "$text-secondary",
+                              "content": "キャンセル",
+                              "lineHeight": "$leading-snug",
+                              "fontFamily": "$font-sans",
+                              "fontSize": "$text-xs",
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

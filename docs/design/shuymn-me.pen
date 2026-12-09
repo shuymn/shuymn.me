@@ -14426,7 +14426,7 @@
                           "height": 60,
                           "fill": "$bg-page",
                           "cornerRadius": "$radius-sm",
-                          "stroke": "$border-subtle",
+                          "stroke": "$border-strong",
                           "strokeWidth": 1,
                           "strokeAlignment": "inner",
                           "padding": [
@@ -15661,7 +15661,7 @@
                           "height": 60,
                           "fill": "$bg-page",
                           "cornerRadius": "$radius-sm",
-                          "stroke": "$border-subtle",
+                          "stroke": "$border-strong",
                           "strokeWidth": 1,
                           "strokeAlignment": "inner",
                           "padding": [
@@ -16489,7 +16489,7 @@
                       "height": 60,
                       "fill": "$bg-page",
                       "cornerRadius": "$radius-sm",
-                      "stroke": "$border-subtle",
+                      "stroke": "$border-strong",
                       "strokeWidth": 1,
                       "strokeAlignment": "inner",
                       "padding": [

@@ -30,7 +30,13 @@ const labels = {
   en: { anchor: (text: string) => `Link to “${text}”`, table: "Table", code: (lang: string) => `${lang} code` },
 } as const satisfies Record<Locale, unknown>;
 
-export const DOCUMENT_IDS = { main: "main", tocLabel: "toc-label" } as const;
+export const DOCUMENT_IDS = {
+  main: "main",
+  tocLabel: "toc-label",
+  shareDialogTitle: "share-dialog-title",
+  shareHost: "share-host",
+  shareHostError: "share-host-error",
+} as const;
 
 function element(tagName: string, properties: Element["properties"], children: ElementContent[] = []): Element {
   return { type: "element", tagName, properties, children };

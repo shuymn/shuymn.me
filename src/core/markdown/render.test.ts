@@ -166,6 +166,8 @@ describe("CLAIM-07 / CLAIM-08 IDs that collide with page or footnote IDs", () =>
     "",
     "## share-host-error",
     "",
+    "## share-host-hint",
+    "",
     "Text[^a]",
     "",
     "[^a]: Note.",
@@ -186,6 +188,7 @@ describe("CLAIM-07 / CLAIM-08 IDs that collide with page or footnote IDs", () =>
         "share-dialog-title-1",
         "share-host-1",
         "share-host-error-1",
+        "share-host-hint-1",
       ],
     );
     assert.deepEqual(
@@ -198,6 +201,7 @@ describe("CLAIM-07 / CLAIM-08 IDs that collide with page or footnote IDs", () =>
         ["share-dialog-title-1", "share-dialog-title"],
         ["share-host-1", "share-host"],
         ["share-host-error-1", "share-host-error"],
+        ["share-host-hint-1", "share-host-hint"],
       ],
     );
     const allIds = selectAll("[id]", tree).map((n) => String(n.properties["id"]));

@@ -137,6 +137,8 @@ describe("CLAIM-26 emitted CSS", () => {
       ".muted-action",
       ".post-nav-label",
       ".footer-meta",
+      ".share-label",
+      ".share-copy-status",
     ]) {
       assert.match(block(selector), /font-family:\s*var\(--font-sans\)/, selector);
     }
@@ -150,6 +152,7 @@ describe("CLAIM-26 emitted CSS", () => {
       ".code-block pre",
       ".code-header",
       ".page-count",
+      ".share-input",
     ]) {
       assert.match(block(selector), /font-family:\s*var\(--font-mono\)/, selector);
     }
@@ -180,12 +183,39 @@ describe("CLAIM-26 emitted CSS", () => {
     for (const selector of [".brand span", ".nav-list a", ".footer-name", ".footer-license", ".muted-action span"]) {
       assert.match(block(selector), /text-box:\s*trim-both cap alphabetic/, selector);
     }
-    assert.match(block(".article-foot-meta"), /justify-content:\s*end/);
+    assert.match(block(".article-foot-meta"), /justify-content:\s*space-between/);
+    assert.match(block(".article-foot-meta"), /flex-wrap:\s*wrap/);
+    assert.match(block(".muted-action"), /margin-inline-start:\s*auto/);
+    assert.match(block(".share-link"), /min-inline-size:\s*1\.5rem/);
+    assert.match(block(".share-link"), /min-block-size:\s*1\.5rem/);
+    assert.match(block(".share-link svg"), /flex:\s*none/);
     assert.match(block(".post-nav", desktop), /grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\)/);
     assert.match(block(".post-nav-next", desktop), /grid-column:\s*2/);
     assert.match(block(".post-nav-next", desktop), /text-align:\s*end/);
     assert.match(block(".post-nav", mobile), /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
     assert.match(block(".post-nav-next", mobile), /grid-column:\s*auto/);
+  });
+
+  it("contains dialog overscroll and never sets display on a closed dialog", () => {
+    assert.match(block("dialog:modal"), /overscroll-behavior:\s*contain/);
+    assert.match(block("dialog::backdrop"), /overflow:\s*hidden/);
+    assert.match(block("dialog::backdrop"), /overscroll-behavior:\s*contain/);
+    assert.match(block(".share-dialog::backdrop"), /background:\s*var\(--backdrop\)/);
+    let dialogRules = 0;
+    for (const [, selectors = "", declarations = ""] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const part of selectors.split(",")) {
+        const subject =
+          part
+            .trim()
+            .split(/[\s>+~]+/)
+            .at(-1) ?? "";
+        if (!/(?:^|[^-\w])dialog(?![-\w])|\.share-dialog(?![-\w])/.test(subject)) continue;
+        dialogRules++;
+        if (/\[open\]|:modal|::backdrop/.test(subject)) continue;
+        assert.doesNotMatch(declarations, /(?:^|;)\s*display\s*:/, part.trim());
+      }
+    }
+    assert.ok(dialogRules >= 3, String(dialogRules));
   });
 
   it("keeps light-dark() unlowered so the cascade follows color-scheme", () => {

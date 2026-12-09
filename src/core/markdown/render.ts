@@ -36,6 +36,7 @@ export const DOCUMENT_IDS = {
   shareDialogTitle: "share-dialog-title",
   shareHost: "share-host",
   shareHostError: "share-host-error",
+  shareHostHint: "share-host-hint",
 } as const;
 
 function element(tagName: string, properties: Element["properties"], children: ElementContent[] = []): Element {

@@ -100,10 +100,18 @@ describe("CLAIM-27 client JS budget and early theme script", () => {
     );
   });
 
-  it("ships the toggle and Copy buttons hidden until script reveals them", () => {
-    for (const button of selectAll("button", parseHtml("posts/2021-09-29-alt-docker-for-mac.html"))) {
-      assert.equal(button.properties["hidden"], true);
-      assert.equal(button.properties["disabled"], undefined);
+  it("ships buttons outside dialogs hidden and never disabled, and every dialog closed", () => {
+    for (const file of ["posts/2021-09-29-alt-docker-for-mac.html", "posts/2021-02-18-two.html", "index.html"]) {
+      const tree = parseHtml(file);
+      const inDialogs = new Set(selectAll("dialog button", tree));
+      const outside = selectAll("button", tree).filter((button) => !inDialogs.has(button));
+      assert.ok(outside.length > 0, file);
+      for (const button of outside) {
+        assert.equal(button.properties["hidden"], true, file);
+        assert.equal(button.properties["disabled"], undefined, file);
+      }
+      for (const dialog of selectAll("dialog", tree)) assert.equal(dialog.properties["open"], undefined, file);
     }
+    assert.ok(selectAll("dialog", parseHtml("posts/2021-02-18-two.html")).length > 0);
   });
 });

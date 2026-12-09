@@ -3,9 +3,9 @@ import { shouldShowToc, nestToc } from "../core/markdown/toc.ts";
 import { AUTHOR, REPOSITORY_BRANCH, REPOSITORY_URL } from "../core/site/config.ts";
 import { copy } from "../core/site/copy.ts";
 import { displayDate } from "../core/site/dates.ts";
-import type { PostPage, PostRef } from "../core/site/model.ts";
+import type { PostPage, PostRef, PostView } from "../core/site/model.ts";
 import { Avatar, PersonalLinks } from "./Chrome.tsx";
-import { HistoryIcon, MarkdownIcon } from "./icons.tsx";
+import { AlertIcon, BlueskyIcon, HistoryIcon, LinkIcon, MarkdownIcon, MastodonIcon, XIcon } from "./icons.tsx";
 
 function Toc(props: { readonly page: PostPage }) {
   const { toc, post } = props.page.view;
@@ -42,6 +42,81 @@ function NavItem(props: { readonly item: PostRef; readonly label: string; readon
       <span class="post-nav-label">{props.label}</span>
       <span class="post-nav-title">{props.item.title}</span>
     </a>
+  );
+}
+
+function Share(props: { readonly view: PostView }) {
+  const { share, post } = props.view;
+  const text = copy[post.locale].share;
+  const external = { target: "_blank", rel: "noopener noreferrer" } as const;
+  return (
+    <div
+      class="share"
+      role="group"
+      aria-label={text.groupLabel}
+      data-share-url={share.url}
+      data-share-path={share.fediversePath}
+    >
+      <span class="share-label" lang="en" aria-hidden="true">
+        Share
+      </span>
+      <a class="share-link" href={share.x} {...external} aria-label={text.x} title="X">
+        <XIcon size={14} />
+      </a>
+      <a class="share-link" href={share.bluesky} {...external} aria-label={text.bluesky} title="Bluesky">
+        <BlueskyIcon />
+      </a>
+      <button
+        type="button"
+        class="share-link share-fediverse"
+        hidden
+        aria-haspopup="dialog"
+        aria-label={text.fediverse}
+        title="Mastodon"
+      >
+        <MastodonIcon />
+      </button>
+      <button type="button" class="share-link share-copy" hidden aria-label={text.copyLink} title="Copy link">
+        <LinkIcon />
+      </button>
+      <span class="share-copy-status" role="status" lang="en"></span>
+      <dialog class="share-dialog" aria-labelledby={DOCUMENT_IDS.shareDialogTitle} closedby="any">
+        <form method="dialog">
+          <h2 id={DOCUMENT_IDS.shareDialogTitle}>{text.fediverse}</h2>
+          <div class="share-field">
+            <label for={DOCUMENT_IDS.shareHost}>{text.hostLabel}</label>
+            <input
+              id={DOCUMENT_IDS.shareHost}
+              class="share-input"
+              name="host"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck={false}
+              autofocus
+              placeholder="mastodon.social"
+              aria-describedby={`${DOCUMENT_IDS.shareHostError} ${DOCUMENT_IDS.shareHostHint}`}
+            />
+            <div class="share-message">
+              <p class="share-error" id={DOCUMENT_IDS.shareHostError} role="alert" data-message={text.hostError}></p>
+              <AlertIcon class="share-error-icon" />
+              <p class="share-hint" id={DOCUMENT_IDS.shareHostHint}>
+                {text.hostHint}
+              </p>
+            </div>
+          </div>
+          <div class="share-dialog-actions">
+            <button type="button" class="share-cancel">
+              {text.cancel}
+            </button>
+            <button class="share-submit" value="share">
+              {text.submit}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </div>
   );
 }
 
@@ -89,8 +164,9 @@ export function Article(props: { readonly page: PostPage; readonly avatar: strin
         <Toc page={props.page} />
         <div class="prose" dangerouslySetInnerHTML={{ __html: view.html }} />
         <div class="article-footer">
-          {post.repoPath ? (
-            <div class="article-foot-meta">
+          <div class="article-foot-meta">
+            <Share view={view} />
+            {post.repoPath ? (
               <a
                 class="muted-action"
                 href={`${REPOSITORY_URL}/commits/${REPOSITORY_BRANCH}/${post.repoPath}`}
@@ -99,8 +175,8 @@ export function Article(props: { readonly page: PostPage; readonly avatar: strin
                 <HistoryIcon />
                 <span>{text.sourceLinks.history}</span>
               </a>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           <footer class="author-box">
             <div class="author-identity">
               <Avatar src={props.avatar} size={36} />

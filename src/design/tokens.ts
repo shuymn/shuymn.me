@@ -13,6 +13,7 @@ export const colors = {
   accent: { light: "#087560", dark: "#3FD0BA" },
   "accent-hover": { light: "#065C4B", dark: "#7FE6D6" },
   "focus-ring": { light: "#087560", dark: "#64EBD8" },
+  backdrop: { light: "#0B171659", dark: "#000000A6" },
 } as const satisfies Record<string, ColorPair>;
 
 export type ColorToken = keyof typeof colors;

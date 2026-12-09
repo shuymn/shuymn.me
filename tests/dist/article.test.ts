@@ -88,14 +88,15 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
       assert.equal(attr(select('.meta-row a[type="text/markdown"]', tree), "href"), `/posts/${post.slug}.md`);
       assert.equal(toString(select("article h1", tree) ?? tree), post.title);
       assert.ok(select(".article-foot-meta + footer.author-box", tree));
+      assert.ok(select(".article-foot-meta > .share:first-child + a.muted-action", tree));
       assert.equal(toString(select(".author-name", tree) ?? tree), "Shu YAMANI");
       assert.equal(toString(select(".author-role", tree) ?? tree), "Software engineer");
       assert.equal(attr(select(".author-box .avatar", tree), "width"), "36");
       const history = select(".article-foot-meta a.muted-action", tree);
       assert.equal(attr(history, "href"), `https://github.com/shuymn/shuymn.me/commits/main/posts/${post.slug}.md`);
-      assert.equal(toString(select(".article-foot-meta a > span", tree) ?? tree), "History");
-      assert.equal(attr(select(".article-foot-meta a > svg", tree), "ariaHidden"), "true");
-      assert.equal(attr(select(".article-foot-meta a > svg", tree), "focusable"), "false");
+      assert.equal(toString(select(".article-foot-meta a.muted-action > span", tree) ?? tree), "History");
+      assert.equal(attr(select(".article-foot-meta a.muted-action > svg", tree), "ariaHidden"), "true");
+      assert.equal(attr(select(".article-foot-meta a.muted-action > svg", tree), "focusable"), "false");
       assert.equal(select("article a[href^='https://github.com/shuymn/shuymn.me/blob/main/posts/']", tree), undefined);
       const toc = select("nav.toc", tree);
       const headingIds = selectAll(".prose .heading > h2, .prose .heading > h3", tree).map((h) => attr(h, "id"));

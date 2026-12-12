@@ -28,7 +28,7 @@
     "fast-xml-parser": "5.12.1",
     "github-slugger": "2.0.0",
     "hast-util-from-html": "2.1.0",
-    "hast-util-select": "6.0.5",
+    "hast-util-select": "7.0.0",
     "hast-util-to-string": "3.0.1",
     "hono": "4.13.24",
     "lefthook": "2.3.2",

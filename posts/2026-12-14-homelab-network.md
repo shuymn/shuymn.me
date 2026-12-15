@@ -13,7 +13,7 @@ description: "RTX1210・SWX2210・Raspberry Pi 5の旧構成から、NixOSルー
 | DNS・監視 | Raspberry Pi 5 + Incus | OptiPlex 5050 Micro (NixOS) |
 | 状態管理 | 手動バックアップ | `sops` + `age` / R2暗号化state |
 
-![新しい自宅ネットワークの構成図](https://den.shuymn.me/media/E1Qtrk77Xf7DxgQk7U5SpBmaQ0fk5DlpP8r-VBRuOHU/full.png)
+![新しい自宅ネットワークの構成図](https://den.shuymn.me/media/8w1VHFUZ3hXf5eR8vV5XAK0EG5yPEzIVCkadNK01yRM/full.png)
 
 ## 手動設定から宣言的管理への移行
 

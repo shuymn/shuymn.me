@@ -5,7 +5,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { parsePostFileName, parseSlug } from "../core/content/filename.ts";
 import { postDirectories } from "../core/content/file-source.ts";
 import type { ContentSnapshot, Post } from "../core/content/types.ts";
-import { homePath, postPath, sectionPath } from "../core/site/routes.ts";
+import { homePath, postPath, postsPath } from "../core/site/routes.ts";
 
 export class ReviewTargetError extends Error {
   override name = "ReviewTargetError";
@@ -41,7 +41,7 @@ function containsPath(outer: string, inner: string): boolean {
 }
 
 export function siteRoutesForSnapshot(snapshot: ContentSnapshot): ReadonlySet<string> {
-  const routes = new Set<string>([homePath("ja"), sectionPath("ja", "articles"), sectionPath("ja", "notes")]);
+  const routes = new Set<string>([homePath("ja"), postsPath("ja")]);
   if (snapshot.posts.some((post) => post.locale === "en")) {
     routes.add(homePath("en"));
   }

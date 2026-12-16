@@ -2,7 +2,7 @@ import type { Locale } from "../core/content/types.ts";
 import { AUTHOR, CONTENT_LICENSE, SITE_NAME } from "../core/site/config.ts";
 import { copy } from "../core/site/copy.ts";
 import { feedPath } from "../core/site/rss.ts";
-import { homePath, sectionPath } from "../core/site/routes.ts";
+import { homePath, postsPath } from "../core/site/routes.ts";
 import { EmailIcon, GitHubIcon, KopjeIcon, ThemeIcons, XIcon } from "./icons.tsx";
 
 export function Avatar(props: { readonly src: string; readonly size: number }) {
@@ -11,10 +11,7 @@ export function Avatar(props: { readonly src: string; readonly size: number }) {
 
 export function SiteHeader(props: { readonly locale: Locale; readonly path: string; readonly avatar: string }) {
   const text = copy[props.locale];
-  const items = [
-    { label: "Articles", href: sectionPath(props.locale, "articles") },
-    { label: "Notes", href: sectionPath(props.locale, "notes") },
-  ];
+  const items = [{ label: "Posts", href: postsPath(props.locale) }];
   return (
     <header class="site-header">
       <div class="signal-bar" aria-hidden="true" />

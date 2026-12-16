@@ -26,7 +26,6 @@ export function post(overrides: Partial<Post> & Pick<Post, "slug">): Post {
     locale: "ja",
     publishedOn: slug.slice(0, 10),
     title: `Title ${slug}`,
-    section: "articles",
     markdown: "\nBody.\n",
     sourcePath: `memory:${slug}`,
     ...overrides,

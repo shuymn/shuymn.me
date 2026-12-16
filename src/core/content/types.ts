@@ -2,16 +2,12 @@ export const locales = ["ja", "en"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "ja";
 
-export const sections = ["articles", "notes"] as const;
-export type Section = (typeof sections)[number];
-
 export type Post = {
   readonly locale: Locale;
   readonly slug: string;
   readonly publishedOn: string;
   readonly title: string;
   readonly description?: string;
-  readonly section: Section;
   readonly statusNote?: string;
   readonly markdown: string;
   readonly sourcePath: string;

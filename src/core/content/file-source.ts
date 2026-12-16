@@ -71,7 +71,6 @@ export class FileContentSource implements ContentSource {
             slug,
             publishedOn,
             title: frontmatter.title,
-            section: frontmatter.section,
             markdown: body,
             sourcePath,
             ...(frontmatter.description === undefined ? {} : { description: frontmatter.description }),

@@ -15,14 +15,17 @@ describe("CLAIM-20 legacy URLs", () => {
   });
 
   it("emits the new list routes and drops the retired routes", () => {
-    for (const slug of ["articles", "notes"]) assert.ok(existsSync(join(distDir, `${slug}.html`)), slug);
-    for (const slug of ["writing", "archive"]) assert.equal(existsSync(join(distDir, `${slug}.html`)), false, slug);
+    assert.ok(existsSync(join(distDir, "posts.html")));
+    for (const slug of ["articles", "notes", "writing", "archive"])
+      assert.equal(existsSync(join(distDir, `${slug}.html`)), false, slug);
   });
 
-  it("redirects the legacy sitemap URLs permanently", () => {
+  it("redirects the legacy sitemap and list URLs permanently", () => {
     assert.deepEqual(readFileSync(join(distDir, "_redirects"), "utf8").trim().split("\n"), [
       "/sitemap-index.xml /sitemap.xml 301",
       "/sitemap-0.xml /sitemap.xml 301",
+      "/articles /posts 301",
+      "/notes /posts 301",
     ]);
   });
 });

@@ -22,7 +22,7 @@ describe("CLAIM-14 sitemap and robots", () => {
       .filter((file) => file !== "404.html")
       .map((file) => new URL(urlPathForHtml(file), SITE).href);
     assert.deepEqual(locs.toSorted(), expected.toSorted());
-    assert.equal(locs.length, 3 + readSourcePosts().length);
+    assert.equal(locs.length, 2 + readSourcePosts().length);
     assert.equal(
       locs.some((loc) => loc.includes("404")),
       false,

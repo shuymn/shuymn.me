@@ -72,10 +72,9 @@ describe("CLAIM-03 snapshot validation", () => {
     });
   }
 
-  it("rejects an unknown locale or section", async () => {
+  it("rejects an unknown locale", async () => {
     const base = post({ slug: "2024-01-02-a" });
     await assert.rejects(memory(Object.assign({}, base, { locale: "fr" })), /locale/);
-    await assert.rejects(memory(Object.assign({}, base, { section: "drafts" })), /section/);
   });
 });
 

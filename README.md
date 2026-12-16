@@ -13,7 +13,7 @@ pnpm run dev
 
 ## Writing
 
-Add `posts/YYYY-MM-DD-<slug>.md` with a `title` in the frontmatter. The filename provides the URL (`/posts/<slug>`) and the publication date. Optional keys are `description`, `section` (`articles` by default or `notes`), and `statusNote`. English translations go in `posts/en/` under the same filename.
+Add `posts/YYYY-MM-DD-<slug>.md` with a `title` in the frontmatter. The filename provides the URL (`/posts/<slug>`) and the publication date. Optional keys are `description` and `statusNote`; every post appears in the single `/posts` list (`/en` for English). English translations go in `posts/en/` under the same filename.
 
 To run a local HTML preview review and collect inline comments on selected passages (local-only, never built into `dist/`):
 

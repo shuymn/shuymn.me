@@ -51,7 +51,6 @@ export function linkHrefs(tree: Root, selector: string): string[] {
 export type SourcePost = {
   readonly slug: string;
   readonly title: string;
-  readonly notes: boolean;
   readonly raw: Buffer;
   readonly body: Buffer;
 };
@@ -69,7 +68,6 @@ export function readSourcePosts(dir = postsDir): SourcePost[] {
       return {
         slug: name.slice(0, -3),
         title: title.replaceAll('\\"', '"'),
-        notes: /^section: notes$/m.test(frontmatter),
         raw,
         body: raw.subarray(close + "\n---\n".length),
       };

@@ -3,7 +3,14 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { ReviewTargetError, prepareAtomicOutput, resolveReviewTarget, validateOutputPath } from "./target.ts";
+import { post } from "../core/content/test-helpers.ts";
+import {
+  ReviewTargetError,
+  prepareAtomicOutput,
+  resolveReviewTarget,
+  siteRoutesForSnapshot,
+  validateOutputPath,
+} from "./target.ts";
 
 const tempDirs: string[] = [];
 
@@ -25,8 +32,7 @@ async function makeWorkspace() {
 
   const routes = new Set([
     "/",
-    "/articles",
-    "/notes",
+    "/posts",
     "/en",
     "/posts/2020-04-02-hello-world",
     "/en/posts/2020-04-02-hello-world",
@@ -101,9 +107,26 @@ describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
     );
   });
 
+  it("registers Home, the single /posts list, /en only with EN posts, and every post route", () => {
+    const ja = post({ slug: "2020-04-02-hello-world" });
+    assert.deepEqual([...siteRoutesForSnapshot({ posts: [ja] })].toSorted(), [
+      "/",
+      "/posts",
+      "/posts/2020-04-02-hello-world",
+    ]);
+    const en = post({ slug: "2026-01-02-english-only", locale: "en" });
+    assert.deepEqual([...siteRoutesForSnapshot({ posts: [ja, en] })].toSorted(), [
+      "/",
+      "/en",
+      "/en/posts/2026-01-02-english-only",
+      "/posts",
+      "/posts/2020-04-02-hello-world",
+    ]);
+  });
+
   it("maps valid site paths against actual routes", async () => {
     const ws = await makeWorkspace();
-    for (const route of ["/", "/articles", "/notes", "/en", "/posts/2020-04-02-hello-world"]) {
+    for (const route of ["/", "/posts", "/en", "/posts/2020-04-02-hello-world"]) {
       assert.equal(
         resolveReviewTarget({ target: route, repoRoot: ws.root, postsDir: ws.postsDir, routes: ws.routes }),
         route,
@@ -117,6 +140,8 @@ describe("CLAIM-R01 resolveReviewTarget and validateOutputPath", () => {
       "",
       "   ",
       "/nonexistent",
+      "/articles",
+      "/notes",
       "/posts/2020-04-02-missing",
       "2020-04-02-missing",
       "/posts/2020-04-02-hello-world%2f..",

@@ -48,6 +48,22 @@ describe("CLAIM-09 page code blocks", () => {
     });
   });
 
+  it("highlights toml blocks with dual-theme variables and distinct token colors", async () => {
+    const source = ["```toml", "schema_version = 2", "", "[[module]]", 'name = "node"', "```", ""].join("\n");
+    const [figure] = figures((await renderMarkdown(source, "page")).html);
+    assert.ok(figure);
+    assert.equal(toString(select(".code-lang", figure) ?? figure), "toml");
+    const code = select("pre > code", figure);
+    assert.ok(code);
+    const styled = selectAll("span[style]", code).map((s) => String(s.properties["style"]));
+    assert.ok(styled.length > 0);
+    for (const style of styled) assert.match(style, /^--shiki-light:#[0-9A-F]{6};--shiki-dark:#[0-9A-F]{6}$/i);
+    assert.ok(
+      new Set(styled).size >= 2,
+      `expected distinct token colors for toml, got ${[...new Set(styled)].join(",")}`,
+    );
+  });
+
   it("renders unknown and missing languages as plain text with their label", async () => {
     const { html } = await renderMarkdown("```mermaid\ngraph TD; A-->B\n```\n\n```\nplain <text>\n```\n", "page");
     const [mermaid, plain] = figures(html);

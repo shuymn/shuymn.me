@@ -6,75 +6,62 @@ import { toString } from "hast-util-to-string";
 import { attr, buildFixture, newestFirst, parseHtml, readSourcePosts, type Fixture } from "./helpers.ts";
 
 const posts = readSourcePosts();
-const articles = newestFirst(posts.filter((p) => !p.notes));
-const notes = newestFirst(posts.filter((p) => p.notes));
+const ordered = newestFirst(posts);
 const dot = (slug: string) => slug.slice(0, 10).replaceAll("-", ".");
 
 describe("GOAL-02 list pages", () => {
-  it("preserves at least the baseline corpus counts and partitions every post", () => {
-    assert.ok(articles.length >= 8);
-    assert.ok(notes.length >= 15);
-    assert.equal(articles.length + notes.length, posts.length);
+  it("covers the 26-post corpus without any section frontmatter", () => {
+    assert.ok(posts.length >= 26);
+    for (const post of posts) {
+      const frontmatter = post.raw.toString("utf8").slice(0, post.raw.length - post.body.length);
+      assert.doesNotMatch(frontmatter, /^section:/m, post.slug);
+    }
   });
 
-  it("lists five full-date posts and an all-posts link for each section on /", () => {
+  it("lists the five latest full-date posts and an all-posts link under one Posts heading on /", () => {
     const tree = parseHtml("index.html");
+    assert.equal(select(".home-lists", tree), undefined);
     const sections = selectAll("section.home-section", tree);
+    assert.equal(sections.length, 1);
+    const [section] = sections;
+    assert.ok(section);
+    assert.ok(select("main > section.intro + section.home-section", tree));
+    assert.equal(attr(section, "ariaLabelledBy"), "home-posts-label");
+    assert.equal(toString(select("h2.section-heading#home-posts-label", section) ?? section), "Posts");
+    const more = select(".section-more-link", section);
+    assert.equal(attr(more, "href"), "/posts");
+    assert.equal(toString(more ?? section), "All posts →");
     assert.deepEqual(
-      sections.map((section) => toString(select("h2.section-heading", section) ?? section)),
-      ["Articles", "Notes"],
+      selectAll(".post-row a", section).map((a) => attr(a, "href")),
+      ordered.slice(0, 5).map((p) => `/posts/${p.slug}`),
     );
-    for (const [index, [path, list]] of (
-      [
-        ["articles", articles],
-        ["notes", notes],
-      ] as const
-    ).entries()) {
-      const section = sections[index];
-      assert.ok(section);
-      const more = select(".section-more-link", section);
-      assert.equal(attr(more, "href"), `/${path}`);
-      assert.equal(toString(more ?? section), `All ${path} →`);
-      assert.deepEqual(
-        selectAll(".post-row a", section).map((a) => attr(a, "href")),
-        list.slice(0, 5).map((p) => `/posts/${p.slug}`),
-      );
-      assert.deepEqual(
-        selectAll(".post-row time", section).map((time) => toString(time)),
-        list.slice(0, 5).map((p) => dot(p.slug)),
-      );
-    }
+    assert.deepEqual(
+      selectAll(".post-row time", section).map((time) => toString(time)),
+      ordered.slice(0, 5).map((p) => dot(p.slug)),
+    );
     assert.deepEqual(
       selectAll(".site-header nav a", tree).map((a) => [toString(a), attr(a, "href")]),
-      [
-        ["Articles", "/articles"],
-        ["Notes", "/notes"],
-      ],
+      [["Posts", "/posts"]],
     );
   });
 
-  for (const [file, list] of [
-    ["articles.html", articles],
-    ["notes.html", notes],
-  ] as const) {
-    it(`groups ${file} by year newest first`, () => {
-      const tree = parseHtml(file);
-      assert.equal(
-        toString(select(".page-count", tree) ?? tree),
-        `${list.length} ${list.length === 1 ? "post" : "posts"}`,
-      );
-      assert.deepEqual(
-        selectAll(".post-row a", tree).map((a) => attr(a, "href")),
-        list.map((p) => `/posts/${p.slug}`),
-      );
-      const years = selectAll(".year-label", tree).map((h) => toString(h));
-      assert.deepEqual(years, [...new Set(list.map((p) => p.slug.slice(0, 4)))]);
-      for (const group of selectAll(".year-group", tree)) {
-        const year = toString(select(".year-label", group) ?? group);
-        for (const a of selectAll(".post-row a", group)) assert.ok(attr(a, "href")?.startsWith(`/posts/${year}`));
-      }
-    });
-  }
+  it("groups posts.html by year newest first", () => {
+    const tree = parseHtml("posts.html");
+    assert.equal(toString(select("main .list > .page-header > h1", tree) ?? tree), "Posts");
+    assert.equal(toString(select(".page-count", tree) ?? tree), `${ordered.length} posts`);
+    assert.equal(selectAll("h3", tree).length, 0);
+    assert.equal(select(".notes-section", tree), undefined);
+    assert.deepEqual(
+      selectAll(".post-row a", tree).map((a) => attr(a, "href")),
+      ordered.map((p) => `/posts/${p.slug}`),
+    );
+    const years = selectAll("h2.year-label", tree).map((h) => toString(h));
+    assert.deepEqual(years, [...new Set(ordered.map((p) => p.slug.slice(0, 4)))]);
+    for (const group of selectAll(".year-group", tree)) {
+      const year = toString(select(".year-label", group) ?? group);
+      for (const a of selectAll(".post-row a", group)) assert.ok(attr(a, "href")?.startsWith(`/posts/${year}`));
+    }
+  });
 });
 
 describe("CLAIM-08 / GOAL-03 article shell", () => {
@@ -110,10 +97,9 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
           assert.equal(select(`[id="${id}"]`, tree)?.tagName, "h3");
         }
       }
-      const list = post.notes ? notes : articles;
-      const index = list.findIndex((p) => p.slug === post.slug);
-      const older = list[index + 1];
-      const newer = list[index - 1];
+      const index = ordered.findIndex((p) => p.slug === post.slug);
+      const older = ordered[index + 1];
+      const newer = ordered[index - 1];
       assert.equal(attr(select('.post-nav a[rel="prev"]', tree), "href"), older ? `/posts/${older.slug}` : undefined);
       assert.equal(attr(select('.post-nav a[rel="next"]', tree), "href"), newer ? `/posts/${newer.slug}` : undefined);
       assert.ok(select("article + nav.post-nav", tree));
@@ -143,12 +129,8 @@ describe("CLAIM-08 / GOAL-03 article shell", () => {
   it("does not mark parent nav items as current on article pages", () => {
     assert.equal(selectAll('header [aria-current="page"]', parseHtml("posts/2021-02-18-two.html")).length, 0);
     assert.deepEqual(
-      selectAll('header [aria-current="page"]', parseHtml("articles.html")).map((a) => attr(a, "href")),
-      ["/articles"],
-    );
-    assert.deepEqual(
-      selectAll('header [aria-current="page"]', parseHtml("notes.html")).map((a) => attr(a, "href")),
-      ["/notes"],
+      selectAll('header [aria-current="page"]', parseHtml("posts.html")).map((a) => attr(a, "href")),
+      ["/posts"],
     );
     assert.equal(selectAll('[aria-current="page"]', parseHtml("index.html")).length, 0);
   });

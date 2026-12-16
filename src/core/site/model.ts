@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { neighbors, postsFor } from "../content/order.ts";
 import { translationOf } from "../content/translations.ts";
-import type { ContentSnapshot, Locale, Post, Section } from "../content/types.ts";
+import type { ContentSnapshot, Locale, Post } from "../content/types.ts";
 import { extractDescription } from "../markdown/description.ts";
 import { renderMarkdown } from "../markdown/render.ts";
 import type { TocEntry } from "../markdown/toc.ts";
@@ -11,7 +11,7 @@ import { copy } from "./copy.ts";
 import { displayDate, yearOf } from "./dates.ts";
 import { publicHead, type Alternate, type HeadData } from "./head.ts";
 import { blogPostingJsonLd, homeJsonLd } from "./jsonld.ts";
-import { NOT_FOUND_PATH, homePath, markdownPath, postPath, sectionPath } from "./routes.ts";
+import { NOT_FOUND_PATH, homePath, markdownPath, postPath, postsPath } from "./routes.ts";
 import { shareLinks, type PostShare } from "./share.ts";
 
 export const HOME_LATEST_COUNT = 5;
@@ -45,16 +45,13 @@ type PageBase = { readonly path: string; readonly locale: Locale; readonly head:
 
 export type HomePage = PageBase & {
   readonly kind: "home";
-  readonly latestArticles: readonly PostView[];
-  readonly latestNotes: readonly PostView[];
+  readonly latestPosts: readonly PostView[];
 };
 export type ListPage = PageBase & {
   readonly kind: "list";
-  readonly section: Section;
   readonly heading: string;
   readonly groups: readonly YearGroup[];
   readonly count: number;
-  readonly notes?: { readonly groups: readonly YearGroup[]; readonly count: number };
 };
 export type PostPage = PageBase & { readonly kind: "post"; readonly view: PostView };
 export type NotFoundPage = PageBase & { readonly kind: "notFound" };
@@ -164,20 +161,17 @@ export async function buildSiteModel(snapshot: ContentSnapshot, buildOptions: Bu
   const ordered = [...postsFor(snapshot, "ja"), ...postsFor(snapshot, "en")];
   const posts = await Promise.all(ordered.map((post) => buildPostView(snapshot, post, options)));
   const locales: Locale[] = posts.some((p) => p.post.locale === "en") ? ["ja", "en"] : ["ja"];
-  const select = (locale: Locale, section: Section) =>
-    posts.filter((p) => p.post.locale === locale && p.post.section === section);
+  const select = (locale: Locale) => posts.filter((p) => p.post.locale === locale);
   const ogDefault = { ogImagePath: defaultOg.path, ogImageAlt: SITE_NAME };
 
-  const jaArticles = select("ja", "articles");
-  const jaNotes = select("ja", "notes");
+  const jaPosts = select("ja");
 
   const pages: Page[] = [
     {
       kind: "home",
       path: "/",
       locale: "ja",
-      latestArticles: jaArticles.slice(0, HOME_LATEST_COUNT),
-      latestNotes: jaNotes.slice(0, HOME_LATEST_COUNT),
+      latestPosts: jaPosts.slice(0, HOME_LATEST_COUNT),
       head: publicHead({
         locale: "ja",
         path: "/",
@@ -187,23 +181,9 @@ export async function buildSiteModel(snapshot: ContentSnapshot, buildOptions: Bu
         jsonLd: homeJsonLd("ja"),
       }),
     },
-    listPage("ja", "articles", "Articles", jaArticles, copy.ja.articlesDescription, ogDefault),
-    listPage("ja", "notes", "Notes", jaNotes, copy.ja.notesDescription, ogDefault),
+    listPage("ja", jaPosts, ogDefault),
   ];
-  if (locales.includes("en")) {
-    const enHome = listPage(
-      "en",
-      "articles",
-      "Articles",
-      select("en", "articles"),
-      copy.en.articlesDescription,
-      ogDefault,
-    );
-    const enNotes = select("en", "notes");
-    pages.push(
-      enNotes.length > 0 ? { ...enHome, notes: { groups: groupByYear(enNotes), count: enNotes.length } } : enHome,
-    );
-  }
+  if (locales.includes("en")) pages.push(listPage("en", select("en"), ogDefault));
   for (const view of posts) {
     pages.push({
       kind: "post",
@@ -243,29 +223,27 @@ export async function buildSiteModel(snapshot: ContentSnapshot, buildOptions: Bu
   return { posts, pages, defaultOg, locales };
 }
 
+const LIST_HEADING = "Posts";
+
 function listPage(
   locale: Locale,
-  section: Section,
-  heading: string,
   posts: readonly PostView[],
-  description: string,
   og: { readonly ogImagePath: string; readonly ogImageAlt: string },
 ): ListPage {
-  const path = sectionPath(locale, section);
+  const path = postsPath(locale);
   const isEnglishHome = locale === "en" && path === homePath("en");
   return {
     kind: "list",
     path,
     locale,
-    section,
-    heading,
+    heading: LIST_HEADING,
     groups: groupByYear(posts),
     count: posts.length,
     head: publicHead({
       locale,
       path,
-      ...(isEnglishHome ? {} : { title: heading }),
-      description,
+      ...(isEnglishHome ? {} : { title: LIST_HEADING }),
+      description: copy[locale].postsDescription,
       ogType: "website",
       ...og,
       jsonLd: isEnglishHome ? homeJsonLd("en") : [],

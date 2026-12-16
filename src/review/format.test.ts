@@ -10,7 +10,7 @@ const SAMPLE_POST = [
   "---",
   'title: "Frontmatter Only Title"',
   'description: "Frontmatter secret phrase"',
-  "section: articles",
+  'statusNote: "Frontmatter status note"',
   "---",
   "",
   "## First Section",

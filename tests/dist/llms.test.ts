@@ -42,14 +42,15 @@ describe("CLAIM-15 llms.txt", () => {
 
   it("starts with the llms.txt title and summary", () => {
     assert.match(text, /^# shuymn\.me\n\n> .+\n/);
-    assert.match(text, /^## Articles$/m);
+    assert.match(text, /^## Posts$/m);
   });
 
-  it("links exactly the Articles' .md URLs with their titles and descriptions", () => {
-    const main = newestFirst(readSourcePosts().filter((p) => !p.notes));
+  it("links exactly every JA post's .md URL with its title and description", () => {
+    const main = newestFirst(readSourcePosts());
+    assert.ok(main.length >= 26);
     const parsed = sections(text);
-    assert.deepEqual([...parsed.keys()], ["Articles"]);
-    const entries = parsed.get("Articles") ?? [];
+    assert.deepEqual([...parsed.keys()], ["Posts"]);
+    const entries = parsed.get("Posts") ?? [];
     assert.deepEqual(
       entries.map((e) => e.url),
       main.map((p) => `${SITE}/posts/${p.slug}.md`),
@@ -69,10 +70,10 @@ describe("CLAIM-15 llms.txt with link-label syntax, multiline descriptions, and 
     fixture = await buildFixture("llms", {
       "2024-04-24-review-fixture.md":
         '---\ntitle: "A ] B"\ndescription: |-\n  First line.\n  Second line.\n---\n\nBody.\n',
-      "2024-04-20-note.md": '---\ntitle: "A note"\nsection: notes\n---\n\nBody.\n',
+      "2024-04-20-older.md": '---\ntitle: "An older post"\n---\n\nBody.\n',
       "en/2024-04-25-english.md":
         '---\ntitle: "[EN] *star* post"\ndescription: |-\n  English line one.\n  English line two.\n---\n\nBody.\n',
-      "en/2024-04-21-english-note.md": '---\ntitle: "An English note"\nsection: notes\n---\n\nEnglish body.\n',
+      "en/2024-04-21-english-older.md": '---\ntitle: "An older English post"\n---\n\nEnglish body.\n',
     });
   });
 
@@ -84,18 +85,24 @@ describe("CLAIM-15 llms.txt with link-label syntax, multiline descriptions, and 
     assert.ok(fixture);
     const parsed = sections(readFileSync(join(fixture.out, "llms.txt"), "utf8"));
     assert.deepEqual(Object.fromEntries(parsed), {
-      Articles: [
+      Posts: [
         {
           title: "A ] B",
           url: `${SITE}/posts/2024-04-24-review-fixture.md`,
           description: "First line. Second line.",
         },
+        { title: "An older post", url: `${SITE}/posts/2024-04-20-older.md`, description: "Body." },
       ],
       English: [
         {
           title: "[EN] *star* post",
           url: `${SITE}/en/posts/2024-04-25-english.md`,
           description: "English line one. English line two.",
+        },
+        {
+          title: "An older English post",
+          url: `${SITE}/en/posts/2024-04-21-english-older.md`,
+          description: "English body.",
         },
       ],
     });

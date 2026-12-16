@@ -19,21 +19,18 @@ async function rejects(source: string, pattern: RegExp) {
 
 describe("CLAIM-01 frontmatter schema", () => {
   it("accepts every optional field and preserves values", async () => {
-    const snapshot = await load(
-      '---\ntitle: "  Hello  "\ndescription: Summary\nsection: notes\nstatusNote: Outdated\n---\n\nBody\n',
-    );
+    const snapshot = await load('---\ntitle: "  Hello  "\ndescription: Summary\nstatusNote: Outdated\n---\n\nBody\n');
     const [p] = snapshot.posts;
     assert.ok(p);
     assert.equal(p.title, "Hello");
     assert.equal(p.description, "Summary");
-    assert.equal(p.section, "notes");
     assert.equal(p.statusNote, "Outdated");
   });
 
-  it("defaults section to articles and leaves optional fields absent", async () => {
+  it("leaves optional fields absent and carries no section", async () => {
     const [p] = (await load("---\ntitle: Hello\n---\nBody\n")).posts;
     assert.ok(p);
-    assert.equal(p.section, "articles");
+    assert.equal("section" in p, false);
     assert.equal("description" in p, false);
     assert.equal("statusNote" in p, false);
   });
@@ -50,8 +47,8 @@ describe("CLAIM-01 frontmatter schema", () => {
     await rejects('---\ntitle: "   "\n---\nBody\n', /title/);
   });
 
-  for (const section of ["drafts", "writing", "archive"]) {
-    it(`rejects section ${section}`, async () => {
+  for (const section of ["articles", "notes", "drafts", "writing", "archive"]) {
+    it(`rejects the retired section key (${section}) as an unknown key`, async () => {
       await rejects(`---\ntitle: Hello\nsection: ${section}\n---\nBody\n`, /section/);
     });
   }

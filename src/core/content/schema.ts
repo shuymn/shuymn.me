@@ -1,5 +1,4 @@
 import * as v from "valibot";
-import { sections } from "./types.ts";
 import { xmlTextIssue } from "./xml-text.ts";
 
 const trimmedText = v.pipe(
@@ -16,7 +15,6 @@ const trimmedText = v.pipe(
 export const FrontmatterSchema = v.strictObject({
   title: trimmedText,
   description: v.optional(trimmedText),
-  section: v.optional(v.picklist(sections), "articles"),
   statusNote: v.optional(trimmedText),
 });
 

@@ -1,5 +1,5 @@
 import { parseSlug } from "./filename.ts";
-import { ContentError, locales, sections, type ContentSnapshot, type ContentSource, type Post } from "./types.ts";
+import { ContentError, locales, type ContentSnapshot, type ContentSource, type Post } from "./types.ts";
 import { xmlTextIssue } from "./xml-text.ts";
 
 function isTrimmedNonEmpty(value: string): boolean {
@@ -9,7 +9,6 @@ function isTrimmedNonEmpty(value: string): boolean {
 function postIssues(post: Post): string[] {
   const issues: string[] = [];
   if (!(locales as readonly string[]).includes(post.locale)) issues.push(`unknown locale "${post.locale}"`);
-  if (!(sections as readonly string[]).includes(post.section)) issues.push(`unknown section "${post.section}"`);
   try {
     const { publishedOn } = parseSlug(post.slug);
     if (publishedOn !== post.publishedOn) {

@@ -6,7 +6,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { distDir, listFiles, repoRoot, signalProcessGroup, stopProcessGroup } from "./helpers.ts";
+import { distDir, listFiles, readSourcePosts, repoRoot, signalProcessGroup, stopProcessGroup } from "./helpers.ts";
 import { avatarAsset } from "./link-checks.ts";
 
 const STARTUP_TIMEOUT_MS = 60_000;
@@ -231,8 +231,38 @@ describe("CLAIM-21 / CLAIM-17 Wrangler static assets contract", { timeout: 180_0
     assert.equal((await get("/sitemap.xml")).status, 200);
   });
 
+  it("redirects the retired /articles and /notes lists to /posts with 301", async () => {
+    for (const path of ["/articles", "/notes"]) {
+      const response = await get(path);
+      assert.equal(response.status, 301, path);
+      assert.equal(response.headers.get("location"), "/posts", path);
+    }
+  });
+
+  it("serves /posts and redirects its slashed alias on the first hop", async () => {
+    const page = await get("/posts");
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-type") ?? "", /^text\/html/);
+    assert.ok(page.body.includes('<link rel="canonical" href="https://shuymn.me/posts"/>'));
+    const redirect = await get("/posts/");
+    assert.ok([301, 307, 308].includes(redirect.status), `/posts/ -> ${redirect.status}`);
+    assert.equal(redirect.headers.get("location"), "/posts");
+  });
+
+  it("serves every current post and its Markdown", async () => {
+    const posts = readSourcePosts();
+    assert.ok(posts.length >= 26);
+    for (const { slug } of posts) {
+      const page = await get(`/posts/${slug}`);
+      assert.equal(page.status, 200, slug);
+      const md = await get(`/posts/${slug}.md`);
+      assert.equal(md.status, 200, `${slug}.md`);
+      assert.equal(md.headers.get("content-type"), "text/markdown; charset=utf-8", `${slug}.md`);
+    }
+  });
+
   it("serves the list pages and applies the global security headers", async () => {
-    for (const path of ["/", "/articles", "/notes", "/rss.xml", "/llms.txt", "/robots.txt"]) {
+    for (const path of ["/", "/posts", "/rss.xml", "/llms.txt", "/robots.txt"]) {
       const response = await get(path);
       assert.equal(response.status, 200, path);
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");

@@ -1,17 +1,13 @@
 import { AUTHOR } from "../core/site/config.ts";
 import { copy } from "../core/site/copy.ts";
 import type { HomePage } from "../core/site/model.ts";
-import { sectionPath } from "../core/site/routes.ts";
+import { postsPath } from "../core/site/routes.ts";
 import { Avatar, PersonalLinks } from "./Chrome.tsx";
 import { PostList } from "./PostList.tsx";
 
 export function Home(props: { readonly page: HomePage; readonly avatar: string }) {
   const { page } = props;
   const text = copy[page.locale];
-  const sections = [
-    { section: "articles", heading: "Articles", more: text.allArticles, posts: page.latestArticles },
-    { section: "notes", heading: "Notes", more: text.allNotes, posts: page.latestNotes },
-  ] as const;
   return (
     <>
       <section class="intro" aria-labelledby="intro-name">
@@ -26,24 +22,17 @@ export function Home(props: { readonly page: HomePage; readonly avatar: string }
         </p>
         <PersonalLinks />
       </section>
-      <div class="home-lists">
-        {sections.map(({ section, heading, more, posts }) => {
-          const id = `home-${section}-label`;
-          return (
-            <section class="home-section" aria-labelledby={id}>
-              <div class="section-header">
-                <h2 class="section-heading" id={id} lang="en">
-                  {heading}
-                </h2>
-                <a class="section-more-link" href={sectionPath(page.locale, section)} lang="en">
-                  {more}
-                </a>
-              </div>
-              <PostList posts={posts} dateStyle="full" />
-            </section>
-          );
-        })}
-      </div>
+      <section class="home-section" aria-labelledby="home-posts-label">
+        <div class="section-header">
+          <h2 class="section-heading" id="home-posts-label" lang="en">
+            Posts
+          </h2>
+          <a class="section-more-link" href={postsPath(page.locale)} lang="en">
+            {text.allPosts}
+          </a>
+        </div>
+        <PostList posts={page.latestPosts} dateStyle="full" />
+      </section>
     </>
   );
 }

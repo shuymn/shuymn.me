@@ -61,7 +61,6 @@ describe("CLAIM-40 share row on post pages", () => {
       slug: "2024-01-02-no-history",
       publishedOn: "2024-01-02",
       title: "履歴のない記事 & more",
-      section: "articles",
       markdown: "本文です。\n",
       sourcePath: "/work/posts/2024-01-02-no-history.md",
     };

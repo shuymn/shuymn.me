@@ -1,2 +1,4 @@
 /sitemap-index.xml /sitemap.xml 301
 /sitemap-0.xml /sitemap.xml 301
+/articles /posts 301
+/notes /posts 301

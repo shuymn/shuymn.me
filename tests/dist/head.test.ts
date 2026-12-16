@@ -7,8 +7,7 @@ const titles = new Map(readSourcePosts().map((p) => [p.slug, p.title]));
 const pages = htmlFiles().filter((file) => file !== "404.html");
 const listPages: Record<string, { title: string; ogTitle: string; jsonLdTypes: string[] }> = {
   "index.html": { title: "shuymn.me", ogTitle: "shuymn.me", jsonLdTypes: ["Person", "WebSite"] },
-  "articles.html": { title: "Articles | shuymn.me", ogTitle: "Articles", jsonLdTypes: [] },
-  "notes.html": { title: "Notes | shuymn.me", ogTitle: "Notes", jsonLdTypes: [] },
+  "posts.html": { title: "Posts | shuymn.me", ogTitle: "Posts", jsonLdTypes: [] },
 };
 
 describe("CLAIM-16 / GOAL-09 head metadata", () => {

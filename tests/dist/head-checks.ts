@@ -28,15 +28,7 @@ const SPECULATION_RULES = {
     },
   ],
 };
-const PREFETCHED = [
-  "/",
-  "/articles",
-  "/notes",
-  "/posts/2021-02-18-two",
-  "/posts/2021-02-18-two#tldr",
-  "/en",
-  "/en/posts/x",
-];
+const PREFETCHED = ["/", "/posts", "/posts/2021-02-18-two", "/posts/2021-02-18-two#tldr", "/en", "/en/posts/x"];
 const NOT_PREFETCHED = [
   "/posts/2021-02-18-two.md",
   "/en/posts/x.md",

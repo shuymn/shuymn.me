@@ -39,9 +39,8 @@ function llmsPost(view: SiteModel["posts"][number]): string {
 }
 
 export function renderLlms(model: SiteModel): string {
-  const articles = model.posts.filter((p) => p.post.section === "articles");
-  const japanese = articles.filter((p) => p.post.locale === "ja");
-  const english = articles.filter((p) => p.post.locale === "en");
+  const japanese = model.posts.filter((p) => p.post.locale === "ja");
+  const english = model.posts.filter((p) => p.post.locale === "en");
   const sections = [
     `# ${SITE_NAME}`,
     "",
@@ -49,7 +48,7 @@ export function renderLlms(model: SiteModel): string {
     "",
     `Each link points to the raw Markdown of a post. HTML versions live at the same URL without the .md suffix. The RSS feed is ${absoluteUrl("/rss.xml")}.`,
     "",
-    "## Articles",
+    "## Posts",
     "",
     ...japanese.map(llmsPost),
     ...(english.length > 0 ? ["", "## English", "", ...english.map(llmsPost)] : []),
@@ -62,7 +61,7 @@ export function renderSiteFiles(model: SiteModel): SiteFiles {
   const files: SiteFiles = new Map();
   for (const locale of model.locales) {
     const items = model.posts
-      .filter((p) => p.post.locale === locale && p.post.section === "articles")
+      .filter((p) => p.post.locale === locale)
       .map((p) => ({
         title: p.post.title,
         url: p.url,

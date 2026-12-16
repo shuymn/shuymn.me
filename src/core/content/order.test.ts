@@ -6,11 +6,11 @@ import type { ContentSnapshot } from "./types.ts";
 
 const snapshot: ContentSnapshot = {
   posts: [
-    post({ slug: "2021-01-06-happy-new-year", section: "notes" }),
+    post({ slug: "2021-01-06-happy-new-year" }),
     post({ slug: "2021-01-06-toy-problem" }),
-    post({ slug: "2021-01-06-the-journey-of-elaina", section: "notes" }),
-    post({ slug: "2022-02-03-journal", section: "notes" }),
-    post({ slug: "2022-02-03-organize-mobile-lines", section: "notes" }),
+    post({ slug: "2021-01-06-the-journey-of-elaina" }),
+    post({ slug: "2022-02-03-journal" }),
+    post({ slug: "2022-02-03-organize-mobile-lines" }),
     post({ slug: "2021-02-18-two" }),
     post({ slug: "2020-12-22-renewal" }),
     post({ slug: "2021-02-18-two", locale: "en" }),
@@ -26,46 +26,32 @@ function find(slug: string, locale = "ja") {
 
 const slugs = (posts: readonly { slug: string }[]) => posts.map((p) => p.slug);
 
+const jaOrder = [
+  "2022-02-03-organize-mobile-lines",
+  "2022-02-03-journal",
+  "2021-02-18-two",
+  "2021-01-06-toy-problem",
+  "2021-01-06-the-journey-of-elaina",
+  "2021-01-06-happy-new-year",
+  "2020-12-22-renewal",
+];
+
 describe("CLAIM-04 ordering and neighbors", () => {
   it("sorts by publishedOn descending then slug descending", () => {
-    assert.deepEqual(slugs(sortPosts(snapshot.posts.filter((p) => p.locale === "ja"))), [
-      "2022-02-03-organize-mobile-lines",
-      "2022-02-03-journal",
-      "2021-02-18-two",
-      "2021-01-06-toy-problem",
-      "2021-01-06-the-journey-of-elaina",
-      "2021-01-06-happy-new-year",
-      "2020-12-22-renewal",
-    ]);
+    assert.deepEqual(slugs(sortPosts(snapshot.posts.filter((p) => p.locale === "ja"))), jaOrder);
   });
 
-  it("filters by locale and section", () => {
-    assert.deepEqual(slugs(postsFor(snapshot, "ja", "notes")), [
-      "2022-02-03-organize-mobile-lines",
-      "2022-02-03-journal",
-      "2021-01-06-the-journey-of-elaina",
-      "2021-01-06-happy-new-year",
-    ]);
-    assert.deepEqual(slugs(postsFor(snapshot, "en", "articles")), ["2021-03-01-english-only", "2021-02-18-two"]);
+  it("lists every post of a locale in one order", () => {
+    assert.deepEqual(slugs(postsFor(snapshot, "ja")), jaOrder);
+    assert.deepEqual(slugs(postsFor(snapshot, "en")), ["2021-03-01-english-only", "2021-02-18-two"]);
   });
 
-  it("links same-day notes neighbors in both directions", () => {
-    const elaina = neighbors(snapshot, find("2021-01-06-the-journey-of-elaina"));
-    assert.equal(elaina.previous?.slug, "2021-01-06-happy-new-year");
-    assert.equal(elaina.next?.slug, "2022-02-03-journal");
-    const journal = neighbors(snapshot, find("2022-02-03-journal"));
-    assert.equal(journal.previous?.slug, "2021-01-06-the-journey-of-elaina");
-    assert.equal(journal.next?.slug, "2022-02-03-organize-mobile-lines");
-  });
-
-  it("stays inside the section at the endpoints", () => {
-    const toy = neighbors(snapshot, find("2021-01-06-toy-problem"));
-    assert.equal(toy.previous?.slug, "2020-12-22-renewal");
-    assert.equal(toy.next?.slug, "2021-02-18-two");
-    assert.equal(neighbors(snapshot, find("2020-12-22-renewal")).previous, undefined);
-    assert.equal(neighbors(snapshot, find("2021-02-18-two")).next, undefined);
-    assert.equal(neighbors(snapshot, find("2022-02-03-organize-mobile-lines")).next, undefined);
-    assert.equal(neighbors(snapshot, find("2021-01-06-happy-new-year")).previous, undefined);
+  it("links neighbors across every post of the locale, including same-day posts", () => {
+    for (const [index, slug] of jaOrder.entries()) {
+      const { previous, next } = neighbors(snapshot, find(slug));
+      assert.equal(previous?.slug, jaOrder[index + 1], `${slug} previous`);
+      assert.equal(next?.slug, index > 0 ? jaOrder[index - 1] : undefined, `${slug} next`);
+    }
   });
 
   it("stays inside the locale", () => {

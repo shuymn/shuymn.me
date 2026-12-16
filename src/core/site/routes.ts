@@ -1,5 +1,5 @@
 import { contentHash8 } from "../hash.ts";
-import type { Locale, Post, Section } from "../content/types.ts";
+import type { Locale, Post } from "../content/types.ts";
 import { localeMeta } from "./config.ts";
 
 export function postPath(post: Pick<Post, "locale" | "slug">): string {
@@ -14,16 +14,13 @@ export function homePath(locale: Locale): string {
   return localeMeta[locale].prefix || "/";
 }
 
-export function sectionPath(locale: Locale, section: Section): string {
-  if (section === "notes") return "/notes";
-  return locale === "ja" ? "/articles" : "/en";
+export function postsPath(locale: Locale): string {
+  return locale === "ja" ? "/posts" : "/en";
 }
 
 export function avatarPath(webp: Uint8Array): string {
   return `/assets/avatar-${contentHash8(webp)}.webp`;
 }
-
-export const EN_NOTES_ID = "notes";
 
 export const NOT_FOUND_PATH = "/404";
 

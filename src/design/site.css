@@ -353,20 +353,10 @@ main {
   line-height: var(--leading-snug);
 }
 
-.home-lists,
 .home-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.home-lists {
-  gap: var(--space-6);
-}
-
-.home-section + .home-section {
-  padding-block-start: var(--space-6);
-  border-block-start: 1px solid var(--border-subtle);
 }
 
 .section-header {
@@ -464,12 +454,6 @@ main {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.notes-section .page-header h2 {
-  margin: 0;
-  font-size: var(--text-xl);
-  line-height: var(--leading-tight);
 }
 
 .article {

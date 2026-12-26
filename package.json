@@ -33,7 +33,7 @@
     "hono": "4.13.28",
     "lefthook": "2.3.3",
     "mdast-util-to-string": "4.0.0",
-    "oxfmt": "0.81.0",
+    "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "rehype-stringify": "10.0.1",
